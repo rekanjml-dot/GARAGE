@@ -21,3 +21,8 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
     }
 }
+buildTypes {
+    release {
+        signingConfig signingConfigs.debug
+    }
+}
