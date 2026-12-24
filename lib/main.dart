@@ -1202,7 +1202,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           padding: const EdgeInsets.all(12),
                           constraints: const BoxConstraints(maxWidth: 300),
                           decoration: BoxDecoration(
-                            color: mine ? const Color(0xFFD8F1EF) : Colors.white,
+                            color: mine ? const Color(0xFF123B5A) : const Color(0xFF1B2A3D),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Text(data['text'] ?? '', style: const TextStyle(color: Color(0xFF10243A), fontSize: 16, fontWeight: FontWeight.w500)),
