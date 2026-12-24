@@ -301,7 +301,7 @@ class _MarketScreenState extends State<MarketScreen> {
             ),
           ],
         ),
-        body: tab == 0 ? cargoFeed() : tab == 1 ? const Center(child: Text('نەخشە لە قۆناغی داهاتوودا زیاد دەکرێت')) : tab == 2 ? const Center(child: Text('چات لە قۆناغی داهاتوودا زیاد دەکرێت')) : profile(),
+        body: tab == 0 ? cargoFeed() : tab == 1 ? const LocationInfoScreen() : tab == 2 ? ChatListScreen(user: widget.user) : profile(),
         floatingActionButton: tab == 0
             ? FloatingActionButton.extended(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
@@ -362,6 +362,15 @@ class _MarketScreenState extends State<MarketScreen> {
                             if ((x['notes'] ?? '').toString().isNotEmpty) Text('تێبینی: ${x['notes']}'),
                             if (x['showPhone'] == true && x['phone'] != null) Text('مۆبایل: ${x['phone']}'),
                             Align(alignment: Alignment.centerLeft, child: Chip(label: Text(x['status'] ?? 'بەردەست'))),
+                            if (x['ownerId'] != widget.user.uid)
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: OutlinedButton.icon(
+                                  onPressed: () => openCargoChat(context, widget.user, docs[i].id, x),
+                                  icon: const Icon(Icons.chat_bubble_outline),
+                                  label: const Text('پەیوەندی بە خاوەن بار'),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -482,6 +491,160 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 12),
             FilledButton(onPressed: saving ? null : save, child: saving ? const CircularProgressIndicator() : const Text('تۆمارکردنی بار')),
+          ],
+        ),
+      );
+}
+
+
+Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<String, dynamic> cargo) async {
+  final ownerId = (cargo['ownerId'] ?? '').toString();
+  if (ownerId.isEmpty || ownerId == user.uid) return;
+  final ids = [user.uid, ownerId]..sort();
+  final chatId = ids.join('_');
+  final chatRef = FirebaseFirestore.instance.collection('chats').doc(chatId);
+  await chatRef.set({
+    'participants': ids,
+    'cargoId': cargoId,
+    'cargoFrom': cargo['from'] ?? '',
+    'cargoTo': cargo['to'] ?? '',
+    'updatedAt': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+  if (!context.mounted) return;
+  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chatId, title: 'گفتوگۆی باری ${cargo['kind'] ?? ''}')));
+}
+
+class LocationInfoScreen extends StatelessWidget {
+  const LocationInfoScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.all(20),
+        children: const [
+          Icon(Icons.location_on, size: 58, color: Color(0xFF087F8C)),
+          SizedBox(height: 12),
+          Text('شوێنی شۆفێر', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+          SizedBox(height: 10),
+          Text('لە قۆناغی داهاتوودا نەخشەی ڕاستەقینە و دیاریکردنی شوێن زیاد دەکرێت. بۆ ئێستا شۆفێر دەتوانێت شوێنی خۆی لە زانیارییەکانی پڕۆفایلدا بنووسێت.', textAlign: TextAlign.center),
+        ],
+      );
+}
+
+class ChatListScreen extends StatelessWidget {
+  const ChatListScreen({super.key, required this.user});
+  final User user;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: user.uid).snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return Center(child: Text('هەڵەی چات: ${snapshot.error}'));
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          final chats = snapshot.data!.docs;
+          if (chats.isEmpty) return const Center(child: Text('هێشتا هیچ گفتوگۆیەکت نییە. لە لیستی بارەکان پەیوەندی بە خاوەن بار بکە.'));
+          return ListView.builder(
+            itemCount: chats.length,
+            itemBuilder: (context, index) {
+              final chat = chats[index];
+              final data = chat.data();
+              return ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
+                title: Text('بار: ${data['cargoFrom'] ?? ''} ← ${data['cargoTo'] ?? ''}'),
+                subtitle: const Text('کردنەوەی گفتوگۆ'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chat.id, title: 'چاتی GARAGE'))),
+              );
+            },
+          );
+        },
+      );
+}
+
+class ChatRoomScreen extends StatefulWidget {
+  const ChatRoomScreen({super.key, required this.user, required this.chatId, required this.title});
+  final User user;
+  final String chatId;
+  final String title;
+
+  @override
+  State<ChatRoomScreen> createState() => _ChatRoomScreenState();
+}
+
+class _ChatRoomScreenState extends State<ChatRoomScreen> {
+  final message = TextEditingController();
+  bool sending = false;
+
+  Future<void> send() async {
+    final value = message.text.trim();
+    if (value.isEmpty || sending) return;
+    setState(() => sending = true);
+    try {
+      final chat = FirebaseFirestore.instance.collection('chats').doc(widget.chatId);
+      await chat.collection('messages').add({
+        'senderId': widget.user.uid,
+        'text': value,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await chat.set({'lastMessage': value, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+      message.clear();
+    } on FirebaseException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  @override
+  void dispose() { message.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: Column(
+          children: [
+            Expanded(
+              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('chats').doc(widget.chatId).collection('messages').orderBy('createdAt').snapshots(),
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) return Center(child: Text('هەڵە: ${snapshot.error}'));
+                  if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                  final messages = snapshot.data!.docs;
+                  if (messages.isEmpty) return const Center(child: Text('یەکەم پەیام بنێرە'));
+                  return ListView.builder(
+                    padding: const EdgeInsets.all(12),
+                    itemCount: messages.length,
+                    itemBuilder: (context, index) {
+                      final data = messages[index].data();
+                      final mine = data['senderId'] == widget.user.uid;
+                      return Align(
+                        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 4),
+                          padding: const EdgeInsets.all(12),
+                          constraints: const BoxConstraints(maxWidth: 300),
+                          decoration: BoxDecoration(
+                            color: mine ? const Color(0xFFD8F1EF) : Colors.white,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Text(data['text'] ?? ''),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Row(
+                  children: [
+                    Expanded(child: TextField(controller: message, minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'پەیامەکەت بنووسە...', border: OutlineInputBorder()))),
+                    const SizedBox(width: 8),
+                    IconButton(onPressed: sending ? null : send, icon: const Icon(Icons.send, color: Color(0xFF087F8C))),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
       );
