@@ -3,6 +3,9 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:geolocator/geolocator.dart';
 
 bool firebaseReady = false;
 String? firebaseError;
@@ -301,7 +304,7 @@ class _MarketScreenState extends State<MarketScreen> {
             ),
           ],
         ),
-        body: tab == 0 ? cargoFeed() : tab == 1 ? const LocationInfoScreen() : tab == 2 ? ChatListScreen(user: widget.user) : profile(),
+        body: tab == 0 ? cargoFeed() : tab == 1 ? LocationInfoScreen(user: widget.user) : tab == 2 ? ChatListScreen(user: widget.user) : profile(),
         floatingActionButton: tab == 0
             ? FloatingActionButton.extended(
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
@@ -648,4 +651,93 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ],
         ),
       );
+}
+
+class LocationInfoScreen extends StatefulWidget {
+  const LocationInfoScreen({super.key, required this.user});
+  final User user;
+  @override
+  State<LocationInfoScreen> createState() => _LocationInfoScreenState();
+}
+
+class _LocationInfoScreenState extends State<LocationInfoScreen> {
+  final mapController = MapController();
+  Position? currentPosition;
+  bool loading = false;
+  String? error;
+
+  Future<void> shareLocation() async {
+    setState(() { loading = true; error = null; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('تکایە GPS ـی مۆبایل چالاک بکە.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('مۆڵەتی شوێنپێدان لە ڕێکخستنەکانی مۆبایل ڕێگەپێبدە.');
+      }
+      final position = await Geolocator.getCurrentPosition();
+      await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
+        'userId': widget.user.uid,
+        'latitude': position.latitude,
+        'longitude': position.longitude,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!mounted) return;
+      setState(() => currentPosition = position);
+      mapController.move(LatLng(position.latitude, position.longitude), 12);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنەکەت تۆمار کرا.')));
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('شوێنی شۆفێران لەسەر نەخشە', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 6),
+        const Text('GPS چالاک بکە و دوگمەکە دابگرە بۆ نیشاندانی شوێنی خۆت.'),
+        const SizedBox(height: 8),
+        FilledButton.icon(
+          onPressed: loading ? null : shareLocation,
+          icon: const Icon(Icons.my_location),
+          label: Text(loading ? 'چاوەڕێ بکە...' : 'تۆمارکردنی شوێنی ئێستام'),
+        ),
+        if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+      ]),
+    ),
+    Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('driver_locations').snapshots(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs ?? [];
+        final markers = <Marker>[];
+        for (final doc in docs) {
+          final d = doc.data();
+          final lat = (d['latitude'] as num?)?.toDouble();
+          final lng = (d['longitude'] as num?)?.toDouble();
+          if (lat == null || lng == null) continue;
+          markers.add(Marker(point: LatLng(lat, lng), width: 42, height: 48,
+            child: const Icon(Icons.local_shipping, color: Color(0xFF087F8C), size: 34)));
+        }
+        final center = currentPosition != null
+          ? LatLng(currentPosition!.latitude, currentPosition!.longitude)
+          : markers.isNotEmpty ? markers.first.point : const LatLng(35.56, 45.43);
+        return FlutterMap(
+          mapController: mapController,
+          options: MapOptions(initialCenter: center, initialZoom: 7),
+          children: [
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
+            MarkerLayer(markers: markers),
+            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+          ],
+        );
+      },
+    )),
+  ]);
 }
