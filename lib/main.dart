@@ -705,7 +705,7 @@ class _MarketScreenState extends State<MarketScreen> {
             ]),
             const SizedBox(height: 4),
             Column(children: [
-              Image.memory(base64Decode(_garageTruckLogoBase64), width: 220, height: 76, fit: BoxFit.contain),
+              const Icon(Icons.local_shipping_rounded, color: Colors.white, size: 76),
               const Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, letterSpacing: 2)),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                 Container(width: 42, height: 4, decoration: BoxDecoration(color: Color(0xFFFF8500), borderRadius: BorderRadius.circular(4))),
