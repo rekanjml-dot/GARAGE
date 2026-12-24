@@ -1723,11 +1723,6 @@ class PublicUserProfileScreen extends StatelessWidget {
                 leading: const Icon(Icons.phone, color: Color(0xFFFFA12B)),
                 title: const Text('ژمارەی مۆبایل', style: TextStyle(color: Color(0xFFFFA12B))),
                 subtitle: Text(data['phone'].toString(), style: const TextStyle(color: Colors.white, fontSize: 16)),
-                trailing: IconButton(
-                  tooltip: 'پەیوەندی',
-                  icon: const Icon(Icons.call, color: Color(0xFF35C879)),
-                  onPressed: () => launchUrl(Uri(scheme: 'tel', path: data['phone'].toString())),
-                ),
               )),
             Card(color: const Color(0xFF172B40), child: ListTile(
               leading: const Icon(Icons.business, color: Color(0xFFFFA12B)),
