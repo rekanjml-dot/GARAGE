@@ -46,11 +46,11 @@ class GarageApp extends StatelessWidget {
           useMaterial3: true,
           colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF087F8C),
-            primary: const Color(0xFF087F8C),
-            secondary: const Color(0xFFFFB547),
-            surface: Colors.white,
+            primary: const Color(0xFFFF8500),
+            secondary: const Color(0xFFFFA52F),
+            surface: const Color(0xFF101F31),
           ),
-          scaffoldBackgroundColor: const Color(0xFFF2F6F7),
+          scaffoldBackgroundColor: const Color(0xFF071522),
           fontFamily: 'Roboto',
           appBarTheme: const AppBarTheme(
             backgroundColor: Color(0xFF092D38),
@@ -60,23 +60,23 @@ class GarageApp extends StatelessWidget {
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
-            fillColor: const Color(0xFFF6F9FA),
+            fillColor: const Color(0xFF17283B),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFDCE6E8))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFDCE6E8))),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF087F8C), width: 1.7)),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF314257))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF314257))),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFFF8500), width: 1.7)),
           ),
           cardTheme: CardThemeData(
-            color: Colors.white,
+            color: const Color(0xFF111F31),
             elevation: 1,
-            shadowColor: Color(0x14092D38),
+            shadowColor: Color(0x55000000),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
             margin: EdgeInsets.zero,
           ),
           filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF087F8C),
-              foregroundColor: Colors.white,
+              backgroundColor: const Color(0xFFFF8500),
+              foregroundColor: const Color(0xFF111827),
               minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -502,7 +502,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: const Color(0xFFF2F7F7),
+    backgroundColor: const Color(0xFF071522),
     body: SafeArea(
       child: Center(
         child: SingleChildScrollView(
@@ -515,7 +515,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF092D38),
+                    color: const Color(0xFF061321),
                     borderRadius: BorderRadius.circular(26),
                   ),
                   child: const Column(children: [
@@ -530,7 +530,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(22),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: const Color(0xFF111F31),
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 22, offset: Offset(0, 8))],
                   ),
@@ -539,7 +539,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                     children: [
                       const Text('بەخێربێیت', textAlign: TextAlign.right, style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold, color: Color(0xFF102F38))),
                       const SizedBox(height: 8),
-                      const Text('تکایە دیاری بکە لە GARAGE بە چ ڕۆڵێک بەکاردەهێنیت؟', textAlign: TextAlign.right, style: TextStyle(color: Colors.black54, height: 1.6)),
+                      const Text('تکایە دیاری بکە لە GARAGE بە چ ڕۆڵێک بەکاردەهێنیت؟', textAlign: TextAlign.right, style: TextStyle(color: Colors.white70, height: 1.6)),
                       const SizedBox(height: 22),
                       _roleChoice(
                         role: 'owner',
@@ -587,15 +587,15 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
       child: Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-          color: active ? const Color(0xFFE1F5F3) : const Color(0xFFF8FAFA),
+          color: active ? const Color(0xFF24354A) : const Color(0xFF17283B),
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: active ? const Color(0xFF07838A) : const Color(0xFFDCE6E7), width: active ? 2 : 1),
+          border: Border.all(color: active ? const Color(0xFFFF8500) : const Color(0xFF314257), width: active ? 2 : 1),
         ),
         child: Row(
           children: [
             CircleAvatar(
               radius: 27,
-              backgroundColor: const Color(0xFF0B7F87),
+              backgroundColor: const Color(0xFFFF8500),
               child: Icon(icon, color: Colors.white, size: 27),
             ),
             const SizedBox(width: 14),
@@ -608,7 +608,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
               ],
             )),
             const SizedBox(width: 10),
-            Icon(active ? Icons.check_circle : Icons.arrow_forward_ios, color: const Color(0xFF087F8C)),
+            Icon(active ? Icons.check_circle : Icons.arrow_forward_ios, color: const Color(0xFFFF8500)),
           ],
         ),
       ),
@@ -631,7 +631,7 @@ class _MarketScreenState extends State<MarketScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: const Text('GARAGE', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2)),
+          title: const Text('GARAGE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 23)),
           actions: [
             IconButton(
               tooltip: 'چوونەدەرەوە',
@@ -649,6 +649,9 @@ class _MarketScreenState extends State<MarketScreen> {
               )
             : null,
         bottomNavigationBar: NavigationBar(
+          backgroundColor: const Color(0xFF061321),
+          indicatorColor: const Color(0xFF3A2A1C),
+          labelTextStyle: const WidgetStatePropertyAll(TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
           destinations: const [
@@ -665,8 +668,9 @@ class _MarketScreenState extends State<MarketScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: TextField(
+              style: const TextStyle(color: Colors.white),
               onChanged: (v) => setState(() => search = v.trim()),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'گەڕان بە شوێن یان جۆری بار', border: OutlineInputBorder()),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search, color: Colors.white70), hintText: 'گەڕان بۆ بار یان بارهەڵگر...', hintStyle: TextStyle(color: Colors.white54), border: OutlineInputBorder()),
             ),
           ),
           Expanded(
@@ -680,7 +684,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   final haystack = '${x['from'] ?? ''} ${x['to'] ?? ''} ${x['kind'] ?? ''} ${x['vehicle'] ?? ''}';
                   return haystack.toLowerCase().contains(search.toLowerCase());
                 }).toList();
-                if (docs.isEmpty) return const Center(child: Text('هێشتا هیچ باری تۆمارکراو نییە'));
+                if (docs.isEmpty) return const Center(child: Text('هێشتا هیچ باری تۆمارکراو نییە', style: TextStyle(color: Colors.white70)));
                 return ListView.builder(
                   padding: const EdgeInsets.only(bottom: 90),
                   itemCount: docs.length,
