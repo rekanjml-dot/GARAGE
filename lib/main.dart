@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -821,6 +823,11 @@ class _MarketScreenState extends State<MarketScreen> {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
+                  Expanded(child: Row(children: [
+                    CircleAvatar(radius: 16, backgroundColor: const Color(0xFF263B55), backgroundImage: (x['ownerPhotoUrl'] ?? '').toString().isNotEmpty ? NetworkImage(x['ownerPhotoUrl'].toString()) : null, child: (x['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 18, color: Colors.white70) : null),
+                    const SizedBox(width: 8),
+                    Expanded(child: Text((x['ownerName'] ?? 'خاوەن بار').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                  ])),
                   Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: const Color(0xFF079B62), borderRadius: BorderRadius.circular(8)), child: const Text('بار', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                   const Spacer(),
                   Expanded(child: Text(x['kind'] ?? 'بار', textAlign: TextAlign.right, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17))),
@@ -852,18 +859,46 @@ class _MarketScreenState extends State<MarketScreen> {
     Text(value, style: const TextStyle(color: Colors.white70, fontSize: 12)),
   ]);
 
-  Widget profile() => FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        future: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get(),
+  Widget profile() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).snapshots(),
         builder: (context, snapshot) {
           final data = snapshot.data?.data() ?? {};
-          return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.account_circle, size: 70, color: Color(0xFF087F8C)),
-            Text(data['name'] ?? ''),
-            Text(widget.user.phoneNumber ?? ''),
-            Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار'),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('چوونەدەرەوە')),
-          ]));
+          final photo = (data['photoUrl'] ?? '').toString();
+          return Center(child: SingleChildScrollView(child: Padding(
+            padding: const EdgeInsets.all(22),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              GestureDetector(
+                onTap: () async {
+                  try {
+                    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1200);
+                    if (picked == null) return;
+                    final ref = FirebaseStorage.instance.ref().child('profile_photos').child('${widget.user.uid}.jpg');
+                    await ref.putData(await picked.readAsBytes(), SettableMetadata(contentType: 'image/jpeg'));
+                    final url = await ref.getDownloadURL();
+                    await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({'photoUrl': url}, SetOptions(merge: true));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('وێنەی هەژمار نوێکرایەوە.')));
+                  } on FirebaseException catch (e) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+                  } catch (e) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                  }
+                },
+                child: Stack(alignment: Alignment.bottomRight, children: [
+                  CircleAvatar(radius: 54, backgroundColor: const Color(0xFF263B55), backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
+                    child: photo.isEmpty ? const Icon(Icons.person, size: 58, color: Colors.white70) : null),
+                  const CircleAvatar(radius: 17, backgroundColor: Color(0xFFFF8500), child: Icon(Icons.camera_alt, size: 18, color: Colors.white)),
+                ]),
+              ),
+              const SizedBox(height: 12),
+              Text(data['name']?.toString() ?? '', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
+              Text(widget.user.phoneNumber ?? data['phone']?.toString() ?? ''),
+              Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار'),
+              const SizedBox(height: 8),
+              const Text('بۆ گۆڕینی وێنە، وێنەی پرۆفایلەکەت دابگرە.', style: TextStyle(color: Colors.white60)),
+              const SizedBox(height: 16),
+              OutlinedButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('چوونەدەرەوە')),
+            ]),
+          )));
         },
       );
 }
