@@ -142,7 +142,7 @@ class AuthGate extends StatelessWidget {
           }
           final user = snapshot.data;
           if (user == null) {
-            return kIsWeb ? const EmailLoginScreen() : const PhoneLoginScreen();
+            return const EmailLoginScreen();
           }
           return ProfileGate(user: user);
         },
