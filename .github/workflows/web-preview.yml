@@ -36,6 +36,10 @@ jobs:
         run: flutter pub get
       - name: Build web preview
         run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+      - name: Add administrator website
+        run: |
+          mkdir -p build/web/admin
+          cp admin/index.html admin/firebase-config.js build/web/admin/
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
