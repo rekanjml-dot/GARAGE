@@ -220,41 +220,64 @@ class EmailLoginScreen extends StatefulWidget {
 }
 
 class _EmailLoginScreenState extends State<EmailLoginScreen> {
-  final email = TextEditingController();
+  final username = TextEditingController();
   final password = TextEditingController();
-  final name = TextEditingController();
   bool creating = false;
   bool busy = false;
   String? error;
 
+  String get accountEmail {
+    final normalized = username.text.trim().toLowerCase()
+        .replaceAll(RegExp(r'\\s+'), '')
+        .replaceAll(RegExp(r'[^a-z0-9._-]'), '');
+    return '$normalized@garage-c1f24.firebaseapp.com';
+  }
+
   Future<void> submit() async {
-    if (email.text.trim().isEmpty || password.text.length < 6) {
-      setState(() => error = 'ئیمەیڵ بنووسە و وشەی نهێنی لانیکەم ٦ پیت بێت.');
+    final name = username.text.trim();
+    if (name.length < 3 || name.contains('@')) {
+      setState(() => error = 'ناوێکی بەکارهێنەر بنووسە (لانیکەم ٣ پیت).');
       return;
     }
-    if (creating && name.text.trim().isEmpty) {
-      setState(() => error = 'تکایە ناوی خۆت بنووسە.');
+    if (password.text.length < 6) {
+      setState(() => error = 'وشەی نهێنی لانیکەم ٦ پیت بێت.');
+      return;
+    }
+    if (accountEmail.split('@').first.isEmpty) {
+      setState(() => error = 'تکایە ناوێکی بەکارهێنەری دروست بنووسە.');
       return;
     }
     setState(() { busy = true; error = null; });
     try {
       if (creating) {
-        await FirebaseAuth.instance.createUserWithEmailAndPassword(
-          email: email.text.trim(),
+        final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: accountEmail,
           password: password.text,
         );
+        if (credential.user != null) {
+          await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).set({
+            'name': name,
+            'username': name,
+            'email': accountEmail,
+            'phone': null,
+            'role': 'owner',
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        }
       } else {
         await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: email.text.trim(),
+          email: accountEmail,
           password: password.text,
         );
       }
     } on FirebaseAuthException catch (e) {
       setState(() => error = e.code == 'email-already-in-use'
-          ? 'ئەم ئیمەیڵە پێشتر تۆمارکراوە؛ بچۆ ژوورەوە.'
-          : e.code == 'weak-password'
-              ? 'وشەی نهێنی لاوازە؛ وشەیەکی بەهێزتر هەڵبژێرە.'
-              : e.message ?? e.code);
+          ? 'ئەم ناوە پێشتر بەکارهاتووە؛ ناوێکی تر هەڵبژێرە.'
+          : e.code == 'user-not-found' || e.code == 'invalid-credential'
+              ? 'ناو یان وشەی نهێنی هەڵەیە.'
+              : e.code == 'weak-password'
+                  ? 'وشەی نهێنی لاوازە؛ لانیکەم ٦ پیت بنووسە.'
+                  : e.message ?? e.code);
     } on FirebaseException catch (e) {
       setState(() => error = e.message ?? e.code);
     } finally {
@@ -263,7 +286,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
   }
 
   @override
-  void dispose() { email.dispose(); password.dispose(); name.dispose(); super.dispose(); }
+  void dispose() { username.dispose(); password.dispose(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -285,14 +308,19 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                   const Text('بازاڕی بار و بارهەڵگر لە کوردستان و عێراق', textAlign: TextAlign.center),
                   const SizedBox(height: 24),
                   Text(creating ? 'دروستکردنی هەژماری نوێ' : 'چوونەژوورەوە', textAlign: TextAlign.right, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  if (creating) ...[
-                    const SizedBox(height: 14),
-                    TextField(controller: name, decoration: const InputDecoration(labelText: 'ناوی تەواو', border: OutlineInputBorder())),
-                  ],
                   const SizedBox(height: 14),
-                  TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'ئیمەیڵ', border: OutlineInputBorder())),
+                  TextField(
+                    controller: username,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: 'ناوی بەکارهێنەر', hintText: 'ناوێکی تایبەت بنووسە', border: OutlineInputBorder()),
+                  ),
                   const SizedBox(height: 14),
-                  TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'وشەی نهێنی (لانیکەم ٦ پیت)', border: OutlineInputBorder())),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    onSubmitted: (_) => busy ? null : submit(),
+                    decoration: const InputDecoration(labelText: 'وشەی نهێنی', hintText: 'لانیکەم ٦ پیت', border: OutlineInputBorder()),
+                  ),
                   if (error != null) ...[
                     const SizedBox(height: 12),
                     Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.right),
@@ -307,7 +335,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                     child: Text(creating ? 'پێشتر هەژمارت هەیە؟ بچۆ ژوورەوە' : 'هەژمارت نییە؟ هەژمار دروست بکە'),
                   ),
                   const SizedBox(height: 6),
-                  const Text('بۆ بەکارهێنانی بازاڕ، هەژمارێک دروست بکە و دواتر ڕۆڵی خۆت دیاری بکە.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                  const Text('تەنها ناوی بەکارهێنەر و وشەی نهێنی پێویستە. ناوەکەت دەبێت تایبەت بێت.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
                 ],
               ),
             ),
