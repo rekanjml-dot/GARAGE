@@ -41,6 +41,7 @@ service cloud.firestore {
       allow create: if signedIn() && request.auth.uid == driverId
         && request.resource.data.driverId == request.auth.uid
         && request.resource.data.ownerId == get(/databases/$(database)/documents/cargo/$(cargoId)).data.ownerId
+        && get(/databases/$(database)/documents/cargo/$(cargoId)).data.status == 'بەردەست'
         && request.resource.data.status == 'pending';
       allow read: if signedIn() && (request.auth.uid == driverId
         || request.auth.uid == get(/databases/$(database)/documents/cargo/$(cargoId)).data.ownerId) || isAdmin();
