@@ -1,11 +1,11 @@
-// Firebase Web app configuration.
-// Replace these values with the Web app config from Firebase Console.
-// Do not put service-account credentials or private keys in this file.
+// Firebase Web app configuration for GARAGE Admin.
+// This web config is intended for client-side Firebase initialization.
+// Never put service-account credentials or private keys in this file.
 window.GARAGE_FIREBASE_CONFIG = {
-  apiKey: "ADD_FIREBASE_WEB_API_KEY",
+  apiKey: "AIzaSyAv4RWh7bvWYfWW-3QDwD1wg7Cmwh4-Rc",
   authDomain: "garage-c1f24.firebaseapp.com",
   projectId: "garage-c1f24",
   storageBucket: "garage-c1f24.firebasestorage.app",
-  messagingSenderId: "ADD_MESSAGING_SENDER_ID",
-  appId: "ADD_FIREBASE_WEB_APP_ID"
+  messagingSenderId: "178053702305",
+  appId: "1:178053702305:web:e291ad5a875344332f46e0"
 };
