@@ -1958,7 +1958,41 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(widget.title)),
+        appBar: AppBar(
+          title: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('chats').doc(widget.chatId).snapshots(),
+            builder: (context, chatSnapshot) {
+              final participants = List<String>.from(chatSnapshot.data?.data()?['participants'] ?? <String>[]);
+              final peerId = participants.firstWhere((id) => id != widget.user.uid, orElse: () => '');
+              if (peerId.isEmpty) {
+                return Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis);
+              }
+              return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('users').doc(peerId).snapshots(),
+                builder: (context, profileSnapshot) {
+                  final profile = profileSnapshot.data?.data() ?? <String, dynamic>{};
+                  final peerName = (profile['name'] ?? profile['username'] ?? widget.title).toString();
+                  final photo = (profile['photoUrl'] ?? '').toString();
+                  return Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 19,
+                        backgroundColor: const Color(0xFF263B55),
+                        backgroundImage: garageProfileImage(photo),
+                        child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70, size: 21) : null,
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(peerName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ),
         body: Column(
           children: [
             Expanded(
