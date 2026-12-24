@@ -658,7 +658,7 @@ class _MarketScreenState extends State<MarketScreen> {
                       ? ChatListScreen(user: widget.user)
                       : profile(),
         ),
-        floatingActionButton: tab == 0 && isOwner
+        floatingActionButton: tab == 0
             ? FloatingActionButton.extended(
                 backgroundColor: const Color(0xFFFF8500),
                 foregroundColor: Colors.white,
@@ -720,12 +720,10 @@ class _MarketScreenState extends State<MarketScreen> {
               children: [
                 Expanded(child: _roleActionCard(
                   icon: Icons.inventory_2_rounded,
-                  title: owner ? 'بار زیاد بکە' : 'گەڕان بۆ بار',
-                  subtitle: owner ? 'وەک خاوەن بار' : 'وەک شۆفێر',
+                  title: 'بار زیاد بکە',
+                  subtitle: 'تۆمارکردنی باری نوێ',
                   orange: true,
-                  onTap: owner
-                      ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen()))
-                      : () => setState(() => tab = 0),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
                 )),
                 const SizedBox(width: 12),
                 Expanded(child: _roleActionCard(
