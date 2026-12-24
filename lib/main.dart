@@ -1588,10 +1588,14 @@ class CargoDetailsScreen extends StatelessWidget {
                           FilledButton.icon(
                             onPressed: () async {
                               final ids = [user.uid, (x['driverId'] ?? d.id).toString()]..sort();
-                              final chatId = '${ids.join('_')}_$cargoId';
+                              final chatId = ids.join('_');
                               await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
                                 'participants': ids, 'cargoId': cargoId,
                                 'cargoFrom': cargo['from'] ?? '', 'cargoTo': cargo['to'] ?? '',
+                                'cargoTitle': cargo['kind'] ?? 'بار',
+                                'cargoOwnerId': cargo['ownerId'] ?? user.uid,
+                                'cargoOwnerName': cargo['ownerName'] ?? '',
+                                'cargoOwnerPhotoUrl': cargo['ownerPhotoUrl'] ?? '',
                                 'updatedAt': FieldValue.serverTimestamp(),
                               }, SetOptions(merge: true));
                               if (!context.mounted) return;
@@ -1660,7 +1664,7 @@ class PublicUserProfileScreen extends StatelessWidget {
               FilledButton.icon(
                 onPressed: () async {
                   final ids = [currentUser.uid, userId]..sort();
-                  final chatId = 'direct_${ids.join('_')}';
+                  final chatId = ids.join('_');
                   await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
                     'participants': ids,
                     'type': 'direct',
@@ -1709,6 +1713,10 @@ Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<
     'cargoId': cargoId,
     'cargoFrom': cargo['from'] ?? '',
     'cargoTo': cargo['to'] ?? '',
+    'cargoTitle': cargo['kind'] ?? 'بار',
+    'cargoOwnerId': ownerId,
+    'cargoOwnerName': cargo['ownerName'] ?? '',
+    'cargoOwnerPhotoUrl': cargo['ownerPhotoUrl'] ?? '',
     'updatedAt': FieldValue.serverTimestamp(),
   }, SetOptions(merge: true));
   if (!context.mounted) return;
@@ -1729,19 +1737,69 @@ class ChatListScreen extends StatelessWidget {
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final chats = snapshot.data!.docs;
           if (chats.isEmpty) return const Center(child: Text('هێشتا هیچ گفتوگۆیەکت نییە. لە لیستی بارەکان پەیوەندی بە خاوەن بار بکە.'));
+          final sortedChats = [...chats]..sort((a, b) {
+            final at = a.data()['updatedAt'];
+            final bt = b.data()['updatedAt'];
+            final am = at is Timestamp ? at.millisecondsSinceEpoch : 0;
+            final bm = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
+            return bm.compareTo(am);
+          });
           return ListView.builder(
-            itemCount: chats.length,
+            itemCount: sortedChats.length,
             itemBuilder: (context, index) {
-              final chat = chats[index];
+              final chat = sortedChats[index];
               final data = chat.data();
+              final participants = List<String>.from(data['participants'] ?? <String>[]);
+              final peerId = participants.firstWhere((id) => id != user.uid, orElse: () => '');
               final unread = data['unreadCounts'] is Map ? ((data['unreadCounts'][user.uid] as num?)?.toInt() ?? 0) : 0;
-              return Container(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: unread > 0 ? const Color(0xFF263B55) : const Color(0xFF111F31), borderRadius: BorderRadius.circular(14), border: Border.all(color: unread > 0 ? const Color(0xFFFF8500) : const Color(0xFF26364A), width: unread > 0 ? 1.5 : 1)), child: ListTile(
-                leading: CircleAvatar(backgroundColor: unread > 0 ? const Color(0xFFFF8500) : const Color(0xFF26364A), child: const Icon(Icons.chat_bubble_outline,color:Colors.white)),
-                title: Text('بار: ${data['cargoFrom'] ?? ''} ← ${data['cargoTo'] ?? ''}',style:TextStyle(fontWeight:unread>0?FontWeight.w900:FontWeight.w500,color:Colors.white)),
-                subtitle: Text(data['lastMessage']?.toString() ?? 'کردنەوەی گفتوگۆ',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:unread>0?Colors.white:Colors.white60,fontWeight:unread>0?FontWeight.bold:FontWeight.normal)),
-                trailing: unread > 0 ? Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),decoration:const BoxDecoration(color:Color(0xFFFF8500),shape:BoxShape.circle),child:Text(unread>99?'99+':'$unread',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))) : const Icon(Icons.chevron_right,color:Colors.white38),
-                onTap: () async { await chat.reference.set({'unreadCounts':{user.uid:0}},SetOptions(merge:true)); if(!context.mounted)return; Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chat.id, title: 'چاتی GARAGE'))); },
-              ));
+              return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                future: peerId.isEmpty ? null : FirebaseFirestore.instance.collection('users').doc(peerId).get(),
+                builder: (context, peerSnapshot) {
+                  final peer = peerSnapshot.data?.data() ?? <String, dynamic>{};
+                  final peerName = (peer['name'] ?? peer['username'] ?? 'بەکارهێنەر').toString();
+                  final peerPhoto = (peer['photoUrl'] ?? '').toString();
+                  final cargoTitle = (data['cargoTitle'] ?? 'گفتوگۆی ڕاستەوخۆ').toString();
+                  final route = (data['cargoFrom'] ?? '').toString().isEmpty && (data['cargoTo'] ?? '').toString().isEmpty
+                      ? '' : '${data['cargoFrom'] ?? ''} ← ${data['cargoTo'] ?? ''}';
+                  return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: unread > 0 ? const Color(0xFF263B55) : const Color(0xFF111F31),
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: unread > 0 ? const Color(0xFFFF8500) : const Color(0xFF26364A), width: unread > 0 ? 1.5 : 1),
+                    ),
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        radius: 25,
+                        backgroundColor: const Color(0xFF26364A),
+                        backgroundImage: garageProfileImage(peerPhoto),
+                        child: peerPhoto.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                      ),
+                      title: Text(peerName, style: TextStyle(fontWeight: unread > 0 ? FontWeight.w900 : FontWeight.w600, color: Colors.white)),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('بار: $cargoTitle', style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold)),
+                          if (route.isNotEmpty) Text(route, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70)),
+                          Text(data['lastMessage']?.toString() ?? 'کردنەوەی گفتوگۆ', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: unread > 0 ? Colors.white : Colors.white60, fontWeight: unread > 0 ? FontWeight.bold : FontWeight.normal)),
+                        ],
+                      ),
+                      isThreeLine: route.isNotEmpty,
+                      trailing: unread > 0
+                        ? Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
+                            child: Text(unread > 99 ? '99+' : '$unread', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))
+                        : const Icon(Icons.chevron_right, color: Colors.white38),
+                      onTap: () async {
+                        await chat.reference.set({'unreadCounts': {user.uid: 0}}, SetOptions(merge: true));
+                        if (!context.mounted) return;
+                        Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chat.id, title: 'چات لەگەڵ $peerName')));
+                      },
+                    ),
+                  );
+                },
+              );
             },
           );
         },
@@ -1769,6 +1827,10 @@ class NotificationsScreen extends StatelessWidget {
         'participants': ids, 'cargoId': cargoId,
         'cargoFrom': cargo['from'] ?? data['cargoFrom'] ?? '',
         'cargoTo': cargo['to'] ?? data['cargoTo'] ?? '',
+        'cargoTitle': cargo['kind'] ?? data['cargoTitle'] ?? 'بار',
+        'cargoOwnerId': ownerId,
+        'cargoOwnerName': cargo['ownerName'] ?? '',
+        'cargoOwnerPhotoUrl': cargo['ownerPhotoUrl'] ?? '',
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (!context.mounted) return;
@@ -1866,7 +1928,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       final participants = List<String>.from(chatSnapshot.data()?['participants'] ?? <String>[]);
       final unread = Map<String, dynamic>.from(chatSnapshot.data()?['unreadCounts'] ?? <String, dynamic>{});
       for (final id in participants) { if (id != widget.user.uid) unread[id] = ((unread[id] as num?)?.toInt() ?? 0) + 1; }
-      await chat.collection('messages').add({'senderId': widget.user.uid,'text': value,'createdAt': FieldValue.serverTimestamp()});
+      final chatData = chatSnapshot.data() ?? <String, dynamic>{};
+      await chat.collection('messages').add({
+        'senderId': widget.user.uid,
+        'text': value,
+        'cargoId': chatData['cargoId'],
+        'cargoTitle': chatData['cargoTitle'],
+        'cargoFrom': chatData['cargoFrom'],
+        'cargoTo': chatData['cargoTo'],
+        'createdAt': FieldValue.serverTimestamp(),
+      });
       await chat.set({'lastMessage': value,'lastSenderId':widget.user.uid,'unreadCounts':unread,'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       message.clear();
     } on FirebaseException catch (e) {
