@@ -3,7 +3,11 @@ import 'package:flutter/material.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
+  // Web preview can run before Firebase web configuration is added.
+  // Android initializes Firebase with google-services.json.
+  if (!kIsWeb) {
+    await Firebase.initializeApp();
+  }
   runApp(const GarageApp());
 }
 
