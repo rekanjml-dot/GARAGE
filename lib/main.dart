@@ -645,6 +645,8 @@ class _MarketScreenState extends State<MarketScreen> {
   int tab = 0;
   String search = '';
   bool arabic = false;
+  String bioDraft = '';
+  String businessNameDraft = '';
 
   String tr(String ku, String ar) => arabic ? ar : ku;
 
@@ -895,6 +897,45 @@ class _MarketScreenState extends State<MarketScreen> {
               Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار'),
               const SizedBox(height: 8),
               const Text('بۆ گۆڕینی وێنە، وێنەی پرۆفایلەکەت دابگرە.', style: TextStyle(color: Colors.white60)),
+              const SizedBox(height: 20),
+              Align(alignment: Alignment.centerRight, child: Text('ناوی کۆمپانیا / کارگە / عەلوە', style: TextStyle(color: Colors.white70))),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: ValueKey('business-${data['businessName'] ?? ''}'),
+                initialValue: (data['businessName'] ?? '').toString(),
+                textAlign: TextAlign.right,
+                decoration: const InputDecoration(hintText: 'ناوی دامەزراوەکەت', border: OutlineInputBorder()),
+                onChanged: (v) => businessNameDraft = v,
+              ),
+              const SizedBox(height: 12),
+              Align(alignment: Alignment.centerRight, child: Text('بایۆ / دەربارەی خۆت', style: TextStyle(color: Colors.white70))),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: ValueKey('bio-${data['bio'] ?? ''}'),
+                initialValue: (data['bio'] ?? '').toString(),
+                textAlign: TextAlign.right,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 300,
+                decoration: const InputDecoration(hintText: 'کورتەیەک دەربارەی خۆت یان کارەکەت بنووسە', border: OutlineInputBorder()),
+                onChanged: (v) => bioDraft = v,
+              ),
+              const SizedBox(height: 12),
+              SizedBox(width: double.infinity, child: ElevatedButton.icon(
+                onPressed: () async {
+                  try {
+                    await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+                      'businessName': businessNameDraft.isEmpty ? (data['businessName'] ?? '') : businessNameDraft.trim(),
+                      'bio': bioDraft.isEmpty ? (data['bio'] ?? '') : bioDraft.trim(),
+                    }, SetOptions(merge: true));
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('زانیارییەکانی پرۆفایل پاشەکەوت کران.')));
+                  } catch (e) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                  }
+                },
+                icon: const Icon(Icons.save),
+                label: const Text('پاشەکەوتکردنی پرۆفایل'),
+              )),
               const SizedBox(height: 16),
               OutlinedButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('چوونەدەرەوە')),
             ]),
