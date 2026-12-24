@@ -22,10 +22,10 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right
 <header><div class="brand">GARAGE<small>پەڕەی تایبەتی بەڕێوەبەر</small></div><button id="logout" class="secondary hidden">چوونەدەرەوە</button></header>
 <main>
 <section id="login" class="panel login">
-<h1>بەخێربێیت</h1><p class="muted">بچۆ ژوورەوە بە ژمارەی مۆبایلی خۆت. تەنها هەژماری ڕێگەپێدراو دەتوانێت داشبۆردەکە ببینێت.</p>
-<label>ژمارەی مۆبایل</label><input id="phone" class="field" type="tel" value="+964" placeholder="+9647XXXXXXXXX">
-<div id="recaptcha"></div><button id="send">ناردنی کۆدی پشتڕاستکردنەوە</button>
-<div id="codebox" class="hidden"><label>کۆدی SMS</label><input id="code" class="field" inputmode="numeric" placeholder="کۆدی ٦ ژمارە"><button id="verify">چوونەژوورەوە</button></div>
+<h1>چوونەژوورەوەی بەڕێوەبەر</h1><p class="muted">بە ئیمەیڵ و وشەی نهێنی بچۆ ژوورەوە. تەنها هەژماری تۆمارکراوی ڕێگەپێدراو دەتوانێت داشبۆردەکە ببینێت.</p>
+<label>ئیمەیڵ</label><input id="email" class="field" type="email" autocomplete="username" placeholder="name@example.com">
+<label>وشەی نهێنی</label><input id="password" class="field" type="password" autocomplete="current-password" placeholder="وشەی نهێنی">
+<button id="loginBtn">چوونەژوورەوە</button>
 <p id="loginmsg" class="muted"></p>
 </section>
 <section id="dashboard" class="hidden">
@@ -48,7 +48,7 @@ table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="./firebase-config.js"></script>
 <script>
-const $=id=>document.getElementById(id);let auth,db,confirmation,recaptcha,activeTab='cargo';
+const $=id=>document.getElementById(id);let auth,db,activeTab='cargo';
 function msg(s){$('loginmsg').textContent=s}
 function showNotice(s){$('notice').textContent=s;$('notice').classList.remove('hidden')}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -63,8 +63,7 @@ async function boot(){
   }catch(e){await auth.signOut();msg('هەڵەی دەستگەیشتن: '+e.message)}
  });
 }
-$('send').onclick=async()=>{try{recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha',{size:'normal'});confirmation=await auth.signInWithPhoneNumber($('phone').value.trim(),recaptcha);$('codebox').classList.remove('hidden');msg('کۆدی پشتڕاستکردنەوە نێردرا.')}catch(e){msg(e.message)}};
-$('verify').onclick=async()=>{try{await confirmation.confirm($('code').value.trim());}catch(e){msg(e.message)}};
+$('loginBtn').onclick=async()=>{try{const email=$('email').value.trim();const password=$('password').value;if(!email||!password){msg('ئیمەیڵ و وشەی نهێنی پڕ بکەرەوە.');return}await auth.signInWithEmailAndPassword(email,password);}catch(e){msg('هەڵەی چوونەژوورەوە: '+e.message)}};
 $('logout').onclick=()=>auth.signOut();
 async function count(q){const s=await q.get();return s.size}
 async function loadDashboard(){
