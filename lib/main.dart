@@ -1309,6 +1309,11 @@ class CargoDetailsScreen extends StatelessWidget {
                   final x = d.data();
                   final status = x['status']?.toString() ?? 'pending';
                   return Card(child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: const Color(0xFF263B55),
+                      backgroundImage: garageProfileImage((x['driverPhotoUrl'] ?? '').toString()),
+                      child: (x['driverPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                    ),
                     title: Text('داواکاری لەلایەن ${x['driverName'] ?? 'شۆفێر'}'),
                     subtitle: Text('دۆخ: $status'),
                     trailing: status == 'pending' ? Wrap(children: [
