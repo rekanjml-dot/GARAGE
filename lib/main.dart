@@ -1744,10 +1744,16 @@ class ChatListScreen extends StatelessWidget {
             final bm = bt is Timestamp ? bt.millisecondsSinceEpoch : 0;
             return bm.compareTo(am);
           });
+          final seenPeers = <String>{};
+          final uniqueChats = sortedChats.where((chat) {
+            final participants = List<String>.from(chat.data()['participants'] ?? <String>[]);
+            final peer = participants.firstWhere((id) => id != user.uid, orElse: () => chat.id);
+            return seenPeers.add(peer);
+          }).toList();
           return ListView.builder(
-            itemCount: sortedChats.length,
+            itemCount: uniqueChats.length,
             itemBuilder: (context, index) {
-              final chat = sortedChats[index];
+              final chat = uniqueChats[index];
               final data = chat.data();
               final participants = List<String>.from(data['participants'] ?? <String>[]);
               final peerId = participants.firstWhere((id) => id != user.uid, orElse: () => '');
@@ -1979,7 +1985,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             color: mine ? const Color(0xFF123B5A) : const Color(0xFFFF8500),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Text(data['text'] ?? '', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if ((data['cargoTitle'] ?? '').toString().isNotEmpty) ...[
+                                Text('بار: ' + data['cargoTitle'].toString(), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
+                                if ((data['cargoFrom'] ?? '').toString().isNotEmpty || (data['cargoTo'] ?? '').toString().isNotEmpty)
+                                  Padding(padding: const EdgeInsets.only(top: 3, bottom: 6), child: Text(data['cargoFrom'].toString() + ' ← ' + data['cargoTo'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 11))),
+                              ],
+                              Text(data['text'] ?? '', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                            ],
+                          ),
                         ),
                       );
                     },
