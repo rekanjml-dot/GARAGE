@@ -1735,7 +1735,10 @@ class ChatListScreen extends StatelessWidget {
         builder: (context, snapshot) {
           if (snapshot.hasError) return Center(child: Text('هەڵەی چات: ${snapshot.error}'));
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-          final chats = snapshot.data!.docs;
+          final chats = snapshot.data!.docs.where((doc) {
+            final hiddenFor = List<String>.from(doc.data()['hiddenFor'] ?? <String>[]);
+            return !hiddenFor.contains(user.uid);
+          }).toList();
           if (chats.isEmpty) return const Center(child: Text('هێشتا هیچ گفتوگۆیەکت نییە. لە لیستی بارەکان پەیوەندی بە خاوەن بار بکە.'));
           final sortedChats = [...chats]..sort((a, b) {
             final at = a.data()['updatedAt'];
@@ -1793,10 +1796,33 @@ class ChatListScreen extends StatelessWidget {
                         ],
                       ),
                       isThreeLine: route.isNotEmpty,
-                      trailing: unread > 0
-                        ? Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
-                            child: Text(unread > 99 ? '99+' : '$unread', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))
-                        : const Icon(Icons.chevron_right, color: Colors.white38),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (unread > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5), decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
+                            child: Text(unread > 99 ? '99+' : '$unread', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                          IconButton(
+                            tooltip: 'سڕینەوەی چات لەلای من',
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                            onPressed: () async {
+                              final confirmed = await showDialog<bool>(
+                                context: context,
+                                builder: (dialogContext) => AlertDialog(
+                                  title: const Text('سڕینەوەی چات'),
+                                  content: Text('دڵنیایت دەتەوێت چاتی $peerName لە لیستی چاتەکانی خۆت بسڕیتەوە؟ لەلای کەسی بەرامبەر نامێنێتەوە و پەیامەکانیش بۆ ئەو کەسە دەمێننەوە.'),
+                                  actions: [
+                                    TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('پاشگەزبوونەوە')),
+                                    FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('سڕینەوە')),
+                                  ],
+                                ),
+                              );
+                              if (confirmed == true) {
+                                await chat.reference.set({'hiddenFor': FieldValue.arrayUnion([user.uid])}, SetOptions(merge: true));
+                              }
+                            },
+                          ),
+                        ],
+                      ),
                       onTap: () async {
                         await chat.reference.set({'unreadCounts': {user.uid: 0}}, SetOptions(merge: true));
                         if (!context.mounted) return;
@@ -1944,7 +1970,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         'cargoTo': chatData['cargoTo'],
         'createdAt': FieldValue.serverTimestamp(),
       });
-      await chat.set({'lastMessage': value,'lastSenderId':widget.user.uid,'unreadCounts':unread,'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+      await chat.set({'lastMessage': value,'lastSenderId':widget.user.uid,'unreadCounts':unread,'hiddenFor': FieldValue.arrayRemove(participants),'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       message.clear();
     } on FirebaseException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
