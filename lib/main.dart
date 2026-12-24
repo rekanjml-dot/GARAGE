@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +8,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+
+ImageProvider? garageProfileImage(String value) {
+  if (value.startsWith('data:image/')) {
+    try { return MemoryImage(base64Decode(value.substring(value.indexOf(',') + 1))); } catch (_) { return null; }
+  }
+  if (value.startsWith('https://') || value.startsWith('http://')) return NetworkImage(value);
+  return null;
+}
 
 bool firebaseReady = false;
 String? firebaseError;
@@ -828,7 +835,7 @@ class _MarketScreenState extends State<MarketScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Row(children: [
-                    CircleAvatar(radius: 16, backgroundColor: const Color(0xFF263B55), backgroundImage: (x['ownerPhotoUrl'] ?? '').toString().isNotEmpty ? NetworkImage(x['ownerPhotoUrl'].toString()) : null, child: (x['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 18, color: Colors.white70) : null),
+                    CircleAvatar(radius: 16, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage((x['ownerPhotoUrl'] ?? '').toString()), child: (x['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 18, color: Colors.white70) : null),
                     const SizedBox(width: 8),
                     Expanded(child: Text((x['ownerName'] ?? 'خاوەن بار').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
                   ])),
@@ -874,12 +881,11 @@ class _MarketScreenState extends State<MarketScreen> {
               GestureDetector(
                 onTap: () async {
                   try {
-                    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1200);
+                    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 55, maxWidth: 320, maxHeight: 320);
                     if (picked == null) return;
-                    final ref = FirebaseStorage.instance.ref().child('profile_photos').child('${widget.user.uid}.jpg');
-                    await ref.putData(await picked.readAsBytes(), SettableMetadata(contentType: 'image/jpeg'));
-                    final url = await ref.getDownloadURL();
-                    await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({'photoUrl': url}, SetOptions(merge: true));
+                    final bytes = await picked.readAsBytes();
+                    final photoData = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                    await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({'photoUrl': photoData}, SetOptions(merge: true));
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('وێنەی هەژمار نوێکرایەوە.')));
                   } on FirebaseException catch (e) {
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
@@ -888,7 +894,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   }
                 },
                 child: Stack(alignment: Alignment.bottomRight, children: [
-                  CircleAvatar(radius: 54, backgroundColor: const Color(0xFF263B55), backgroundImage: photo.isNotEmpty ? NetworkImage(photo) : null,
+                  CircleAvatar(radius: 54, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo),
                     child: photo.isEmpty ? const Icon(Icons.person, size: 58, color: Colors.white70) : null),
                   const CircleAvatar(radius: 17, backgroundColor: Color(0xFFFF8500), child: Icon(Icons.camera_alt, size: 18, color: Colors.white)),
                 ]),
@@ -1115,6 +1121,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
       await FirebaseFirestore.instance.collection('cargo').add({
         'ownerId': user.uid,
         'ownerName': profile.data()?['name'] ?? '',
+        'ownerPhotoUrl': profile.data()?['photoUrl'] ?? '',
         'phone': phone.text.trim(),
         'showPhone': showPhone,
         'from': fromPlace == null ? from.text.trim() : '${fromPlace!.governorate} - ${fromPlace!.city}',
@@ -1297,7 +1304,7 @@ class CargoDetailsScreen extends StatelessWidget {
                   return Card(child: ListTile(
                     title: Text('داواکاری شۆفێر: ${d.id}'),
                     subtitle: Text('دۆخ: $status'),
-                    trailing: status == 'pending' ? Wrap(mainAxisSize: MainAxisSize.min, children: [
+                    trailing: status == 'pending' ? Wrap(children: [
                       IconButton(
                         icon: const Icon(Icons.check_circle, color: Colors.green),
                         onPressed: () => d.reference.update({
