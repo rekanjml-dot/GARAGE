@@ -629,55 +629,48 @@ class _MarketScreenState extends State<MarketScreen> {
   String search = '';
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF071321),
-      body: SafeArea(
-        child: tab == 0
-            ? Column(
-                children: [
-                  _marketHeader(false),
-                  cargoFeed(),
-                ],
-              )
-            : tab == 1
-                ? LocationInfoScreen(user: widget.user)
-                : tab == 2
-                    ? ChatListScreen(user: widget.user)
-                    : profile(),
-      ),
-      floatingActionButton: tab == 0 && isOwner
-          ? FloatingActionButton.extended(
-              backgroundColor: const Color(0xFFFF8500),
-              foregroundColor: Colors.white,
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
-              icon: const Icon(Icons.add_box_rounded),
-              label: const Text('زیادکردنی بار'),
-            )
-          : null,
-      bottomNavigationBar: NavigationBar(
-        backgroundColor: const Color(0xFF0B1B2D),
-        indicatorColor: const Color(0x33FF8500),
-        selectedIndex: tab,
-        onDestinationSelected: (v) => setState(() => tab = v),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: 'سەرەکی'),
-          NavigationDestination(icon: Icon(Icons.location_on_outlined), label: 'نەخشە'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'چات'),
-          NavigationDestination(icon: Icon(Icons.person_outline), label: 'هەژمار'),
-        ],
-      ),
-    );
-  }
-
-  String? _cachedRole;
-
-  Widget _marketHeader(bool isOwner) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+  Widget build(BuildContext context) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).snapshots(),
-    builder: (context, snapshot) {
-      _cachedRole = snapshot.data?.data()?['role']?.toString();
-      final owner = _cachedRole != 'driver';
-      return Container(
+    builder: (context, profileSnapshot) {
+      final role = profileSnapshot.data?.data()?['role']?.toString() ?? 'owner';
+      final isOwner = role != 'driver';
+      return Scaffold(
+        backgroundColor: const Color(0xFF071321),
+        body: SafeArea(
+          child: tab == 0
+              ? Column(children: [_marketHeader(isOwner), cargoFeed()])
+              : tab == 1
+                  ? LocationInfoScreen(user: widget.user)
+                  : tab == 2
+                      ? ChatListScreen(user: widget.user)
+                      : profile(),
+        ),
+        floatingActionButton: tab == 0 && isOwner
+            ? FloatingActionButton.extended(
+                backgroundColor: const Color(0xFFFF8500),
+                foregroundColor: Colors.white,
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
+                icon: const Icon(Icons.add_box_rounded),
+                label: const Text('زیادکردنی بار'),
+              )
+            : null,
+        bottomNavigationBar: NavigationBar(
+          backgroundColor: const Color(0xFF0B1B2D),
+          indicatorColor: const Color(0x33FF8500),
+          selectedIndex: tab,
+          onDestinationSelected: (v) => setState(() => tab = v),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: 'سەرەکی'),
+            NavigationDestination(icon: Icon(Icons.location_on_outlined), label: 'نەخشە'),
+            NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'چات'),
+            NavigationDestination(icon: Icon(Icons.person_outline), label: 'هەژمار'),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget _marketHeader(bool owner) => Container(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
         decoration: const BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071321), Color(0xFF10243A)]),
@@ -742,8 +735,6 @@ class _MarketScreenState extends State<MarketScreen> {
           ],
         ),
       );
-    },
-  );
 
   Widget _roleActionCard({required IconData icon, required String title, required String subtitle, required bool orange, required VoidCallback onTap}) =>
     InkWell(
