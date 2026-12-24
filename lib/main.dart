@@ -1078,7 +1078,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)', border: OutlineInputBorder())),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('ژمارەی مۆبایلم پیشان بدرێت'),
+              title: const Text('ژمارەی مۆبایلم پیشان بدرێت', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
               value: showPhone,
               onChanged: (v) => setState(() => showPhone = v),
             ),
