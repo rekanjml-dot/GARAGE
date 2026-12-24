@@ -640,6 +640,9 @@ class MarketScreen extends StatefulWidget {
 class _MarketScreenState extends State<MarketScreen> {
   int tab = 0;
   String search = '';
+  bool arabic = false;
+
+  String tr(String ku, String ar) => arabic ? ar : ku;
 
   @override
   Widget build(BuildContext context) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -664,7 +667,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 foregroundColor: Colors.white,
                 onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
                 icon: const Icon(Icons.add_box_rounded),
-                label: const Text('زیادکردنی بار'),
+                label: Text(tr('زیادکردنی بار', 'إضافة حمولة')),
               )
             : null,
         bottomNavigationBar: NavigationBar(
@@ -673,10 +676,10 @@ class _MarketScreenState extends State<MarketScreen> {
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
           destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: 'سەرەکی'),
-            NavigationDestination(icon: Icon(Icons.location_on_outlined), label: 'نەخشە'),
-            NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'چات'),
-            NavigationDestination(icon: Icon(Icons.person_outline), label: 'هەژمار'),
+            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: tr('سەرەکی', 'الرئيسية')),
+            NavigationDestination(icon: Icon(Icons.location_on_outlined), label: tr('نەخشە', 'الخريطة')),
+            NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: tr('چات', 'المحادثات')),
+            NavigationDestination(icon: Icon(Icons.person_outline), label: tr('هەژمار', 'الحساب')),
           ],
         ),
       );
@@ -684,31 +687,38 @@ class _MarketScreenState extends State<MarketScreen> {
   );
 
   Widget _marketHeader(bool owner) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
         decoration: const BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071321), Color(0xFF10243A)]),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                const Icon(Icons.local_shipping_rounded, color: Color(0xFFFF8500), size: 38),
-                const SizedBox(width: 10),
-                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: 2)),
-                  Text('گەراج • بازاڕی بار و بارهەڵگر', style: TextStyle(color: Colors.white60, fontSize: 11)),
-                ])),
-                IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout, color: Colors.white70)),
-              ],
-            ),
-            const SizedBox(height: 16),
+            Row(children: [
+              _languageButton('کوردی', false),
+              const SizedBox(width: 6),
+              _languageButton('العربية', true),
+              const Spacer(),
+              IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout, color: Colors.white70)),
+            ]),
+            const SizedBox(height: 4),
+            Column(children: [
+              const Icon(Icons.local_shipping_rounded, color: Colors.white, size: 76),
+              const Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, letterSpacing: 2)),
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Container(width: 42, height: 4, decoration: BoxDecoration(color: Color(0xFFFF8500), borderRadius: BorderRadius.circular(4))),
+                Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text(tr('گەراج', 'كراج'), style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold))),
+                Container(width: 42, height: 4, decoration: BoxDecoration(color: Color(0xFFFF8500), borderRadius: BorderRadius.circular(4))),
+              ]),
+            ]),
+            const SizedBox(height: 18),
             TextField(
+              textAlign: arabic ? TextAlign.right : TextAlign.left,
               onChanged: (v) => setState(() => search = v.trim()),
               style: const TextStyle(color: Colors.white),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search, color: Colors.white70),
-                hintText: 'گەڕان بۆ بار یان بارهەڵگر...',
+                hintText: tr('گەڕان بۆ بار یان بارهەڵگر...', 'ابحث عن حمولة أو شاحنة...'),
                 hintStyle: const TextStyle(color: Colors.white60),
                 filled: true,
                 fillColor: const Color(0xFF1B2A3D),
@@ -716,34 +726,45 @@ class _MarketScreenState extends State<MarketScreen> {
               ),
             ),
             const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(child: _roleActionCard(
-                  icon: Icons.inventory_2_rounded,
-                  title: 'بار زیاد بکە',
-                  subtitle: 'تۆمارکردنی باری نوێ',
-                  orange: true,
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
-                )),
-                const SizedBox(width: 12),
-                Expanded(child: _roleActionCard(
-                  icon: Icons.local_shipping_rounded,
-                  title: owner ? 'بارە بەردەستەکان' : 'شوێنی خۆت دیاری بکە',
-                  subtitle: owner ? 'شۆفێر بدۆزەرەوە' : 'وەک شۆفێر',
-                  orange: false,
-                  onTap: () => setState(() => tab = 1),
-                )),
-              ],
-            ),
+            Row(children: [
+              Expanded(child: _roleActionCard(
+                icon: Icons.inventory_2_rounded,
+                title: tr('بار زیاد بکە', 'أضف حمولة'),
+                subtitle: tr('وەک خاوەن بار', 'بصفتك صاحب الحمولة'),
+                orange: true,
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
+              )),
+              const SizedBox(width: 12),
+              Expanded(child: _roleActionCard(
+                icon: Icons.local_shipping_rounded,
+                title: owner ? tr('بارە بەردەستەکان', 'الحمولات المتاحة') : tr('شوێنی خۆت دیاری بکە', 'حدد موقعك'),
+                subtitle: owner ? tr('شۆفێر بدۆزەرەوە', 'ابحث عن سائق') : tr('وەک شۆفێر', 'بصفتك سائقاً'),
+                orange: false,
+                onTap: () => setState(() => tab = 1),
+              )),
+            ]),
             const SizedBox(height: 18),
-            const Row(children: [
-              Icon(Icons.widgets_rounded, color: Color(0xFFFF8500)),
-              SizedBox(width: 8),
-              Text('بارەکانی نوێ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
-              Spacer(),
-              Text('بینینی هەموو ←', style: TextStyle(color: Color(0xFFFF9B28), fontSize: 12)),
+            Row(children: [
+              const Icon(Icons.widgets_rounded, color: Color(0xFFFF8500)),
+              const SizedBox(width: 8),
+              Text(tr('بارەکانی نوێ', 'الحمولات الجديدة'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+              const Spacer(),
+              Text(tr('بینینی هەموو ←', 'عرض الكل ←'), style: const TextStyle(color: Color(0xFFFF9B28), fontSize: 12)),
             ]),
           ],
+        ),
+      );
+
+  Widget _languageButton(String label, bool isArabic) => InkWell(
+        onTap: () => setState(() => arabic = isArabic),
+        borderRadius: BorderRadius.circular(10),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          decoration: BoxDecoration(
+            color: arabic == isArabic ? const Color(0xFFFF8500) : const Color(0xFF1B2A3D),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
         ),
       );
 
