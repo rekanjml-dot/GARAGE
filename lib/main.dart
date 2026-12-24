@@ -1016,6 +1016,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
   final kind = TextEditingController();
   final weight = TextEditingController();
   final notes = TextEditingController();
+  final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
   String vehicle = 'بارهەڵگری ١٠ تەن';
   bool showPhone = false;
   IraqPlace? fromPlace;
@@ -1030,8 +1031,8 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
   ];
 
   Future<void> save() async {
-    if ([from, to, kind, weight].any((c) => c.text.trim().isEmpty)) {
-      setState(() => error = 'هەموو خانە پێویستەکان پڕ بکەرەوە');
+    if ([from, to, kind, weight, phone].any((c) => c.text.trim().isEmpty)) {
+      setState(() => error = 'هەموو خانە پێویستەکان، لەوانە ژمارەی تەلەفۆن، پڕ بکەرەوە');
       return;
     }
     setState(() { saving = true; error = null; });
@@ -1041,7 +1042,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
       await FirebaseFirestore.instance.collection('cargo').add({
         'ownerId': user.uid,
         'ownerName': profile.data()?['name'] ?? '',
-        'phone': user.phoneNumber,
+        'phone': phone.text.trim(),
         'showPhone': showPhone,
         'from': fromPlace == null ? from.text.trim() : '${fromPlace!.governorate} - ${fromPlace!.city}',
         'to': toPlace == null ? to.text.trim() : '${toPlace!.governorate} - ${toPlace!.city}',
@@ -1075,7 +1076,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
 
   @override
   void dispose() {
-    for (final c in [from, to, kind, weight, notes]) { c.dispose(); }
+    for (final c in [from, to, kind, weight, notes, phone]) { c.dispose(); }
     super.dispose();
   }
 
@@ -1092,6 +1093,17 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             TextField(controller: kind, decoration: const InputDecoration(labelText: 'جۆری بار', border: OutlineInputBorder())),
             const SizedBox(height: 12),
             TextField(controller: weight, decoration: const InputDecoration(labelText: 'کێشی بار', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'ژمارەی تەلەفۆن',
+                hintText: '+9647XXXXXXXXX',
+                prefixIcon: Icon(Icons.phone_outlined),
+                border: OutlineInputBorder(),
+              ),
+            ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: vehicle,
@@ -1332,7 +1344,8 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
           final lat = (location['latitude'] as num?)?.toDouble();
           final lng = (location['longitude'] as num?)?.toDouble();
           if (lat == null || lng == null) continue;
-          final key = lat.toStringAsFixed(3) + ':' + lng.toStringAsFixed(3);
+          // Group nearby cargos into wider map cells so markers do not overlap.
+          final key = lat.toStringAsFixed(2) + ':' + lng.toStringAsFixed(2);
           grouped.putIfAbsent(key, () => []).add(doc);
           positions.putIfAbsent(key, () => LatLng(lat, lng));
         }
@@ -1345,17 +1358,39 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
               final lat = (d['latitude'] as num?)?.toDouble();
               final lng = (d['longitude'] as num?)?.toDouble();
               if (lat == null || lng == null) continue;
-              driverMarkers.add(Marker(point: LatLng(lat, lng), width: 42, height: 48,
-                child: const Icon(Icons.local_shipping, color: Color(0xFF087F8C), size: 34)));
+              driverMarkers.add(Marker(point: LatLng(lat, lng), width: 30, height: 34,
+                child: const Icon(Icons.local_shipping_rounded, color: Color(0xFF087F8C), size: 25)));
             }
             final cargoMarkers = grouped.entries.map((entry) => Marker(
-              point: positions[entry.key]!, width: 58, height: 58,
-              child: GestureDetector(onTap: () => _showCargoGroup(entry.value),
-                child: Container(decoration: BoxDecoration(color: const Color(0xFFFF8500), shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                  boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6)]),
+              point: positions[entry.key]!, width: 38, height: 42,
+              child: GestureDetector(
+                onTap: () => _showCargoGroup(entry.value),
+                child: Stack(
+                  clipBehavior: Clip.none,
                   alignment: Alignment.center,
-                  child: Text(entry.value.length.toString(), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)))),
+                  children: [
+                    const Icon(Icons.location_on_rounded, color: Color(0xFFFF8500), size: 36),
+                    Positioned(
+                      top: 0,
+                      right: -3,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF8500),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.3),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          entry.value.length.toString(),
+                          style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             )).toList();
             final allMarkers = [...driverMarkers, ...cargoMarkers];
             final center = currentPosition != null ? LatLng(currentPosition!.latitude, currentPosition!.longitude)
