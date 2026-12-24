@@ -995,7 +995,9 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
   final notes = TextEditingController();
   String vehicle = 'بارهەڵگری ١٠ تەن';
   bool showPhone = false;
-  IraqPlace? fromPlace;\n  IraqPlace? toPlace;\n  bool saving = false;
+  IraqPlace? fromPlace;
+  IraqPlace? toPlace;
+  bool saving = false;
   String? error;
 
   static const vehicles = [
