@@ -1187,6 +1187,19 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
   }
 }
 
+IconData _vehicleIcon(String vehicle) {
+  if (vehicle.contains('پیکاپ')) return Icons.directions_car;
+  if (vehicle.contains('تەخت')) return Icons.local_shipping;
+  if (vehicle.contains('قورس')) return Icons.inventory_2;
+  if (vehicle.contains('ساردکەرەوە')) return Icons.ac_unit;
+  if (vehicle.contains('چادر')) return Icons.airport_shuttle;
+  if (vehicle.contains('١٨')) return Icons.local_shipping;
+  if (vehicle.contains('١٠')) return Icons.local_shipping_outlined;
+  if (vehicle.contains('٦')) return Icons.directions_bus;
+  if (vehicle.contains('٢')) return Icons.airport_shuttle;
+  return Icons.local_shipping;
+}
+
 class AddCargoScreen extends StatefulWidget {
   const AddCargoScreen({super.key});
 
@@ -1293,7 +1306,17 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             DropdownButtonFormField<String>(
               value: vehicle,
               decoration: const InputDecoration(labelText: 'جۆری بارهەڵگر', border: OutlineInputBorder()),
-              items: vehicles.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              items: vehicles.map((v) => DropdownMenuItem(
+                value: v,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(_vehicleIcon(v), size: 22, color: const Color(0xFFFFA12B)),
+                    const SizedBox(width: 10),
+                    Flexible(child: Text(v)),
+                  ],
+                ),
+              )).toList(),
               onChanged: (v) => setState(() => vehicle = v ?? vehicle),
             ),
             const SizedBox(height: 12),
