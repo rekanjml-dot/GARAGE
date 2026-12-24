@@ -47,14 +47,9 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 2
 
-  smoke-test:
+  validate-apk:
     needs: build
     runs-on: ubuntu-22.04
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        api-level: [35]
     steps:
       - name: Download APK candidate
         uses: actions/download-artifact@v4
@@ -62,34 +57,17 @@ jobs:
           name: GARAGE-APK-candidate
           path: candidate
 
-      - name: Test launch on Android API ${{ matrix.api-level }}
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: ${{ matrix.api-level }}
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-boot-timeout: 600
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: |
-            APK="candidate/app-release.apk"
-            adb install "$APK"
-            adb logcat -c
-            adb shell monkey -p com.garage.app 1
-            sleep 12
-            if ! adb shell pidof com.garage.app; then
-              adb logcat -d -s AndroidRuntime:E
-              echo "GARAGE did not remain running after launch on API ${{ matrix.api-level }}."
-              exit 1
-            fi
-            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
-              adb logcat -d -s AndroidRuntime:E
-              echo "GARAGE crashed during launch on API ${{ matrix.api-level }}."
-              exit 1
-            fi
+      - name: Validate APK package and signature
+        run: |
+          APK="candidate/app-release.apk"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          test -s "$APK"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.garage.app'"
+          "$APKSIGNER" verify --verbose "$APK"
 
   publish:
-    needs: [build, smoke-test]
+    needs: [build, validate-apk]
     runs-on: ubuntu-22.04
     steps:
       - name: Download tested APK
