@@ -1123,7 +1123,125 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
 }
 
 
-class CargoDetailsScreen extends StatelessWidget { const CargoDetailsScreen({super.key, required this.user, required this.cargoId, required this.cargo}); final User user; final String cargoId; final Map<String,dynamic> cargo; Future<void> request(BuildContext context) async { await FirebaseFirestore.instance.collection('cargo').doc(cargoId).collection('requests').doc(user.uid).set({'cargoId':cargoId,'driverId':user.uid,'ownerId':cargo['ownerId'],'cargoTitle':cargo['kind'] ?? 'بار','status':'pending','createdAt':FieldValue.serverTimestamp()}); if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('داواکاری نێردرا؛ چاوەڕێی پەسەندکردنی خاوەن بار بکە.'))); } @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('وردەکاری بار')),body: ListView(padding: const EdgeInsets.all(18),children:[Text(cargo['kind']?.toString() ?? 'بار',style: const TextStyle(fontSize:23,fontWeight:FontWeight.bold)),for(final item in <String,String>{'خاوەن بار':cargo['ownerName']?.toString() ?? '—','لە':cargo['from']?.toString() ?? '—','بۆ':cargo['to']?.toString() ?? '—','کێش':cargo['weight']?.toString() ?? '—','بارهەڵگر':cargo['vehicle']?.toString() ?? '—','تێبینی':cargo['notes']?.toString() ?? '—'}) Card(child:ListTile(title:Text(item.key),subtitle:Text(item.value))),if(cargo['ownerId'] != user.uid) FilledButton.icon(onPressed:()=>request(context),icon:const Icon(Icons.send),label:const Text('داواکردنی ئەم بارە')),if(cargo['ownerId']==user.uid) StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('cargo').doc(cargoId).collection('requests').snapshots(),builder:(context,snapshot)=>Column(children:(snapshot.data?.docs ?? []).map((d){final x=d.data();return Card(child:ListTile(title:const Text('داواکاری شۆفێر'),subtitle:Text('دۆخ: ${x['status'] ?? 'pending'}'),trailing:x['status']=='pending'?Wrap(children:[IconButton(icon:const Icon(Icons.check_circle,color:Colors.green),onPressed:()=>d.reference.update({'status':'accepted','ownerReady':true,'acceptedAt':FieldValue.serverTimestamp()})),IconButton(icon:const Icon(Icons.cancel,color:Colors.red),onPressed:()=>d.reference.update({'status':'rejected'}))]):null));}).toList()))])); } }
+class CargoDetailsScreen extends StatelessWidget {
+  const CargoDetailsScreen({super.key, required this.user, required this.cargoId, required this.cargo});
+  final User user;
+  final String cargoId;
+  final Map<String, dynamic> cargo;
+
+  Future<void> request(BuildContext context) async {
+    try {
+      await FirebaseFirestore.instance.collection('cargo').doc(cargoId)
+          .collection('requests').doc(user.uid).set({
+        'cargoId': cargoId,
+        'driverId': user.uid,
+        'ownerId': cargo['ownerId'],
+        'cargoTitle': cargo['kind'] ?? 'بار',
+        'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('داواکاری نێردرا؛ چاوەڕێی پەسەندکردنی خاوەن بار بکە.')),
+        );
+      }
+    } on FirebaseException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final details = <String, String>{
+      'خاوەن بار': cargo['ownerName']?.toString() ?? '—',
+      'لە': cargo['from']?.toString() ?? '—',
+      'بۆ': cargo['to']?.toString() ?? '—',
+      'کێش': cargo['weight']?.toString() ?? '—',
+      'بارهەڵگر': cargo['vehicle']?.toString() ?? '—',
+      'تێبینی': cargo['notes']?.toString() ?? '—',
+    };
+    return Scaffold(
+      appBar: AppBar(title: const Text('وردەکاری بار')),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          Text(cargo['kind']?.toString() ?? 'بار',
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          ...details.entries.map((item) => Card(
+            child: ListTile(title: Text(item.key), subtitle: Text(item.value)),
+          )),
+          if (cargo['ownerId'] != user.uid)
+            FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              future: FirebaseFirestore.instance.collection('cargo').doc(cargoId)
+                  .collection('requests').doc(user.uid).get(),
+              builder: (context, snapshot) {
+                final status = snapshot.data?.data()?['status'];
+                if (status == 'pending') {
+                  return const Card(child: ListTile(
+                    leading: Icon(Icons.hourglass_top, color: Colors.orange),
+                    title: Text('داواکارییەکەت نێردراوە'),
+                    subtitle: Text('چاوەڕێی وەڵامی خاوەن بار بکە.'),
+                  ));
+                }
+                if (status == 'accepted') {
+                  return const Card(child: ListTile(
+                    leading: Icon(Icons.check_circle, color: Colors.green),
+                    title: Text('خاوەن بار داواکارییەکەی پەسەند کردووە'),
+                  ));
+                }
+                if (status == 'rejected') {
+                  return const Card(child: ListTile(
+                    leading: Icon(Icons.cancel, color: Colors.red),
+                    title: Text('داواکارییەکە ڕەتکرایەوە'),
+                  ));
+                }
+                return FilledButton.icon(
+                  onPressed: () => request(context),
+                  icon: const Icon(Icons.send),
+                  label: const Text('داواکردنی ئەم بارە'),
+                );
+              },
+            ),
+          if (cargo['ownerId'] == user.uid)
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('cargo').doc(cargoId)
+                  .collection('requests').snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return Text('هەڵە: ${snapshot.error}');
+                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                if (snapshot.data!.docs.isEmpty) return const Text('هێشتا هیچ داواکارییەک نییە.');
+                return Column(children: snapshot.data!.docs.map((d) {
+                  final x = d.data();
+                  final status = x['status']?.toString() ?? 'pending';
+                  return Card(child: ListTile(
+                    title: Text('داواکاری شۆفێر: ${d.id}'),
+                    subtitle: Text('دۆخ: $status'),
+                    trailing: status == 'pending' ? Wrap(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton(
+                        icon: const Icon(Icons.check_circle, color: Colors.green),
+                        onPressed: () => d.reference.update({
+                          'status': 'accepted',
+                          'ownerReady': true,
+                          'acceptedAt': FieldValue.serverTimestamp(),
+                        }),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.cancel, color: Colors.red),
+                        onPressed: () => d.reference.update({'status': 'rejected'}),
+                      ),
+                    ]) : null,
+                  ));
+                }).toList());
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<String, dynamic> cargo) async {
   final ownerId = (cargo['ownerId'] ?? '').toString();
