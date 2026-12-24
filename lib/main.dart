@@ -1253,6 +1253,73 @@ class CargoDetailsScreen extends StatelessWidget {
     }
   }
 
+  Future<void> _acceptRequest(BuildContext context, DocumentReference<Map<String, dynamic>> ref) async {
+    final priceController = TextEditingController();
+    final price = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('نرخی ڕێککەوتنی بار'),
+        content: TextField(
+          controller: priceController,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'نرخ بە دیناری عێراقی', hintText: '1000000'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('پاشگەزبوونەوە')),
+          FilledButton(onPressed: () {
+            final value = int.tryParse(priceController.text.replaceAll(',', '').trim());
+            if (value != null && value > 0) Navigator.pop(dialogContext, value);
+          }, child: const Text('پەسەندکردن')),
+        ],
+      ),
+    );
+    priceController.dispose();
+    if (price == null) return;
+    final eachSide = (price * 0.005).round();
+    final totalFee = eachSide * 2;
+    try {
+      await ref.update({
+        'status': 'accepted',
+        'ownerReady': true,
+        'acceptedAt': FieldValue.serverTimestamp(),
+        'agreedPrice': price,
+        'commissionRate': 0.01,
+        'totalCommission': totalFee,
+        'ownerCommission': eachSide,
+        'driverCommission': eachSide,
+        'ownerCompleted': false,
+        'driverCompleted': false,
+      });
+    } on FirebaseException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    }
+  }
+
+  Future<void> _confirmDelivery(BuildContext context, DocumentReference<Map<String, dynamic>> ref, {required bool isOwner}) async {
+    try {
+      await FirebaseFirestore.instance.runTransaction((transaction) async {
+        final snap = await transaction.get(ref);
+        final data = snap.data();
+        if (data == null || data['status'] != 'accepted') return;
+        final otherConfirmed = data[isOwner ? 'driverCompleted' : 'ownerCompleted'] == true;
+        final updates = <String, dynamic>{
+          isOwner ? 'ownerCompleted' : 'driverCompleted': true,
+          isOwner ? 'ownerCompletedAt' : 'driverCompletedAt': FieldValue.serverTimestamp(),
+        };
+        if (otherConfirmed) {
+          updates['status'] = 'completed';
+          updates['completedAt'] = FieldValue.serverTimestamp();
+        }
+        transaction.update(ref, updates);
+      });
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('پشتڕاستکردنەوەکەت تۆمار کرا.')),
+      );
+    } on FirebaseException catch (e) {
+      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final details = <String, String>{
@@ -1302,11 +1369,12 @@ class CargoDetailsScreen extends StatelessWidget {
             ),
           )),
           if (cargo['ownerId'] != user.uid)
-            FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-              future: FirebaseFirestore.instance.collection('cargo').doc(cargoId)
-                  .collection('requests').doc(user.uid).get(),
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('cargo').doc(cargoId)
+                  .collection('requests').doc(user.uid).snapshots(),
               builder: (context, snapshot) {
-                final status = snapshot.data?.data()?['status'];
+                final data = snapshot.data?.data() ?? {};
+                final status = data['status'];
                 if (status == 'pending') {
                   return const Card(child: ListTile(
                     leading: Icon(Icons.hourglass_top, color: Colors.orange),
@@ -1314,10 +1382,30 @@ class CargoDetailsScreen extends StatelessWidget {
                     subtitle: Text('چاوەڕێی وەڵامی خاوەن بار بکە.'),
                   ));
                 }
-                if (status == 'accepted') {
-                  return const Card(child: ListTile(
-                    leading: Icon(Icons.check_circle, color: Colors.green),
-                    title: Text('خاوەن بار داواکارییەکەی پەسەند کردووە'),
+                if (status == 'accepted' || status == 'completed') {
+                  final price = (data['agreedPrice'] as num? ?? 0).toInt();
+                  final fee = (data['driverCommission'] as num? ?? 0).toInt();
+                  final done = data['driverCompleted'] == true;
+                  return Card(child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                      const Text('خاوەن بار داواکارییەکەی پەسەند کردووە', style: TextStyle(fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      Text('نرخی ڕێککەوتن: $price دینار'),
+                      Text('کۆمسیۆنی تۆ (٠.٥٪): $fee دینار'),
+                      Text('کۆمسیۆنی خاوەن بار (٠.٥٪): ${(data['ownerCommission'] as num? ?? 0).toInt()} دینار'),
+                      const SizedBox(height: 8),
+                      if (status == 'completed')
+                        const Text('مامەڵەکە تەواو بووە؛ کۆمسیۆنەکەی GARAGE تۆمار کراوە.', style: TextStyle(color: Colors.green))
+                      else if (done)
+                        const Text('پشتڕاستکردنەوەی تەواوبوونت تۆمار کرا؛ چاوەڕێی خاوەن بار بکە.')
+                      else
+                        FilledButton.icon(
+                          onPressed: () => _confirmDelivery(context, FirebaseFirestore.instance.collection('cargo').doc(cargoId).collection('requests').doc(user.uid), isOwner: false),
+                          icon: const Icon(Icons.task_alt),
+                          label: const Text('پشتڕاستکردنەوەی تەواوبوونی گواستنەوە'),
+                        ),
+                    ]),
                   ));
                 }
                 if (status == 'rejected') {
@@ -1344,28 +1432,49 @@ class CargoDetailsScreen extends StatelessWidget {
                 return Column(children: snapshot.data!.docs.map((d) {
                   final x = d.data();
                   final status = x['status']?.toString() ?? 'pending';
-                  return Card(child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: const Color(0xFF263B55),
-                      backgroundImage: garageProfileImage((x['driverPhotoUrl'] ?? '').toString()),
-                      child: (x['driverPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
-                    ),
-                    title: Text('داواکاری لەلایەن ${x['driverName'] ?? 'شۆفێر'}'),
-                    subtitle: Text('دۆخ: $status'),
-                    trailing: status == 'pending' ? Wrap(children: [
-                      IconButton(
-                        icon: const Icon(Icons.check_circle, color: Colors.green),
-                        onPressed: () => d.reference.update({
-                          'status': 'accepted',
-                          'ownerReady': true,
-                          'acceptedAt': FieldValue.serverTimestamp(),
-                        }),
+                  final price = (x['agreedPrice'] as num? ?? 0).toInt();
+                  final fee = (x['ownerCommission'] as num? ?? 0).toInt();
+                  return Card(child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(children: [
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          backgroundColor: const Color(0xFF263B55),
+                          backgroundImage: garageProfileImage((x['driverPhotoUrl'] ?? '').toString()),
+                          child: (x['driverPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                        ),
+                        title: Text('داواکاری لەلایەن ${x['driverName'] ?? 'شۆفێر'}'),
+                        subtitle: Text('دۆخ: $status'),
                       ),
-                      IconButton(
-                        icon: const Icon(Icons.cancel, color: Colors.red),
-                        onPressed: () => d.reference.update({'status': 'rejected'}),
-                      ),
-                    ]) : null,
+                      if (status == 'pending') Row(children: [
+                        Expanded(child: TextButton.icon(
+                          onPressed: () => d.reference.update({'status': 'rejected'}),
+                          icon: const Icon(Icons.cancel, color: Colors.red),
+                          label: const Text('ڕەتکردنەوە'),
+                        )),
+                        Expanded(child: FilledButton.icon(
+                          onPressed: () => _acceptRequest(context, d.reference),
+                          icon: const Icon(Icons.check_circle),
+                          label: const Text('پەسەندکردن'),
+                        )),
+                      ]),
+                      if (status == 'accepted' || status == 'completed') ...[
+                        Align(alignment: Alignment.centerRight, child: Text('نرخی ڕێککەوتن: $price دینار')),
+                        Align(alignment: Alignment.centerRight, child: Text('کۆمسیۆنی تۆ (٠.٥٪): $fee دینار')),
+                        Align(alignment: Alignment.centerRight, child: Text('کۆمسیۆنی شۆفێر (٠.٥٪): ${(x['driverCommission'] as num? ?? 0).toInt()} دینار')),
+                        if (status == 'completed')
+                          const Text('مامەڵەکە تەواو بووە؛ کۆمسیۆنی GARAGE تۆمار کراوە.', style: TextStyle(color: Colors.green))
+                        else if (x['ownerCompleted'] == true)
+                          const Text('پشتڕاستکردنەوەی تۆ تۆمار کرا؛ چاوەڕێی شۆفێر بکە.')
+                        else
+                          FilledButton.icon(
+                            onPressed: () => _confirmDelivery(context, d.reference, isOwner: true),
+                            icon: const Icon(Icons.task_alt),
+                            label: const Text('پشتڕاستکردنەوەی تەواوبوونی گواستنەوە'),
+                          ),
+                      ],
+                    ]),
                   ));
                 }).toList());
               },
