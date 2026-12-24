@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "178053702305",
+    "project_id": "garage-c1f24",
+    "storage_bucket": "garage-c1f24.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:178053702305:android:ab4ba76dd9022d722f46e0",
+        "android_client_info": {
+          "package_name": "com.garage.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyACcfXU9ZmkY2EMCLWzcdFtdG-fmNhk3bs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
