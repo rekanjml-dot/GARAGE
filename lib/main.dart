@@ -859,7 +859,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 Row(children: [
                   Expanded(child: InkWell(
                     borderRadius: BorderRadius.circular(24),
-                    onTap: (x['ownerId'] ?? '').toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: x['ownerId'].toString()))),
+                    onTap: (x['ownerId'] ?? '').toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: x['ownerId'].toString(), currentUser: widget.user))),
                     child: Row(children: [
                       CircleAvatar(radius: 16, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage((x['ownerPhotoUrl'] ?? '').toString()), child: (x['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 18, color: Colors.white70) : null),
                       const SizedBox(width: 8),
@@ -1436,7 +1436,7 @@ class CargoDetailsScreen extends StatelessWidget {
               return Card(
                 color: const Color(0xFF172B40),
                 child: ListTile(
-                  onTap: (cargo['ownerId'] ?? '').toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: cargo['ownerId'].toString()))),
+                  onTap: (cargo['ownerId'] ?? '').toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: cargo['ownerId'].toString(), currentUser: user))),
                   leading: CircleAvatar(
                     radius: 25,
                     backgroundColor: const Color(0xFF263B55),
@@ -1562,7 +1562,7 @@ class CargoDetailsScreen extends StatelessWidget {
                     child: Column(children: [
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        onTap: (x['driverId'] ?? d.id).toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: (x['driverId'] ?? d.id).toString()))),
+                        onTap: (x['driverId'] ?? d.id).toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: (x['driverId'] ?? d.id).toString(), currentUser: user))),
                         leading: CircleAvatar(
                           backgroundColor: const Color(0xFF263B55),
                           backgroundImage: garageProfileImage((x['driverPhotoUrl'] ?? '').toString()),
@@ -1623,8 +1623,9 @@ class CargoDetailsScreen extends StatelessWidget {
 }
 
 class PublicUserProfileScreen extends StatelessWidget {
-  const PublicUserProfileScreen({super.key, required this.userId});
+  const PublicUserProfileScreen({super.key, required this.userId, required this.currentUser});
   final String userId;
+  final User currentUser;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -1654,6 +1655,26 @@ class PublicUserProfileScreen extends StatelessWidget {
             )),
             const SizedBox(height: 12),
             Center(child: Text(name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))),
+            if (currentUser.uid != userId) ...[
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                onPressed: () async {
+                  final ids = [currentUser.uid, userId]..sort();
+                  final chatId = 'direct_${ids.join('_')}';
+                  await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                    'participants': ids,
+                    'type': 'direct',
+                    'updatedAt': FieldValue.serverTimestamp(),
+                  }, SetOptions(merge: true));
+                  if (!context.mounted) return;
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                    user: currentUser, chatId: chatId, title: 'چات لەگەڵ $name',
+                  )));
+                },
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('ناردنی پەیام / چات'),
+              ),
+            ],
             const SizedBox(height: 22),
             Card(color: const Color(0xFF172B40), child: ListTile(
               leading: const Icon(Icons.business, color: Color(0xFFFFA12B)),
