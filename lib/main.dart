@@ -44,9 +44,44 @@ class GarageApp extends StatelessWidget {
         title: 'GARAGE',
         theme: ThemeData(
           useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087F8C)),
-          scaffoldBackgroundColor: const Color(0xFFF4F7F8),
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF087F8C),
+            primary: const Color(0xFF087F8C),
+            secondary: const Color(0xFFFFB547),
+            surface: Colors.white,
+          ),
+          scaffoldBackgroundColor: const Color(0xFFF2F6F7),
           fontFamily: 'Roboto',
+          appBarTheme: const AppBarTheme(
+            backgroundColor: Color(0xFF092D38),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            centerTitle: false,
+          ),
+          inputDecorationTheme: InputDecorationTheme(
+            filled: true,
+            fillColor: const Color(0xFFF6F9FA),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFDCE6E8))),
+            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFDCE6E8))),
+            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF087F8C), width: 1.7)),
+          ),
+          cardTheme: CardThemeData(
+            color: Colors.white,
+            elevation: 1,
+            shadowColor: Color(0x14092D38),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(18))),
+            margin: EdgeInsets.zero,
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: const Color(0xFF087F8C),
+              foregroundColor: Colors.white,
+              minimumSize: const Size.fromHeight(52),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            ),
+          ),
         ),
         home: firebaseReady
             ? const AuthGate()
@@ -289,58 +324,130 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.local_shipping, size: 58, color: Color(0xFF087F8C)),
-                  const SizedBox(height: 8),
-                  const Text('GARAGE', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, letterSpacing: 2)),
-                  const SizedBox(height: 8),
-                  const Text('بازاڕی بار و بارهەڵگر لە کوردستان و عێراق', textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  Text(creating ? 'دروستکردنی هەژماری نوێ' : 'چوونەژوورەوە', textAlign: TextAlign.right, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: username,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(labelText: 'ناوی بەکارهێنەر', hintText: 'ناوێکی تایبەت بنووسە', border: OutlineInputBorder()),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
-                    controller: password,
-                    obscureText: true,
-                    onSubmitted: (_) => busy ? null : submit(),
-                    decoration: const InputDecoration(labelText: 'وشەی نهێنی', hintText: 'لانیکەم ٦ پیت', border: OutlineInputBorder()),
-                  ),
-                  if (error != null) ...[
+    body: Stack(
+      children: [
+        Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color(0xFF062832), Color(0xFF0B5962), Color(0xFF087F8C)],
+            ),
+          ),
+        ),
+        Positioned(
+          top: -95,
+          left: -70,
+          child: Container(
+            width: 260,
+            height: 260,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 28),
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: -110,
+          right: -65,
+          child: Container(
+            width: 300,
+            height: 300,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: 0.035),
+            ),
+          ),
+        ),
+        SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 470),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
                     const SizedBox(height: 12),
-                    Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.right),
+                    const Icon(Icons.local_shipping_rounded, color: Color(0xFFFFC15A), size: 66),
+                    const SizedBox(height: 8),
+                    const Text('GARAGE', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: 4)),
+                    const SizedBox(height: 8),
+                    const Text('بارەکەت، گەشتەکەت، پەیوەندییەکەت', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 15)),
+                    const SizedBox(height: 34),
+                    Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(26),
+                        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 30, offset: Offset(0, 14))],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(creating ? 'بەخێربێیت بۆ GARAGE' : 'بچۆ ژوورەوە', textAlign: TextAlign.right, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Color(0xFF102F38))),
+                          const SizedBox(height: 7),
+                          Text(creating ? 'هەژمارێکی نوێ دروست بکە و دەست پێ بکە.' : 'بە ناوی بەکارهێنەر و وشەی نهێنیت بچۆ ژوورەوە.', textAlign: TextAlign.right, style: const TextStyle(color: Color(0xFF708187), height: 1.5)),
+                          const SizedBox(height: 22),
+                          TextField(
+                            controller: username,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(
+                              labelText: 'ناوی بەکارهێنەر',
+                              hintText: 'ناوەکەت بنووسە',
+                              prefixIcon: Icon(Icons.person_outline_rounded),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: password,
+                            obscureText: true,
+                            onSubmitted: (_) => busy ? null : submit(),
+                            decoration: const InputDecoration(
+                              labelText: 'وشەی نهێنی',
+                              hintText: 'لانیکەم ٦ پیت',
+                              prefixIcon: Icon(Icons.lock_outline_rounded),
+                            ),
+                          ),
+                          if (error != null) ...[
+                            const SizedBox(height: 13),
+                            Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(color: const Color(0xFFFFEEEE), borderRadius: BorderRadius.circular(12)),
+                              child: Text(error!, style: const TextStyle(color: Color(0xFFB3261E)), textAlign: TextAlign.right),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          FilledButton(
+                            onPressed: busy ? null : submit,
+                            child: busy
+                                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                : Text(creating ? 'دروستکردنی هەژمار' : 'چوونەژوورەوە'),
+                          ),
+                          const SizedBox(height: 8),
+                          TextButton(
+                            onPressed: busy ? null : () => setState(() { creating = !creating; error = null; }),
+                            child: Text(creating ? 'پێشتر هەژمارت هەیە؟ بچۆ ژوورەوە' : 'هەژمارت نییە؟ هەژمار دروست بکە'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.verified_user_outlined, color: Colors.white60, size: 16),
+                        SizedBox(width: 7),
+                        Text('بازاڕی گواستنەوە لە کوردستان و عێراق', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      ],
+                    ),
                   ],
-                  const SizedBox(height: 16),
-                  FilledButton(
-                    onPressed: busy ? null : submit,
-                    child: busy ? const CircularProgressIndicator() : Text(creating ? 'دروستکردنی هەژمار' : 'چوونەژوورەوە'),
-                  ),
-                  TextButton(
-                    onPressed: busy ? null : () => setState(() { creating = !creating; error = null; }),
-                    child: Text(creating ? 'پێشتر هەژمارت هەیە؟ بچۆ ژوورەوە' : 'هەژمارت نییە؟ هەژمار دروست بکە'),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text('تەنها ناوی بەکارهێنەر و وشەی نهێنی پێویستە. ناوەکەت دەبێت تایبەت بێت.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-                ],
+                ),
               ),
             ),
           ),
         ),
-      ),
+      ],
     ),
   );
 }
