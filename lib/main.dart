@@ -1706,7 +1706,7 @@ Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<
   final ownerId = (cargo['ownerId'] ?? '').toString();
   if (ownerId.isEmpty || ownerId == user.uid) return;
   final ids = [user.uid, ownerId]..sort();
-  final chatId = '${ids.join('_')}_$cargoId';
+  final chatId = ids.join('_');
   final chatRef = FirebaseFirestore.instance.collection('chats').doc(chatId);
   await chatRef.set({
     'participants': ids,
@@ -1828,7 +1828,7 @@ class NotificationsScreen extends StatelessWidget {
     if (data['type'] == 'cargo_accepted') {
       final ownerId = (data['ownerId'] ?? cargo['ownerId'] ?? '').toString();
       final ids = [user.uid, ownerId]..sort();
-      final chatId = '${ids.join('_')}_$cargoId';
+      final chatId = ids.join('_');
       await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
         'participants': ids, 'cargoId': cargoId,
         'cargoFrom': cargo['from'] ?? data['cargoFrom'] ?? '',
