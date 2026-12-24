@@ -718,6 +718,27 @@ class _MarketScreenState extends State<MarketScreen> {
               const SizedBox(width: 6),
               _languageButton('العربية', true),
               const Spacer(),
+              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid)
+                    .collection('notifications').where('read', isEqualTo: false).snapshots(),
+                builder: (context, snap) {
+                  final count = snap.data?.docs.length ?? 0;
+                  return IconButton(
+                    tooltip: 'ئاگادارکردنەوەکان',
+                    onPressed: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => NotificationsScreen(user: widget.user))),
+                    icon: Stack(clipBehavior: Clip.none, children: [
+                      const Icon(Icons.notifications_none_rounded, color: Colors.white70, size: 27),
+                      if (count > 0) Positioned(right: -7, top: -6, child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                        decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
+                        child: Text(count > 99 ? '99+' : '$count',
+                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                      )),
+                    ]),
+                  );
+                },
+              ),
               IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout, color: Colors.white70)),
             ]),
             const SizedBox(height: 4),
@@ -1303,15 +1324,21 @@ class CargoDetailsScreen extends StatelessWidget {
         return;
       }
       final driverProfile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final driverName = driverProfile.data()?['name'] ?? 'شۆفێر';
       await FirebaseFirestore.instance.collection('cargo').doc(cargoId)
           .collection('requests').doc(user.uid).set({
-        'cargoId': cargoId,
-        'driverId': user.uid,
-        'driverName': driverProfile.data()?['name'] ?? 'شۆفێر',
+        'cargoId': cargoId, 'driverId': user.uid, 'driverName': driverName,
         'driverPhotoUrl': driverProfile.data()?['photoUrl'] ?? '',
-        'ownerId': cargo['ownerId'],
-        'cargoTitle': cargo['kind'] ?? 'بار',
-        'status': 'pending',
+        'ownerId': cargo['ownerId'], 'cargoTitle': cargo['kind'] ?? 'بار',
+        'cargoFrom': cargo['from'] ?? '', 'cargoTo': cargo['to'] ?? '',
+        'fromLocation': cargo['fromLocation'], 'status': 'pending',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await FirebaseFirestore.instance.collection('users')
+          .doc((cargo['ownerId'] ?? '').toString()).collection('notifications').add({
+        'type': 'cargo_request', 'title': 'داواکاریی نوێی بار',
+        'message': '$driverName داوای باری ${cargo['kind'] ?? ''}ی کردووە.',
+        'cargoId': cargoId, 'driverId': user.uid, 'read': false,
         'createdAt': FieldValue.serverTimestamp(),
       });
       if (context.mounted) {
@@ -1328,12 +1355,26 @@ class CargoDetailsScreen extends StatelessWidget {
 
   Future<void> _acceptRequest(BuildContext context, DocumentReference<Map<String, dynamic>> ref) async {
     try {
+      final requestSnapshot = await ref.get();
+      final requestData = requestSnapshot.data() ?? <String, dynamic>{};
+      final cargoSnapshot = await ref.parent.parent!.get();
+      final cargoData = cargoSnapshot.data() ?? <String, dynamic>{};
       await ref.update({
-        'status': 'accepted',
-        'ownerReady': true,
+        'status': 'accepted', 'ownerReady': true,
         'acceptedAt': FieldValue.serverTimestamp(),
-        'ownerCompleted': false,
-        'driverCompleted': false,
+        'ownerCompleted': false, 'driverCompleted': false,
+      });
+      await FirebaseFirestore.instance.collection('users')
+          .doc((requestData['driverId'] ?? '').toString()).collection('notifications').add({
+        'type': 'cargo_accepted', 'title': 'داواکارییەکەت قبوڵ کرا',
+        'message': 'خاوەن بار داواکارییەکەتی قبوڵ کرد. شوێنی بارەکە لە ئاگادارکردنەوەکەدا ببینە.',
+        'cargoId': requestData['cargoId'] ?? cargoSnapshot.id,
+        'ownerId': requestData['ownerId'] ?? cargoData['ownerId'],
+        'cargoTitle': requestData['cargoTitle'] ?? cargoData['kind'] ?? 'بار',
+        'cargoFrom': cargoData['from'] ?? requestData['cargoFrom'] ?? '',
+        'cargoTo': cargoData['to'] ?? requestData['cargoTo'] ?? '',
+        'fromLocation': cargoData['fromLocation'],
+        'read': false, 'createdAt': FieldValue.serverTimestamp(),
       });
     } on FirebaseException catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
@@ -1619,7 +1660,7 @@ Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<
   final ownerId = (cargo['ownerId'] ?? '').toString();
   if (ownerId.isEmpty || ownerId == user.uid) return;
   final ids = [user.uid, ownerId]..sort();
-  final chatId = ids.join('_');
+  final chatId = '${ids.join('_')}_$cargoId';
   final chatRef = FirebaseFirestore.instance.collection('chats').doc(chatId);
   await chatRef.set({
     'participants': ids,
@@ -1663,6 +1704,86 @@ class ChatListScreen extends StatelessWidget {
           );
         },
       );
+}
+
+
+class NotificationsScreen extends StatelessWidget {
+  const NotificationsScreen({super.key, required this.user});
+  final User user;
+
+  Future<void> _open(BuildContext context, QueryDocumentSnapshot<Map<String, dynamic>> doc) async {
+    final data = doc.data();
+    await doc.reference.update({'read': true});
+    final cargoId = (data['cargoId'] ?? '').toString();
+    if (cargoId.isEmpty || !context.mounted) return;
+    final cargoSnap = await FirebaseFirestore.instance.collection('cargo').doc(cargoId).get();
+    if (!cargoSnap.exists || !context.mounted) return;
+    final cargo = cargoSnap.data() ?? <String, dynamic>{};
+    if (data['type'] == 'cargo_accepted') {
+      final ownerId = (data['ownerId'] ?? cargo['ownerId'] ?? '').toString();
+      final ids = [user.uid, ownerId]..sort();
+      final chatId = '${ids.join('_')}_$cargoId';
+      await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+        'participants': ids, 'cargoId': cargoId,
+        'cargoFrom': cargo['from'] ?? data['cargoFrom'] ?? '',
+        'cargoTo': cargo['to'] ?? data['cargoTo'] ?? '',
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!context.mounted) return;
+      showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238),
+        builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.all(18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('داواکارییەکەت قبوڵ کرا', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            Text('شوێنی بار: ${cargo['from'] ?? data['cargoFrom'] ?? 'دیاری نەکراوە'}'),
+            Text('شوێنی گەیشتن: ${cargo['to'] ?? data['cargoTo'] ?? 'دیاری نەکراوە'}'),
+            const SizedBox(height: 12),
+            FilledButton.icon(onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                user: user, chatId: chatId, title: 'چاتی باری ${cargo['kind'] ?? ''}')));
+            }, icon: const Icon(Icons.chat), label: const Text('کردنەوەی چات')),
+            if (cargo['fromLocation'] is Map && cargo['fromLocation']['latitude'] is num && cargo['fromLocation']['longitude'] is num)
+              OutlinedButton.icon(onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
+                  user: user, cargoId: cargoId, cargo: cargo)));
+              }, icon: const Icon(Icons.location_on), label: const Text('بینینی شوێنی بار')),
+          ]))));
+    } else {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
+        user: user, cargoId: cargoId, cargo: cargo)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF071321),
+    appBar: AppBar(title: const Text('ئاگادارکردنەوەکان')),
+    body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('users').doc(user.uid)
+        .collection('notifications').orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return Center(child: Text('هەڵە: ${snapshot.error}'));
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        final items = snapshot.data!.docs;
+        if (items.isEmpty) return const Center(child: Text('هێشتا هیچ ئاگادارکردنەوەیەکت نییە.'));
+        return ListView.builder(itemCount: items.length, itemBuilder: (context, index) {
+          final doc = items[index]; final data = doc.data(); final unread = data['read'] != true;
+          return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            color: unread ? const Color(0xFF263B55) : const Color(0xFF111F31),
+            child: ListTile(
+              leading: CircleAvatar(backgroundColor: unread ? const Color(0xFFFF8500) : const Color(0xFF26364A),
+                child: Icon(data['type'] == 'cargo_accepted' ? Icons.check_circle : Icons.local_shipping, color: Colors.white)),
+              title: Text((data['title'] ?? 'ئاگادارکردنەوە').toString(),
+                style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
+              subtitle: Text((data['message'] ?? '').toString()),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _open(context, doc),
+            ));
+        });
+      },
+    ),
+  );
 }
 
 class ChatRoomScreen extends StatefulWidget {
