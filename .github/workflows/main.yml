@@ -29,6 +29,13 @@ jobs:
       - name: Generate Android project
         run: flutter create --platforms=android --org com.garage .
 
+      - name: Align Android entrypoint package
+        run: |
+          ACTIVITY=$(find android/app/src/main/kotlin -name MainActivity.kt -print -quit)
+          test -n "$ACTIVITY"
+          sed -i 's/^package com\.garage\.garage$/package com.garage.app/' "$ACTIVITY"
+          grep -q '^package com\.garage\.app$' "$ACTIVITY"
+
       - name: Install dependencies
         run: flutter pub get
 
