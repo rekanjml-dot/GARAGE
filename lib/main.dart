@@ -1253,10 +1253,14 @@ class CargoDetailsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(18),
         children: [
           Text(cargo['kind']?.toString() ?? 'بار',
-              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+              style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Colors.white)),
           const SizedBox(height: 12),
           ...details.entries.map((item) => Card(
-            child: ListTile(title: Text(item.key), subtitle: Text(item.value)),
+            color: const Color(0xFF172B40),
+            child: ListTile(
+              title: Text(item.key, style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.w600, fontSize: 14)),
+              subtitle: Text(item.value, style: const TextStyle(color: Color(0xFFF3F6FA), fontSize: 17, fontWeight: FontWeight.w500)),
+            ),
           )),
           if (cargo['ownerId'] != user.uid)
             FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
