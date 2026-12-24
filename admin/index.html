@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ku" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GARAGE | بەڕێوەبەر</title>
+<style>
+:root{--ink:#172b35;--muted:#6d7d85;--teal:#087f8c;--bg:#f3f7f8;--line:#e4ecef}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:#102a35;color:white;padding:22px max(20px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{font-size:24px;font-weight:800;letter-spacing:2px}.brand small{display:block;font-size:12px;letter-spacing:0;color:#b7d5d9;margin-top:5px}
+main{max-width:1180px;margin:28px auto;padding:0 18px}.panel,.stat{background:white;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 4px 18px #183c4b0a}
+.login{max-width:430px;margin:70px auto}.login h1{margin-top:0}.field{width:100%;padding:13px;border:1px solid #cbd8dd;border-radius:10px;font-size:16px;margin:8px 0 14px}
+button{border:0;border-radius:10px;background:var(--teal);color:white;padding:12px 18px;font-size:15px;cursor:pointer}button.secondary{background:#e7f1f2;color:#14515a}button.danger{background:#a33b3b;padding:7px 11px}
+.muted{color:var(--muted)}.hidden{display:none!important}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat strong{display:block;font-size:30px;margin-top:8px;color:var(--teal)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.tabs button{background:#e2edef;color:#24434c}.tabs button.active{background:var(--teal);color:white}
+table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:right;padding:13px 10px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-weight:600}
+.tablewrap{overflow:auto}.notice{padding:12px;border-radius:10px;background:#fff4d8;color:#735719;margin:12px 0}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}header{padding:18px}.stat strong{font-size:24px}}
+</style>
+</head>
+<body>
+<header><div class="brand">GARAGE<small>پەڕەی تایبەتی بەڕێوەبەر</small></div><button id="logout" class="secondary hidden">چوونەدەرەوە</button></header>
+<main>
+<section id="login" class="panel login">
+<h1>بەخێربێیت</h1><p class="muted">بچۆ ژوورەوە بە ژمارەی مۆبایلی خۆت. تەنها هەژماری ڕێگەپێدراو دەتوانێت داشبۆردەکە ببینێت.</p>
+<label>ژمارەی مۆبایل</label><input id="phone" class="field" type="tel" value="+964" placeholder="+9647XXXXXXXXX">
+<div id="recaptcha"></div><button id="send">ناردنی کۆدی پشتڕاستکردنەوە</button>
+<div id="codebox" class="hidden"><label>کۆدی SMS</label><input id="code" class="field" inputmode="numeric" placeholder="کۆدی ٦ ژمارە"><button id="verify">چوونەژوورەوە</button></div>
+<p id="loginmsg" class="muted"></p>
+</section>
+<section id="dashboard" class="hidden">
+<h1>کۆنتڕۆڵی GARAGE</h1><p class="muted">ئەم داشبۆردە تەنها بۆ بەڕێوەبەری سەرەکییە.</p>
+<div id="notice" class="notice hidden"></div>
+<div class="stats">
+<div class="stat">هەموو بەکارهێنەران<strong id="usersCount">—</strong></div>
+<div class="stat">شۆفێران<strong id="driversCount">—</strong></div>
+<div class="stat">خاوەن باره‌کان<strong id="ownersCount">—</strong></div>
+<div class="stat">بارە تۆمارکراوەکان<strong id="cargoCount">—</strong></div>
+</div>
+<div class="tabs">
+<button class="active" data-tab="cargo">بارەکان</button><button data-tab="users">بەکارهێنەران</button><button data-tab="chats">ژوورەکانی چات</button>
+</div>
+<section class="panel"><div id="content"><p class="muted">داتا بار دەکرێت...</p></div></section>
+</section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./firebase-config.js"></script>
+<script>
+const $=id=>document.getElementById(id);let auth,db,confirmation,recaptcha,activeTab='cargo';
+function msg(s){$('loginmsg').textContent=s}
+function showNotice(s){$('notice').textContent=s;$('notice').classList.remove('hidden')}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fmt(v){return v&&v.toDate?v.toDate().toLocaleString('ku-IQ'): '—'}
+async function boot(){
+ if(!window.GARAGE_FIREBASE_CONFIG||!GARAGE_FIREBASE_CONFIG.apiKey){msg('ڕێکخستنی Firebase Web هێشتا دانەنراوە.');return}
+ firebase.initializeApp(GARAGE_FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
+ auth.onAuthStateChanged(async user=>{
+  if(!user){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');$('logout').classList.add('hidden');return}
+  try{const admin=await db.collection('admins').doc(user.uid).get();if(!admin.exists){await auth.signOut();msg('ئەم هەژمارە مۆڵەتی بەڕێوەبەری نییە.');return}
+   $('login').classList.add('hidden');$('dashboard').classList.remove('hidden');$('logout').classList.remove('hidden');await loadDashboard();
+  }catch(e){await auth.signOut();msg('هەڵەی دەستگەیشتن: '+e.message)}
+ });
+}
+$('send').onclick=async()=>{try{recaptcha=new firebase.auth.RecaptchaVerifier('recaptcha',{size:'normal'});confirmation=await auth.signInWithPhoneNumber($('phone').value.trim(),recaptcha);$('codebox').classList.remove('hidden');msg('کۆدی پشتڕاستکردنەوە نێردرا.')}catch(e){msg(e.message)}};
+$('verify').onclick=async()=>{try{await confirmation.confirm($('code').value.trim());}catch(e){msg(e.message)}};
+$('logout').onclick=()=>auth.signOut();
+async function count(q){const s=await q.get();return s.size}
+async function loadDashboard(){
+ try{
+  const [users,drivers,owners,cargo]=await Promise.all([count(db.collection('users')),count(db.collection('users').where('role','==','driver')),count(db.collection('users').where('role','==','owner')),count(db.collection('cargo'))]);
+  $('usersCount').textContent=users;$('driversCount').textContent=drivers;$('ownersCount').textContent=owners;$('cargoCount').textContent=cargo;await renderTab(activeTab);
+ }catch(e){showNotice('نەتوانرا داتا بخوێندرێتەوە: '+e.message)}
+}
+async function renderTab(tab){
+ activeTab=tab;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ const el=$('content');el.innerHTML='<p class="muted">چاوەڕێ بکە...</p>';
+ try{
+  let snap,rows=[];
+  if(tab==='cargo'){snap=await db.collection('cargo').limit(100).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>بار</th><th>لە</th><th>بۆ</th><th>جۆری ئۆتۆمبێل</th><th>خاوەن</th><th>کردار</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(x.kind)+'</td><td>'+escapeHtml(x.from)+'</td><td>'+escapeHtml(x.to)+'</td><td>'+escapeHtml(x.vehicle)+'</td><td>'+escapeHtml(x.ownerName)+'</td><td><button class="danger" data-delete="'+escapeHtml(x.id)+'">سڕینەوە</button></td></tr>').join('')+'</tbody></table></div>'}
+  else if(tab==='users'){snap=await db.collection('users').limit(150).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>ناو</th><th>ژمارە</th><th>ڕۆڵ</th><th>UID</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(x.name)+'</td><td>'+escapeHtml(x.phone)+'</td><td>'+escapeHtml(x.role)+'</td><td dir="ltr">'+escapeHtml(x.id)+'</td></tr>').join('')+'</tbody></table></div>'}
+  else{snap=await db.collection('chats').limit(100).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>ناسنامەی چات</th><th>بەشداربووان</th><th>بار</th><th>دروستکراوە</th></tr></thead><tbody>'+rows.map(x=>'<tr><td dir="ltr">'+escapeHtml(x.id)+'</td><td>'+escapeHtml((x.participants||[]).join(', '))+'</td><td>'+escapeHtml(x.cargoId)+'</td><td>'+fmt(x.createdAt)+'</td></tr>').join('')+'</tbody></table></div>'}
+  if(!rows.length)el.innerHTML='<p class="muted">هیچ داتایەک نییە.</p>';
+  el.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(confirm('دڵنیایت لە سڕینەوەی ئەم بارە؟')){await db.collection('cargo').doc(b.dataset.delete).delete();await loadDashboard()}});
+ }catch(e){el.innerHTML='<p class="muted">هەڵە: '+escapeHtml(e.message)+'</p>'}
+}
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
+boot();
+</script>
+</body></html>
