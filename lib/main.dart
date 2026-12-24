@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -227,15 +228,14 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
   String? error;
 
   String get accountEmail {
-    final normalized = username.text.trim().toLowerCase()
-        .replaceAll(RegExp(r'\\s+'), '')
-        .replaceAll(RegExp(r'[^a-z0-9._-]'), '');
-    return '$normalized@garage-c1f24.firebaseapp.com';
+    final normalized = username.text.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+    final encoded = base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
+    return 'u$encoded@garage-c1f24.firebaseapp.com';
   }
 
   Future<void> submit() async {
     final name = username.text.trim();
-    if (name.length < 3 || name.contains('@')) {
+    if (name.runes.length < 3 || name.contains('@')) {
       setState(() => error = 'ناوێکی بەکارهێنەر بنووسە (لانیکەم ٣ پیت).');
       return;
     }
