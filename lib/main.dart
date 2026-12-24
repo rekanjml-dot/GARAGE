@@ -682,7 +682,7 @@ class _MarketScreenState extends State<MarketScreen> {
           destinations: [
             NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: tr('سەرەکی', 'الرئيسية')),
             NavigationDestination(icon: const Icon(Icons.location_on_outlined), label: tr('نەخشە', 'الخريطة')),
-            NavigationDestination(icon: const Icon(Icons.chat_bubble_outline), label: tr('چات', 'المحادثات')),
+            NavigationDestination(icon: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: widget.user.uid).snapshots(), builder: (context, snap) { final count=(snap.data?.docs ?? []).fold<int>(0,(sum,d)=>sum+((d.data()['unreadCounts'] is Map ? (d.data()['unreadCounts'][widget.user.uid] as num? ?? 0).toInt() : 0))); return Stack(clipBehavior: Clip.none, children:[const Icon(Icons.chat_bubble_outline), if(count>0) Positioned(right:-10,top:-8,child:Container(padding:const EdgeInsets.symmetric(horizontal:5,vertical:2),decoration:const BoxDecoration(color:Color(0xFFFF8500),shape:BoxShape.circle),child:Text(count>99?'99+':'$count',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.bold))))]);}), selectedIcon: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: widget.user.uid).snapshots(), builder: (context, snap) { final count=(snap.data?.docs ?? []).fold<int>(0,(sum,d)=>sum+((d.data()['unreadCounts'] is Map ? (d.data()['unreadCounts'][widget.user.uid] as num? ?? 0).toInt() : 0))); return Stack(clipBehavior: Clip.none,children:[const Icon(Icons.chat_bubble,color:Color(0xFFFF8500)),if(count>0) Positioned(right:-10,top:-8,child:Container(padding:const EdgeInsets.symmetric(horizontal:5,vertical:2),decoration:const BoxDecoration(color:Color(0xFFFF8500),shape:BoxShape.circle),child:Text(count>99?'99+':'$count',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.bold))))]);}), label: tr('چات', 'المحادثات')),
             NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('هەژمار', 'الحساب')),
           ],
         ),
@@ -1161,12 +1161,14 @@ class ChatListScreen extends StatelessWidget {
             itemBuilder: (context, index) {
               final chat = chats[index];
               final data = chat.data();
-              return ListTile(
-                leading: const CircleAvatar(child: Icon(Icons.chat_bubble_outline)),
-                title: Text('بار: ${data['cargoFrom'] ?? ''} ← ${data['cargoTo'] ?? ''}'),
-                subtitle: const Text('کردنەوەی گفتوگۆ'),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chat.id, title: 'چاتی GARAGE'))),
-              );
+              final unread = data['unreadCounts'] is Map ? ((data['unreadCounts'][user.uid] as num?)?.toInt() ?? 0) : 0;
+              return Container(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: unread > 0 ? const Color(0xFF263B55) : const Color(0xFF111F31), borderRadius: BorderRadius.circular(14), border: Border.all(color: unread > 0 ? const Color(0xFFFF8500) : const Color(0xFF26364A), width: unread > 0 ? 1.5 : 1)), child: ListTile(
+                leading: CircleAvatar(backgroundColor: unread > 0 ? const Color(0xFFFF8500) : const Color(0xFF26364A), child: const Icon(Icons.chat_bubble_outline,color:Colors.white)),
+                title: Text('بار: ${data['cargoFrom'] ?? ''} ← ${data['cargoTo'] ?? ''}',style:TextStyle(fontWeight:unread>0?FontWeight.w900:FontWeight.w500,color:Colors.white)),
+                subtitle: Text(data['lastMessage']?.toString() ?? 'کردنەوەی گفتوگۆ',maxLines:1,overflow:TextOverflow.ellipsis,style:TextStyle(color:unread>0?Colors.white:Colors.white60,fontWeight:unread>0?FontWeight.bold:FontWeight.normal)),
+                trailing: unread > 0 ? Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:5),decoration:const BoxDecoration(color:Color(0xFFFF8500),shape:BoxShape.circle),child:Text(unread>99?'99+':'$unread',style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold))) : const Icon(Icons.chevron_right,color:Colors.white38),
+                onTap: () async { await chat.reference.set({'unreadCounts':{user.uid:0}},SetOptions(merge:true)); if(!context.mounted)return; Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chat.id, title: 'چاتی GARAGE'))); },
+              ));
             },
           );
         },
@@ -1193,12 +1195,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     setState(() => sending = true);
     try {
       final chat = FirebaseFirestore.instance.collection('chats').doc(widget.chatId);
-      await chat.collection('messages').add({
-        'senderId': widget.user.uid,
-        'text': value,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      await chat.set({'lastMessage': value, 'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
+      final chatSnapshot = await chat.get();
+      final participants = List<String>.from(chatSnapshot.data()?['participants'] ?? <String>[]);
+      final unread = Map<String, dynamic>.from(chatSnapshot.data()?['unreadCounts'] ?? <String, dynamic>{});
+      for (final id in participants) { if (id != widget.user.uid) unread[id] = ((unread[id] as num?)?.toInt() ?? 0) + 1; }
+      await chat.collection('messages').add({'senderId': widget.user.uid,'text': value,'createdAt': FieldValue.serverTimestamp()});
+      await chat.set({'lastMessage': value,'lastSenderId':widget.user.uid,'unreadCounts':unread,'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
       message.clear();
     } on FirebaseException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
