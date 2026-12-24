@@ -837,6 +837,136 @@ class _MarketScreenState extends State<MarketScreen> {
       );
 }
 
+class IraqPlace {
+  final String governorate;
+  final String city;
+  final double lat;
+  final double lng;
+  const IraqPlace(this.governorate, this.city, this.lat, this.lng);
+}
+
+const iraqPlaces = <IraqPlace>[
+  IraqPlace('سلێمانی','ناوەندی سلێمانی',35.561,45.430),
+  IraqPlace('سلێمانی','چەمچەماڵ',35.535,44.835),
+  IraqPlace('سلێمانی','ڕانیە',36.255,44.883),
+  IraqPlace('سلێمانی','پێنجوێن',35.618,45.950),
+  IraqPlace('سلێمانی','قەڵادزێ',36.185,45.100),
+  IraqPlace('سلێمانی','دوکان',35.930,44.960),
+  IraqPlace('سلێمانی','ماوەت',35.880,45.430),
+  IraqPlace('سلێمانی','شارباژێڕ',35.650,45.550),
+  IraqPlace('سلێمانی','کەلار',34.627,45.323),
+  IraqPlace('سلێمانی','خانەقین',34.348,45.387),
+  IraqPlace('هەولێر','ناوەندی هەولێر',36.191,44.009),
+  IraqPlace('هەولێر','کۆیە',36.083,44.628),
+  IraqPlace('هەولێر','شەقڵاوە',36.404,44.325),
+  IraqPlace('هەولێر','سۆران',36.653,44.544),
+  IraqPlace('هەولێر','ڕەواندز',36.613,44.523),
+  IraqPlace('هەولێر','مێرگەسۆر',36.835,44.318),
+  IraqPlace('دهۆک','ناوەندی دهۆک',36.867,42.950),
+  IraqPlace('دهۆک','زاخۆ',37.145,42.687),
+  IraqPlace('دهۆک','ئاکرێ',36.741,43.895),
+  IraqPlace('دهۆک','ئامێدی',37.092,43.487),
+  IraqPlace('دهۆک','سێمێل',36.862,42.850),
+  IraqPlace('هەڵەبجە','ناوەندی هەڵەبجە',35.177,45.987),
+  IraqPlace('کەرکووک','ناوەندی کەرکووک',35.468,44.392),
+  IraqPlace('کەرکووک','حەویجە',35.326,43.772),
+  IraqPlace('کەرکووک','داقوق',35.117,44.225),
+  IraqPlace('بەغدا','ناوەندی بەغدا',33.315,44.366),
+  IraqPlace('بەغدا','ئەبوغورەیب',33.305,44.185),
+  IraqPlace('بەغدا','مەحمودیە',33.052,44.365),
+  IraqPlace('بەسرە','ناوەندی بەسرە',30.508,47.780),
+  IraqPlace('بەسرە','زوبەیر',30.390,47.708),
+  IraqPlace('بەسرە','فەو',29.974,48.474),
+  IraqPlace('نەجەف','ناوەندی نەجەف',32.000,44.335),
+  IraqPlace('کەربەلا','ناوەندی کەربەلا',32.616,44.024),
+  IraqPlace('مووسڵ','ناوەندی مووسڵ',36.340,43.130),
+  IraqPlace('نینەوا','تەلەعفەر',36.376,42.449),
+  IraqPlace('نینەوا','سەنجار',36.320,41.875),
+  IraqPlace('ئەنبار','ڕەمادی',33.425,43.300),
+  IraqPlace('ئەنبار','فەللوجە',33.353,43.780),
+  IraqPlace('ئەنبار','قائیم',34.380,41.000),
+  IraqPlace('دیالە','بەعقوبە',33.747,44.643),
+  IraqPlace('دیالە','خانەقین',34.348,45.387),
+  IraqPlace('سەلاحەدین','تکریت',34.615,43.679),
+  IraqPlace('سەلاحەدین','سامەڕا',34.195,43.875),
+  IraqPlace('میسان','عەمارە',31.835,47.145),
+  IraqPlace('زیقار','ناسیریە',31.057,46.257),
+  IraqPlace('قادیسیە','دیوانیە',31.992,44.925),
+  IraqPlace('موسەننا','سەماوە',31.318,45.280),
+  IraqPlace('واست','کوت',32.512,45.818),
+  IraqPlace('بابڵ','حیللە',32.481,44.432),
+];
+
+class CargoLocationPicker extends StatefulWidget {
+  const CargoLocationPicker({super.key, this.initial});
+  final IraqPlace? initial;
+  @override
+  State<CargoLocationPicker> createState() => _CargoLocationPickerState();
+}
+
+class _CargoLocationPickerState extends State<CargoLocationPicker> {
+  late IraqPlace selected;
+  late final MapController controller;
+  LatLng? tapped;
+  @override
+  void initState() {
+    super.initState();
+    selected = widget.initial ?? iraqPlaces.first;
+    controller = MapController();
+  }
+  @override
+  Widget build(BuildContext context) {
+    final governorates = iraqPlaces.map((p) => p.governorate).toSet().toList();
+    final cities = iraqPlaces.where((p) => p.governorate == selected.governorate).toList();
+    final point = tapped ?? LatLng(selected.lat, selected.lng);
+    return Scaffold(
+      backgroundColor: const Color(0xFF071321),
+      appBar: AppBar(title: const Text('دیاریکردنی شوێن')),
+      body: Column(children: [
+        Padding(padding: const EdgeInsets.all(12), child: Column(children: [
+          DropdownButtonFormField<String>(
+            value: selected.governorate,
+            decoration: const InputDecoration(labelText: 'پارێزگا / شارستان'),
+            items: governorates.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
+            onChanged: (v) {
+              if (v == null) return;
+              final first = iraqPlaces.firstWhere((p) => p.governorate == v);
+              setState(() { selected = first; tapped = null; });
+              controller.move(LatLng(first.lat, first.lng), 10);
+            },
+          ),
+          const SizedBox(height: 10),
+          DropdownButtonFormField<IraqPlace>(
+            value: selected,
+            decoration: const InputDecoration(labelText: 'شار / شارۆچکە'),
+            items: cities.map((p) => DropdownMenuItem(value: p, child: Text(p.city))).toList(),
+            onChanged: (v) {
+              if (v == null) return;
+              setState(() { selected = v; tapped = null; });
+              controller.move(LatLng(v.lat, v.lng), 13);
+            },
+          ),
+          const SizedBox(height: 8),
+          const Text('دەتوانیت لەسەر نەخشەش کلیک بکەیت بۆ دیاریکردنی وردی شوێن.', style: TextStyle(color: Colors.white70)),
+        ])),
+        Expanded(child: FlutterMap(
+          mapController: controller,
+          options: MapOptions(initialCenter: point, initialZoom: 7, onTap: (tap, latlng) => setState(() => tapped = latlng)),
+          children: [
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
+            MarkerLayer(markers: [Marker(point: point, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44))]),
+            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+          ],
+        )),
+        Padding(padding: const EdgeInsets.all(14), child: SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: () => Navigator.pop(context, IraqPlace(selected.governorate, selected.city, point.latitude, point.longitude)),
+          icon: const Icon(Icons.check_circle_outline), label: const Text('پشتڕاستکردنەوەی شوێن'),
+        ))),
+      ]),
+    );
+  }
+}
+
 class AddCargoScreen extends StatefulWidget {
   const AddCargoScreen({super.key});
 
@@ -852,7 +982,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
   final notes = TextEditingController();
   String vehicle = 'بارهەڵگری ١٠ تەن';
   bool showPhone = false;
-  bool saving = false;
+  IraqPlace? fromPlace;\n  IraqPlace? toPlace;\n  bool saving = false;
   String? error;
 
   static const vehicles = [
@@ -875,8 +1005,10 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
         'ownerName': profile.data()?['name'] ?? '',
         'phone': user.phoneNumber,
         'showPhone': showPhone,
-        'from': from.text.trim(),
-        'to': to.text.trim(),
+        'from': fromPlace == null ? from.text.trim() : '${fromPlace!.governorate} - ${fromPlace!.city}',
+        'to': toPlace == null ? to.text.trim() : '${toPlace!.governorate} - ${toPlace!.city}',
+        if (fromPlace != null) 'fromLocation': {'governorate': fromPlace!.governorate, 'city': fromPlace!.city, 'latitude': fromPlace!.lat, 'longitude': fromPlace!.lng},
+        if (toPlace != null) 'toLocation': {'governorate': toPlace!.governorate, 'city': toPlace!.city, 'latitude': toPlace!.lat, 'longitude': toPlace!.lng},
         'kind': kind.text.trim(),
         'weight': weight.text.trim(),
         'vehicle': vehicle,
@@ -892,6 +1024,17 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
     }
   }
 
+  Widget _locationField({required String title, required TextEditingController controller, required IraqPlace? selected, required ValueChanged<IraqPlace> onSelect}) => InkWell(
+    onTap: () async {
+      final result = await Navigator.push<IraqPlace>(context, MaterialPageRoute(builder: (_) => CargoLocationPicker(initial: selected)));
+      if (result != null) onSelect(result);
+    },
+    child: InputDecorator(
+      decoration: InputDecoration(labelText: title, prefixIcon: const Icon(Icons.location_on_outlined), suffixIcon: const Icon(Icons.map_outlined)),
+      child: Text(controller.text.isEmpty ? 'شار و شارۆچکە هەڵبژێرە' : controller.text, style: TextStyle(color: controller.text.isEmpty ? Colors.white54 : Colors.white)),
+    ),
+  );
+
   @override
   void dispose() {
     for (final c in [from, to, kind, weight, notes]) { c.dispose(); }
@@ -904,9 +1047,9 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
         body: ListView(
           padding: const EdgeInsets.all(18),
           children: [
-            TextField(controller: from, decoration: const InputDecoration(labelText: 'شوێنی بار (لە)', border: OutlineInputBorder())),
+            _locationField(title: 'شوێنی بار (لە)', controller: from, selected: fromPlace, onSelect: (v) => setState(() { fromPlace = v; from.text = '${v.governorate} - ${v.city}'; })),
             const SizedBox(height: 12),
-            TextField(controller: to, decoration: const InputDecoration(labelText: 'شوێنی گەیشتن (بۆ)', border: OutlineInputBorder())),
+            _locationField(title: 'شوێنی گەیشتن (بۆ)', controller: to, selected: toPlace, onSelect: (v) => setState(() { toPlace = v; to.text = '${v.governorate} - ${v.city}'; })),
             const SizedBox(height: 12),
             TextField(controller: kind, decoration: const InputDecoration(labelText: 'جۆری بار', border: OutlineInputBorder())),
             const SizedBox(height: 12),
