@@ -1,13 +1,23 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+bool firebaseReady = false;
+String? firebaseError;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // Web preview can run before Firebase web configuration is added.
-  // Android initializes Firebase with google-services.json.
   if (!kIsWeb) {
-    await Firebase.initializeApp();
+    try {
+      await Firebase.initializeApp();
+      firebaseReady = true;
+    } catch (error) {
+      firebaseError = error.toString();
+    }
+  } else {
+    firebaseError = 'Firebase web configuration is not set yet.';
   }
   runApp(const GarageApp());
 }
@@ -16,443 +26,463 @@ class GarageApp extends StatelessWidget {
   const GarageApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'GARAGE',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF087F8C),
+  Widget build(BuildContext context) => MaterialApp(
+        debugShowCheckedModeBanner: false,
+        title: 'GARAGE',
+        theme: ThemeData(
+          useMaterial3: true,
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF087F8C)),
+          scaffoldBackgroundColor: const Color(0xFFF4F7F8),
+          fontFamily: 'Roboto',
         ),
-        fontFamily: 'Roboto',
-      ),
-      home: const HomeScreen(),
-    );
-  }
+        home: firebaseReady
+            ? const AuthGate()
+            : FirebaseSetupScreen(message: firebaseError ?? 'Firebase unavailable'),
+      );
 }
 
-class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+class FirebaseSetupScreen extends StatelessWidget {
+  const FirebaseSetupScreen({super.key, required this.message});
+  final String message;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.cloud_off, size: 58, color: Color(0xFF087F8C)),
+                const SizedBox(height: 16),
+                const Text('GARAGE', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 12),
+                const Text('پەیوەندی بە Firebase سەرکەوتوو نەبوو', textAlign: TextAlign.center),
+                const SizedBox(height: 8),
+                Text(message, textAlign: TextAlign.center, style: const TextStyle(color: Colors.grey)),
+                const SizedBox(height: 18),
+                const Text('تکایە ڕێکخستنی Firebase و google-services.json بپشکنە.', textAlign: TextAlign.center),
+              ],
+            ),
+          ),
+        ),
+      );
 }
 
-class _HomeScreenState extends State<HomeScreen> {
-  bool arabic = false;
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          final user = snapshot.data;
+          if (user == null) return const PhoneLoginScreen();
+          return ProfileGate(user: user);
+        },
+      );
+}
+
+class PhoneLoginScreen extends StatefulWidget {
+  const PhoneLoginScreen({super.key});
+
+  @override
+  State<PhoneLoginScreen> createState() => _PhoneLoginScreenState();
+}
+
+class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
+  final phone = TextEditingController(text: '+964');
+  final code = TextEditingController();
+  String? verificationId;
+  bool sending = false;
+  bool verifying = false;
+  String? error;
+
+  Future<void> sendCode() async {
+    setState(() { sending = true; error = null; });
+    try {
+      await FirebaseAuth.instance.verifyPhoneNumber(
+        phoneNumber: phone.text.trim(),
+        timeout: const Duration(seconds: 60),
+        verificationCompleted: (credential) async {
+          await FirebaseAuth.instance.signInWithCredential(credential);
+        },
+        verificationFailed: (exception) {
+          if (mounted) setState(() => error = exception.message ?? exception.code);
+        },
+        codeSent: (id, token) {
+          if (mounted) setState(() { verificationId = id; sending = false; });
+        },
+        codeAutoRetrievalTimeout: (id) {
+          verificationId = id;
+        },
+      );
+    } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() => error = e.message ?? e.code);
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  Future<void> confirmCode() async {
+    final id = verificationId;
+    if (id == null) return;
+    setState(() { verifying = true; error = null; });
+    try {
+      final credential = PhoneAuthProvider.credential(
+        verificationId: id,
+        smsCode: code.text.trim(),
+      );
+      await FirebaseAuth.instance.signInWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      setState(() => error = e.message ?? e.code);
+    } finally {
+      if (mounted) setState(() => verifying = false);
+    }
+  }
+
+  @override
+  void dispose() { phone.dispose(); code.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.local_shipping, size: 64, color: Color(0xFF087F8C)),
+                  const SizedBox(height: 8),
+                  const Text('GARAGE', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                  const SizedBox(height: 8),
+                  const Text('بازاڕی بار و بارهەڵگر لە کوردستان و عێراق', textAlign: TextAlign.center),
+                  const SizedBox(height: 28),
+                  TextField(
+                    controller: phone,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(labelText: 'ژمارەی مۆبایل', hintText: '+9647XXXXXXXXX', border: OutlineInputBorder()),
+                  ),
+                  const SizedBox(height: 12),
+                  if (verificationId != null)
+                    TextField(
+                      controller: code,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(labelText: 'کۆدی SMS', border: OutlineInputBorder()),
+                    ),
+                  if (error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(error!, style: const TextStyle(color: Colors.red)),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: sending || verifying ? null : verificationId == null ? sendCode : confirmCode,
+                    child: sending || verifying
+                        ? const CircularProgressIndicator()
+                        : Text(verificationId == null ? 'ناردنی کۆدی پشتڕاستکردنەوە' : 'پشتڕاستکردنەوە و چوونەژوورەوە'),
+                  ),
+                  if (verificationId != null)
+                    TextButton(onPressed: sending ? null : sendCode, child: const Text('دووبارە کۆد بنێرە')),
+                  const SizedBox(height: 10),
+                  const Text('ژمارەکە بە شێوەی نێودەوڵەتی بنووسە، بۆ نموونە +964...', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class ProfileGate extends StatelessWidget {
+  const ProfileGate({super.key, required this.user});
+  final User user;
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('users').doc(user.uid).snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Scaffold(body: Center(child: CircularProgressIndicator()));
+          }
+          if (!snapshot.hasData || !snapshot.data!.exists) return CreateProfileScreen(user: user);
+          return MarketScreen(user: user);
+        },
+      );
+}
+
+class CreateProfileScreen extends StatefulWidget {
+  const CreateProfileScreen({super.key, required this.user});
+  final User user;
+
+  @override
+  State<CreateProfileScreen> createState() => _CreateProfileScreenState();
+}
+
+class _CreateProfileScreenState extends State<CreateProfileScreen> {
+  final name = TextEditingController();
+  String role = 'owner';
+  bool saving = false;
+  String? error;
+
+  Future<void> save() async {
+    if (name.text.trim().isEmpty) { setState(() => error = 'ناوت بنووسە'); return; }
+    setState(() { saving = true; error = null; });
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+        'name': name.text.trim(),
+        'phone': widget.user.phoneNumber,
+        'role': role,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      setState(() => error = e.message ?? e.code);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  void dispose() { name.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('دروستکردنی هەژمار')),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('ژمارە پشتڕاستکرایەوە: ${widget.user.phoneNumber ?? ''}'),
+                  const SizedBox(height: 18),
+                  TextField(controller: name, decoration: const InputDecoration(labelText: 'ناوی تەواو', border: OutlineInputBorder())),
+                  const SizedBox(height: 18),
+                  const Text('تۆ کێیت؟'),
+                  RadioListTile<String>(value: 'owner', groupValue: role, onChanged: (v) => setState(() => role = v!), title: const Text('خاوەنی بار')),
+                  RadioListTile<String>(value: 'driver', groupValue: role, onChanged: (v) => setState(() => role = v!), title: const Text('شۆفێر / بارهەڵگر')),
+                  if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+                  FilledButton(onPressed: saving ? null : save, child: saving ? const CircularProgressIndicator() : const Text('پاشەکەوتکردن')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+}
+
+class MarketScreen extends StatefulWidget {
+  const MarketScreen({super.key, required this.user});
+  final User user;
+
+  @override
+  State<MarketScreen> createState() => _MarketScreenState();
+}
+
+class _MarketScreenState extends State<MarketScreen> {
   int tab = 0;
   String search = '';
 
-  final List<Map<String, String>> cargos = [
-    {
-      'from': 'سلێمانی',
-      'to': 'بەغدا',
-      'kind': 'کاڵای بازرگانی',
-      'weight': '١٠ تەن',
-      'vehicle': 'بارهەڵگری ١٠ تەن',
-    },
-    {
-      'from': 'هەولێر',
-      'to': 'دهۆک',
-      'kind': 'کەلوپەلی بیناسازی',
-      'weight': '٦ تەن',
-      'vehicle': 'بارهەڵگری ٦ تەن',
-    },
-    {
-      'from': 'کەرکووک',
-      'to': 'سلێمانی',
-      'kind': 'خۆراک',
-      'weight': '٢ تەن',
-      'vehicle': 'پیکاپ',
-    },
-  ];
-
-  String get t => arabic ? 'العربية' : 'کوردی';
-
-  String word(String ku, String ar) => arabic ? ar : ku;
-
   @override
-  Widget build(BuildContext context) {
-    final filtered = cargos.where((cargo) {
-      final text = '${cargo['from']} ${cargo['to']} ${cargo['kind']}';
-      return text.contains(search);
-    }).toList();
-
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: const Color(0xFFF4F7F8),
-        body: SafeArea(
-          child: tab == 0
-              ? homePage(filtered)
-              : otherPage(),
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(
+          title: const Text('GARAGE', style: TextStyle(fontWeight: FontWeight.bold, letterSpacing: 2)),
+          actions: [
+            IconButton(
+              tooltip: 'چوونەدەرەوە',
+              onPressed: () => FirebaseAuth.instance.signOut(),
+              icon: const Icon(Icons.logout),
+            ),
+          ],
         ),
+        body: tab == 0 ? cargoFeed() : tab == 1 ? const Center(child: Text('نەخشە لە قۆناغی داهاتوودا زیاد دەکرێت')) : tab == 2 ? const Center(child: Text('چات لە قۆناغی داهاتوودا زیاد دەکرێت')) : profile(),
+        floatingActionButton: tab == 0
+            ? FloatingActionButton.extended(
+                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
+                icon: const Icon(Icons.add),
+                label: const Text('زیادکردنی بار'),
+              )
+            : null,
         bottomNavigationBar: NavigationBar(
           selectedIndex: tab,
-          onDestinationSelected: (value) {
-            setState(() => tab = value);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home_outlined),
-              selectedIcon: const Icon(Icons.home),
-              label: word('سەرەکی', 'الرئيسية'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.map_outlined),
-              label: word('نەخشە', 'الخريطة'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.chat_bubble_outline),
-              label: word('چات', 'المحادثات'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              label: word('هەژمار', 'الحساب'),
-            ),
+          onDestinationSelected: (v) => setState(() => tab = v),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'بارەکان'),
+            NavigationDestination(icon: Icon(Icons.map_outlined), label: 'نەخشە'),
+            NavigationDestination(icon: Icon(Icons.chat_outlined), label: 'چات'),
+            NavigationDestination(icon: Icon(Icons.person_outline), label: 'هەژمار'),
           ],
         ),
-      ),
-    );
-  }
+      );
 
-  Widget homePage(List<Map<String, String>> filtered) {
-    return CustomScrollView(
-      slivers: [
-        SliverToBoxAdapter(
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: const BoxDecoration(
-              color: Color(0xFF073B46),
-              borderRadius: BorderRadius.vertical(
-                bottom: Radius.circular(28),
-              ),
-            ),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.local_shipping,
-                      color: Colors.white,
-                      size: 35,
-                    ),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'GARAGE',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 25,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 2,
-                        ),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () {
-                        setState(() => arabic = !arabic);
-                      },
-                      child: Text(
-                        arabic ? 'کوردی' : 'العربية',
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    word(
-                      'بەخێربێیت بۆ گەراج',
-                      'مرحباً بك في GARAGE',
-                    ),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 23,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 7),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    word(
-                      'بار و بارهەڵگر بە ئاسانی بدۆزەرەوە',
-                      'اعثر على البضائع والشاحنات بسهولة',
-                    ),
-                    style: const TextStyle(
-                      color: Colors.white70,
-                      fontSize: 14,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 22),
-                TextField(
-                  onChanged: (value) {
-                    setState(() => search = value);
-                  },
-                  decoration: InputDecoration(
-                    hintText: word(
-                      'گەڕان بەدوای بار یان شوێن...',
-                      'ابحث عن البضائع أو الموقع...',
-                    ),
-                    prefixIcon: const Icon(Icons.search),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(15),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  word('دەستپێبکە', 'ابدأ الآن'),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 13),
-                Row(
-                  children: [
-                    Expanded(
-                      child: actionCard(
-                        Icons.inventory_2,
-                        word('بار زیاد بکە', 'أضف شحنة'),
-                        const Color(0xFF087F8C),
-                        () => showMessage(
-                          word(
-                            'بەشی زیادکردنی بار بە زوویی ئامادە دەبێت',
-                            'قسم إضافة الشحنات قيد التطوير',
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: actionCard(
-                        Icons.local_shipping,
-                        word('بار بدۆزەوە', 'ابحث عن شحنة'),
-                        const Color(0xFFE18A35),
-                        () {
-                          setState(() => tab = 0);
-                        },
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  word('بارە نوێیەکان', 'الشحنات الجديدة'),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  word(
-                    'بارە بەردەستەکان بۆ گواستنەوە',
-                    'الشحنات المتاحة للنقل',
-                  ),
-                  style: TextStyle(color: Colors.grey[600]),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (filtered.isEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(25),
-              child: Center(
-                child: Text(word('هیچ بارێک نەدۆزرایەوە', 'لا توجد شحنات')),
-              ),
-            ),
-          ),
-        SliverList(
-          delegate: SliverChildBuilderDelegate(
-            (context, index) => cargoCard(filtered[index]),
-            childCount: filtered.length,
-          ),
-        ),
-        const SliverToBoxAdapter(
-          child: SizedBox(height: 20),
-        ),
-      ],
-    );
-  }
-
-  Widget actionCard(
-    IconData icon,
-    String title,
-    Color color,
-    VoidCallback onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 10),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          children: [
-            Icon(icon, color: Colors.white, size: 34),
-            const SizedBox(height: 10),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget cargoCard(Map<String, String> cargo) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5ECEE)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget cargoFeed() => Column(
         children: [
-          Row(
-            children: [
-              const Icon(Icons.inventory_2, color: Color(0xFF087F8C)),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  cargo['kind']!,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              const Icon(Icons.circle, color: Colors.green, size: 9),
-              const SizedBox(width: 5),
-              Text(
-                word('بەردەست', 'متاح'),
-                style: const TextStyle(color: Colors.green),
-              ),
-            ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: TextField(
+              onChanged: (v) => setState(() => search = v.trim()),
+              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'گەڕان بە شوێن یان جۆری بار', border: OutlineInputBorder()),
+            ),
           ),
-          const Divider(height: 25),
-          Row(
-            children: [
-              const Icon(Icons.trip_origin, color: Colors.green),
-              const SizedBox(width: 9),
-              Expanded(child: Text(cargo['from']!)),
-              const Icon(Icons.location_on, color: Colors.red),
-              const SizedBox(width: 5),
-              Expanded(child: Text(cargo['to']!)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              const Icon(Icons.scale_outlined, color: Colors.grey),
-              const SizedBox(width: 7),
-              Text(cargo['weight']!),
-              const Spacer(),
-              const Icon(Icons.local_shipping_outlined, color: Colors.grey),
-              const SizedBox(width: 7),
-              Flexible(child: Text(cargo['vehicle']!)),
-            ],
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: () {
-                showMessage(
-                  word(
-                    'پەیوەندی و داواکاری بار لە وەشانی داهاتوودا زیاد دەکرێت',
-                    'سيتم إضافة التواصل وطلب الشحنة لاحقاً',
-                  ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('cargo').orderBy('createdAt', descending: true).snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) return Center(child: Text('هەڵەی داتابەیس: ${snapshot.error}'));
+                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                final docs = snapshot.data!.docs.where((d) {
+                  final x = d.data();
+                  final haystack = '${x['from'] ?? ''} ${x['to'] ?? ''} ${x['kind'] ?? ''} ${x['vehicle'] ?? ''}';
+                  return haystack.toLowerCase().contains(search.toLowerCase());
+                }).toList();
+                if (docs.isEmpty) return const Center(child: Text('هێشتا هیچ باری تۆمارکراو نییە'));
+                return ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 90),
+                  itemCount: docs.length,
+                  itemBuilder: (context, i) {
+                    final x = docs[i].data();
+                    return Card(
+                      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(x['kind'] ?? 'بار', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+                            const Divider(),
+                            Text('لە: ${x['from'] ?? ''}   ←   بۆ: ${x['to'] ?? ''}'),
+                            const SizedBox(height: 7),
+                            Text('کێش: ${x['weight'] ?? ''}   •   ئۆتۆمبێل: ${x['vehicle'] ?? ''}'),
+                            if ((x['notes'] ?? '').toString().isNotEmpty) Text('تێبینی: ${x['notes']}'),
+                            if (x['showPhone'] == true && x['phone'] != null) Text('مۆبایل: ${x['phone']}'),
+                            Align(alignment: Alignment.centerLeft, child: Chip(label: Text(x['status'] ?? 'بەردەست'))),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
                 );
               },
-              child: Text(word('وردەکاری بار', 'تفاصيل الشحنة')),
             ),
           ),
         ],
-      ),
-    );
+      );
+
+  Widget profile() => FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        future: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get(),
+        builder: (context, snapshot) {
+          final data = snapshot.data?.data() ?? {};
+          return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.account_circle, size: 70, color: Color(0xFF087F8C)),
+            Text(data['name'] ?? ''),
+            Text(widget.user.phoneNumber ?? ''),
+            Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار'),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('چوونەدەرەوە')),
+          ]));
+        },
+      );
+}
+
+class AddCargoScreen extends StatefulWidget {
+  const AddCargoScreen({super.key});
+
+  @override
+  State<AddCargoScreen> createState() => _AddCargoScreenState();
+}
+
+class _AddCargoScreenState extends State<AddCargoScreen> {
+  final from = TextEditingController();
+  final to = TextEditingController();
+  final kind = TextEditingController();
+  final weight = TextEditingController();
+  final notes = TextEditingController();
+  String vehicle = 'بارهەڵگری ١٠ تەن';
+  bool showPhone = false;
+  bool saving = false;
+  String? error;
+
+  static const vehicles = [
+    'پیکاپ', 'تریلەی تەخت', 'تریلەی بارە قورسەکان', 'تریلەی ساردکەرەوە',
+    'تریلەی چادر', 'بارهەڵگری ١٨ تەن', 'بارهەڵگری ١٠ تەن',
+    'بارهەڵگری ٦ تەن', 'بارهەڵگری ٢ تەن',
+  ];
+
+  Future<void> save() async {
+    if ([from, to, kind, weight].any((c) => c.text.trim().isEmpty)) {
+      setState(() => error = 'هەموو خانە پێویستەکان پڕ بکەرەوە');
+      return;
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      final user = FirebaseAuth.instance.currentUser!;
+      final profile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      await FirebaseFirestore.instance.collection('cargo').add({
+        'ownerId': user.uid,
+        'ownerName': profile.data()?['name'] ?? '',
+        'phone': user.phoneNumber,
+        'showPhone': showPhone,
+        'from': from.text.trim(),
+        'to': to.text.trim(),
+        'kind': kind.text.trim(),
+        'weight': weight.text.trim(),
+        'vehicle': vehicle,
+        'notes': notes.text.trim(),
+        'status': 'بەردەست',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) Navigator.pop(context);
+    } on FirebaseException catch (e) {
+      setState(() => error = e.message ?? e.code);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
   }
 
-  Widget otherPage() {
-    final titles = [
-      word('نەخشەی بار و بارهەڵگر', 'خريطة الشحنات والشاحنات'),
-      word('پەیامەکان', 'المحادثات'),
-      word('هەژماری بەکارهێنەر', 'حساب المستخدم'),
-    ];
+  @override
+  void dispose() {
+    for (final c in [from, to, kind, weight, notes]) { c.dispose(); }
+    super.dispose();
+  }
 
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(25),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('زیادکردنی بار')),
+        body: ListView(
+          padding: const EdgeInsets.all(18),
           children: [
-            Icon(
-              tab == 1
-                  ? Icons.map_outlined
-                  : tab == 2
-                      ? Icons.chat_bubble_outline
-                      : Icons.person_outline,
-              size: 65,
-              color: const Color(0xFF087F8C),
+            TextField(controller: from, decoration: const InputDecoration(labelText: 'شوێنی بار (لە)', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(controller: to, decoration: const InputDecoration(labelText: 'شوێنی گەیشتن (بۆ)', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(controller: kind, decoration: const InputDecoration(labelText: 'جۆری بار', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            TextField(controller: weight, decoration: const InputDecoration(labelText: 'کێشی بار', border: OutlineInputBorder())),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: vehicle,
+              decoration: const InputDecoration(labelText: 'جۆری بارهەڵگر', border: OutlineInputBorder()),
+              items: vehicles.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+              onChanged: (v) => setState(() => vehicle = v ?? vehicle),
             ),
-            const SizedBox(height: 18),
-            Text(
-              titles[tab - 1],
-              style: const TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.bold,
-              ),
+            const SizedBox(height: 12),
+            TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)', border: OutlineInputBorder())),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('ژمارەی مۆبایلم پیشان بدرێت'),
+              value: showPhone,
+              onChanged: (v) => setState(() => showPhone = v),
             ),
-            const SizedBox(height: 10),
-            Text(
-              word(
-                'ئەم بەشە لە قۆناغی داهاتوودا چالاک دەکرێت',
-                'سيتم تفعيل هذا القسم في المرحلة القادمة',
-              ),
-              textAlign: TextAlign.center,
-            ),
+            if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: saving ? null : save, child: saving ? const CircularProgressIndicator() : const Text('تۆمارکردنی بار')),
           ],
         ),
-      ),
-    );
-  }
-
-  void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
-  }
+      );
 }
