@@ -1256,6 +1256,12 @@ class CargoDetailsScreen extends StatelessWidget {
 
   Future<void> request(BuildContext context) async {
     try {
+      final cargoRef = FirebaseFirestore.instance.collection('cargo').doc(cargoId);
+      final cargoSnapshot = await cargoRef.get();
+      if (!cargoSnapshot.exists || cargoSnapshot.data()?['status'] != 'بەردەست') {
+        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ئەم بارە ئیتر بەردەست نییە.')));
+        return;
+      }
       final driverProfile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
       await FirebaseFirestore.instance.collection('cargo').doc(cargoId)
           .collection('requests').doc(user.uid).set({
@@ -1281,18 +1287,11 @@ class CargoDetailsScreen extends StatelessWidget {
   }
 
   Future<void> _acceptRequest(BuildContext context, DocumentReference<Map<String, dynamic>> ref) async {
-    final eachSide = (price * 0.005).round();
-    final totalFee = eachSide * 2;
     try {
       await ref.update({
         'status': 'accepted',
         'ownerReady': true,
         'acceptedAt': FieldValue.serverTimestamp(),
-        'agreedPrice': price,
-        'commissionRate': 0.01,
-        'totalCommission': totalFee,
-        'ownerCommission': eachSide,
-        'driverCommission': eachSide,
         'ownerCompleted': false,
         'driverCompleted': false,
       });
@@ -1389,20 +1388,15 @@ class CargoDetailsScreen extends StatelessWidget {
                   ));
                 }
                 if (status == 'accepted' || status == 'completed') {
-                  final price = (data['agreedPrice'] as num? ?? 0).toInt();
-                  final fee = (data['driverCommission'] as num? ?? 0).toInt();
                   final done = data['driverCompleted'] == true;
                   return Card(child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                       const Text('خاوەن بار داواکارییەکەی پەسەند کردووە', style: TextStyle(fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
-                      Text('نرخی ڕێککەوتن: $price دینار'),
-                      Text('کۆمسیۆنی تۆ (٠.٥٪): $fee دینار'),
-                      Text('کۆمسیۆنی خاوەن بار (٠.٥٪): ${(data['ownerCommission'] as num? ?? 0).toInt()} دینار'),
                       const SizedBox(height: 8),
                       if (status == 'completed')
-                        const Text('مامەڵەکە تەواو بووە؛ کۆمسیۆنەکەی GARAGE تۆمار کراوە.', style: TextStyle(color: Colors.green))
+                        const Text('گواستنەوەکە تەواو بووە.', style: TextStyle(color: Colors.green))
                       else if (done)
                         const Text('پشتڕاستکردنەوەی تەواوبوونت تۆمار کرا؛ چاوەڕێی خاوەن بار بکە.')
                       else
@@ -1477,8 +1471,7 @@ class CargoDetailsScreen extends StatelessWidget {
                 return Column(children: snapshot.data!.docs.map((d) {
                   final x = d.data();
                   final status = x['status']?.toString() ?? 'pending';
-                  final price = (x['agreedPrice'] as num? ?? 0).toInt();
-                  final fee = (x['ownerCommission'] as num? ?? 0).toInt();
+                  
                   return Card(child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(children: [
@@ -1505,11 +1498,8 @@ class CargoDetailsScreen extends StatelessWidget {
                         )),
                       ]),
                       if (status == 'accepted' || status == 'completed') ...[
-                        Align(alignment: Alignment.centerRight, child: Text('نرخی ڕێککەوتن: $price دینار')),
-                        Align(alignment: Alignment.centerRight, child: Text('کۆمسیۆنی تۆ (٠.٥٪): $fee دینار')),
-                        Align(alignment: Alignment.centerRight, child: Text('کۆمسیۆنی شۆفێر (٠.٥٪): ${(x['driverCommission'] as num? ?? 0).toInt()} دینار')),
                         if (status == 'completed')
-                          const Text('مامەڵەکە تەواو بووە؛ کۆمسیۆنی GARAGE تۆمار کراوە.', style: TextStyle(color: Colors.green))
+                          const Text('گواستنەوەکە تەواو بووە.', style: TextStyle(color: Colors.green))
                         else if (x['ownerCompleted'] == true)
                           const Text('پشتڕاستکردنەوەی تۆ تۆمار کرا؛ چاوەڕێی شۆفێر بکە.')
                         else
