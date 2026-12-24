@@ -838,12 +838,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 ]),
                 if ((x['notes'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('تێبینی: ${x['notes']}', style: const TextStyle(color: Colors.white70))),
                 if (x['showPhone'] == true && x['phone'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('مۆبایل: ${x['phone']}', style: const TextStyle(color: Colors.white70))),
-                if (x['ownerId'] != widget.user.uid)
-                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(
-                    onPressed: () => openCargoChat(context, widget.user, docs[i].id, x),
-                    icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFFFF9B28)),
-                    label: const Text('پەیوەندی بە خاوەن بار', style: TextStyle(color: Color(0xFFFF9B28))),
-                  )),
+                Row(children: [Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(user: widget.user, cargoId: docs[i].id, cargo: x))), icon: const Icon(Icons.visibility_outlined), label: const Text('وردەکاری بار'))), if (x['ownerId'] != widget.user.uid) IconButton(onPressed: () => openCargoChat(context, widget.user, docs[i].id, x), icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFFFF9B28)))]),
               ]),
             );
           },
@@ -1127,6 +1122,8 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
       );
 }
 
+
+class CargoDetailsScreen extends StatelessWidget { const CargoDetailsScreen({super.key, required this.user, required this.cargoId, required this.cargo}); final User user; final String cargoId; final Map<String,dynamic> cargo; Future<void> request(BuildContext context) async { await FirebaseFirestore.instance.collection('cargo').doc(cargoId).collection('requests').doc(user.uid).set({'cargoId':cargoId,'driverId':user.uid,'ownerId':cargo['ownerId'],'cargoTitle':cargo['kind'] ?? 'بار','status':'pending','createdAt':FieldValue.serverTimestamp()}); if(context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('داواکاری نێردرا؛ چاوەڕێی پەسەندکردنی خاوەن بار بکە.'))); } @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: const Text('وردەکاری بار')),body: ListView(padding: const EdgeInsets.all(18),children:[Text(cargo['kind']?.toString() ?? 'بار',style: const TextStyle(fontSize:23,fontWeight:FontWeight.bold)),for(final item in <String,String>{'خاوەن بار':cargo['ownerName']?.toString() ?? '—','لە':cargo['from']?.toString() ?? '—','بۆ':cargo['to']?.toString() ?? '—','کێش':cargo['weight']?.toString() ?? '—','بارهەڵگر':cargo['vehicle']?.toString() ?? '—','تێبینی':cargo['notes']?.toString() ?? '—'}) Card(child:ListTile(title:Text(item.key),subtitle:Text(item.value))),if(cargo['ownerId'] != user.uid) FilledButton.icon(onPressed:()=>request(context),icon:const Icon(Icons.send),label:const Text('داواکردنی ئەم بارە')),if(cargo['ownerId']==user.uid) StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('cargo').doc(cargoId).collection('requests').snapshots(),builder:(context,snapshot)=>Column(children:(snapshot.data?.docs ?? []).map((d){final x=d.data();return Card(child:ListTile(title:const Text('داواکاری شۆفێر'),subtitle:Text('دۆخ: ${x['status'] ?? 'pending'}'),trailing:x['status']=='pending'?Wrap(children:[IconButton(icon:const Icon(Icons.check_circle,color:Colors.green),onPressed:()=>d.reference.update({'status':'accepted','ownerReady':true,'acceptedAt':FieldValue.serverTimestamp()})),IconButton(icon:const Icon(Icons.cancel,color:Colors.red),onPressed:()=>d.reference.update({'status':'rejected'}))]):null));}).toList()))])); } }
 
 Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<String, dynamic> cargo) async {
   final ownerId = (cargo['ownerId'] ?? '').toString();
