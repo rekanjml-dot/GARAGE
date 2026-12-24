@@ -1205,7 +1205,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                             color: mine ? const Color(0xFFD8F1EF) : Colors.white,
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: Text(data['text'] ?? ''),
+                          child: Text(data['text'] ?? '', style: const TextStyle(color: Color(0xFF10243A), fontSize: 16, fontWeight: FontWeight.w500)),
                         ),
                       );
                     },
