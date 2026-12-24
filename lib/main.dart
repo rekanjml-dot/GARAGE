@@ -656,6 +656,8 @@ class _MarketScreenState extends State<MarketScreen> {
   String businessNameDraft = '';
   bool bioEdited = false;
   bool businessNameEdited = false;
+  String profileLocationDraft = '';
+  bool profileLocationEdited = false;
 
   String tr(String ku, String ar) => arabic ? ar : ku;
 
@@ -916,6 +918,16 @@ class _MarketScreenState extends State<MarketScreen> {
                 onChanged: (v) { businessNameDraft = v; businessNameEdited = true; },
               ),
               const SizedBox(height: 12),
+              Align(alignment: Alignment.centerRight, child: Text('شوێنی تۆ / شار و پارێزگا', style: TextStyle(color: Colors.white70))),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: ValueKey('profile-location-${data['profileLocation'] ?? ''}'),
+                initialValue: (data['profileLocation'] ?? '').toString(),
+                textAlign: TextAlign.right,
+                decoration: const InputDecoration(hintText: 'بۆ نموونە: سلێمانی - ناوەندی شار', border: OutlineInputBorder()),
+                onChanged: (v) { profileLocationDraft = v; profileLocationEdited = true; },
+              ),
+              const SizedBox(height: 12),
               Align(alignment: Alignment.centerRight, child: Text('بایۆ / دەربارەی خۆت', style: TextStyle(color: Colors.white70))),
               const SizedBox(height: 6),
               TextFormField(
@@ -934,6 +946,7 @@ class _MarketScreenState extends State<MarketScreen> {
                   try {
                     await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
                       'businessName': businessNameEdited ? businessNameDraft.trim() : (data['businessName'] ?? ''),
+                      'profileLocation': profileLocationEdited ? profileLocationDraft.trim() : (data['profileLocation'] ?? ''),
                       'bio': bioEdited ? bioDraft.trim() : (data['bio'] ?? ''),
                     }, SetOptions(merge: true));
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('زانیارییەکانی پرۆفایل پاشەکەوت کران.')));
@@ -1243,7 +1256,6 @@ class CargoDetailsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final details = <String, String>{
-      'خاوەن بار': cargo['ownerName']?.toString() ?? '—',
       'لە': cargo['from']?.toString() ?? '—',
       'بۆ': cargo['to']?.toString() ?? '—',
       'کێش': cargo['weight']?.toString() ?? '—',
@@ -1257,6 +1269,30 @@ class CargoDetailsScreen extends StatelessWidget {
         children: [
           Text(cargo['kind']?.toString() ?? 'بار',
               style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Colors.white)),
+          const SizedBox(height: 12),
+          StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('users').doc((cargo['ownerId'] ?? '').toString()).snapshots(),
+            builder: (context, ownerSnapshot) {
+              final owner = ownerSnapshot.data?.data() ?? {};
+              final photo = (owner['photoUrl'] ?? cargo['ownerPhotoUrl'] ?? '').toString();
+              final name = (owner['name'] ?? cargo['ownerName'] ?? 'خاوەن بار').toString();
+              return Card(
+                color: const Color(0xFF172B40),
+                child: ListTile(
+                  onTap: (cargo['ownerId'] ?? '').toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: cargo['ownerId'].toString()))),
+                  leading: CircleAvatar(
+                    radius: 25,
+                    backgroundColor: const Color(0xFF263B55),
+                    backgroundImage: garageProfileImage(photo),
+                    child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                  ),
+                  title: Text(name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  subtitle: Text('بینینی پرۆفایلی خاوەن بار', style: TextStyle(color: Colors.white70)),
+                  trailing: const Icon(Icons.arrow_forward_ios, color: Color(0xFFFFA12B), size: 17),
+                ),
+              );
+            },
+          ),
           const SizedBox(height: 12),
           ...details.entries.map((item) => Card(
             color: const Color(0xFF172B40),
@@ -1338,6 +1374,61 @@ class CargoDetailsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class PublicUserProfileScreen extends StatelessWidget {
+  const PublicUserProfileScreen({super.key, required this.userId});
+  final String userId;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF071321),
+    appBar: AppBar(title: const Text('پرۆفایلی بەکارهێنەر')),
+    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('users').doc(userId).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return Center(child: Text('هەڵە: ${snapshot.error}'));
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.data!.exists) return const Center(child: Text('پرۆفایل نەدۆزرایەوە'));
+        final data = snapshot.data!.data() ?? {};
+        final photo = (data['photoUrl'] ?? '').toString();
+        final name = (data['name'] ?? 'بەکارهێنەر').toString();
+        final business = (data['businessName'] ?? '').toString().trim();
+        final location = (data['profileLocation'] ?? '').toString().trim();
+        final bio = (data['bio'] ?? '').toString().trim();
+        return ListView(
+          padding: const EdgeInsets.all(22),
+          children: [
+            const SizedBox(height: 18),
+            Center(child: CircleAvatar(
+              radius: 52,
+              backgroundColor: const Color(0xFF263B55),
+              backgroundImage: garageProfileImage(photo),
+              child: photo.isEmpty ? const Icon(Icons.person, size: 56, color: Colors.white70) : null,
+            )),
+            const SizedBox(height: 12),
+            Center(child: Text(name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))),
+            const SizedBox(height: 22),
+            Card(color: const Color(0xFF172B40), child: ListTile(
+              leading: const Icon(Icons.business, color: Color(0xFFFFA12B)),
+              title: const Text('کۆمپانیا / کارگە / عەلوە', style: TextStyle(color: Color(0xFFFFA12B))),
+              subtitle: Text(business.isEmpty ? 'دیاری نەکراوە' : business, style: const TextStyle(color: Colors.white, fontSize: 16)),
+            )),
+            Card(color: const Color(0xFF172B40), child: ListTile(
+              leading: const Icon(Icons.location_on, color: Color(0xFFFFA12B)),
+              title: const Text('شوێن', style: TextStyle(color: Color(0xFFFFA12B))),
+              subtitle: Text(location.isEmpty ? 'دیاری نەکراوە' : location, style: const TextStyle(color: Colors.white, fontSize: 16)),
+            )),
+            if (bio.isNotEmpty) Card(color: const Color(0xFF172B40), child: ListTile(
+              leading: const Icon(Icons.info_outline, color: Color(0xFFFFA12B)),
+              title: const Text('دەربارەی خۆی', style: TextStyle(color: Color(0xFFFFA12B))),
+              subtitle: Text(bio, style: const TextStyle(color: Colors.white)),
+            )),
+          ],
+        );
+      },
+    ),
+  );
 }
 
 Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<String, dynamic> cargo) async {
