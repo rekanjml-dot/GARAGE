@@ -629,102 +629,208 @@ class _MarketScreenState extends State<MarketScreen> {
   String search = '';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          title: const Text('GARAGE', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 2, fontSize: 23)),
-          actions: [
-            IconButton(
-              tooltip: 'چوونەدەرەوە',
-              onPressed: () => FirebaseAuth.instance.signOut(),
-              icon: const Icon(Icons.logout),
-            ),
-          ],
-        ),
-        body: tab == 0 ? cargoFeed() : tab == 1 ? LocationInfoScreen(user: widget.user) : tab == 2 ? ChatListScreen(user: widget.user) : profile(),
-        floatingActionButton: tab == 0
-            ? FloatingActionButton.extended(
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
-                icon: const Icon(Icons.add),
-                label: const Text('زیادکردنی بار'),
+  Widget build(BuildContext context) {
+    final isOwner = _isOwner;
+    return Scaffold(
+      backgroundColor: const Color(0xFF071321),
+      body: SafeArea(
+        child: tab == 0
+            ? Column(
+                children: [
+                  _marketHeader(isOwner),
+                  Expanded(child: cargoFeed()),
+                ],
               )
-            : null,
-        bottomNavigationBar: NavigationBar(
-          backgroundColor: const Color(0xFF061321),
-          indicatorColor: const Color(0xFF3A2A1C),
-          labelTextStyle: const WidgetStatePropertyAll(TextStyle(color: Colors.white70, fontWeight: FontWeight.w600)),
-          selectedIndex: tab,
-          onDestinationSelected: (v) => setState(() => tab = v),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'بارەکان'),
-            NavigationDestination(icon: Icon(Icons.map_outlined), label: 'نەخشە'),
-            NavigationDestination(icon: Icon(Icons.chat_outlined), label: 'چات'),
-            NavigationDestination(icon: Icon(Icons.person_outline), label: 'هەژمار'),
+            : tab == 1
+                ? LocationInfoScreen(user: widget.user)
+                : tab == 2
+                    ? ChatListScreen(user: widget.user)
+                    : profile(),
+      ),
+      floatingActionButton: tab == 0 && isOwner
+          ? FloatingActionButton.extended(
+              backgroundColor: const Color(0xFFFF8500),
+              foregroundColor: Colors.white,
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
+              icon: const Icon(Icons.add_box_rounded),
+              label: const Text('زیادکردنی بار'),
+            )
+          : null,
+      bottomNavigationBar: NavigationBar(
+        backgroundColor: const Color(0xFF0B1B2D),
+        indicatorColor: const Color(0x33FF8500),
+        selectedIndex: tab,
+        onDestinationSelected: (v) => setState(() => tab = v),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: 'سەرەکی'),
+          NavigationDestination(icon: Icon(Icons.location_on_outlined), label: 'نەخشە'),
+          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'چات'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'هەژمار'),
+        ],
+      ),
+    );
+  }
+
+  bool get _isOwner => (FirebaseFirestore.instance.collection('users').doc(widget.user.uid) != null) && _cachedRole != 'driver';
+  String? _cachedRole;
+
+  Widget _marketHeader(bool isOwner) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).snapshots(),
+    builder: (context, snapshot) {
+      _cachedRole = snapshot.data?.data()?['role']?.toString();
+      final owner = _cachedRole != 'driver';
+      return Container(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071321), Color(0xFF10243A)]),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.local_shipping_rounded, color: Color(0xFFFF8500), size: 38),
+                const SizedBox(width: 10),
+                const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900, letterSpacing: 2)),
+                  Text('گەراج • بازاڕی بار و بارهەڵگر', style: TextStyle(color: Colors.white60, fontSize: 11)),
+                ])),
+                IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout, color: Colors.white70)),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              onChanged: (v) => setState(() => search = v.trim()),
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search, color: Colors.white70),
+                hintText: 'گەڕان بۆ بار یان بارهەڵگر...',
+                hintStyle: const TextStyle(color: Colors.white60),
+                filled: true,
+                fillColor: const Color(0xFF1B2A3D),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(child: _roleActionCard(
+                  icon: Icons.inventory_2_rounded,
+                  title: owner ? 'بار زیاد بکە' : 'گەڕان بۆ بار',
+                  subtitle: owner ? 'وەک خاوەن بار' : 'وەک شۆفێر',
+                  orange: true,
+                  onTap: owner
+                      ? () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen()))
+                      : () => setState(() => tab = 0),
+                )),
+                const SizedBox(width: 12),
+                Expanded(child: _roleActionCard(
+                  icon: Icons.local_shipping_rounded,
+                  title: owner ? 'بارە بەردەستەکان' : 'شوێنی خۆت دیاری بکە',
+                  subtitle: owner ? 'شۆفێر بدۆزەرەوە' : 'وەک شۆفێر',
+                  orange: false,
+                  onTap: () => setState(() => tab = 1),
+                )),
+              ],
+            ),
+            const SizedBox(height: 18),
+            const Row(children: [
+              Icon(Icons.widgets_rounded, color: Color(0xFFFF8500)),
+              SizedBox(width: 8),
+              Text('بارەکانی نوێ', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+              Spacer(),
+              Text('بینینی هەموو ←', style: TextStyle(color: Color(0xFFFF9B28), fontSize: 12)),
+            ]),
           ],
         ),
       );
+    },
+  );
 
-  Widget cargoFeed() => Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: TextField(
-              style: const TextStyle(color: Colors.white),
-              onChanged: (v) => setState(() => search = v.trim()),
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search, color: Colors.white70), hintText: 'گەڕان بۆ بار یان بارهەڵگر...', hintStyle: TextStyle(color: Colors.white54), border: OutlineInputBorder()),
-            ),
-          ),
-          Expanded(
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance.collection('cargo').orderBy('createdAt', descending: true).snapshots(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) return Center(child: Text('هەڵەی داتابەیس: ${snapshot.error}'));
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-                final docs = snapshot.data!.docs.where((d) {
-                  final x = d.data();
-                  final haystack = '${x['from'] ?? ''} ${x['to'] ?? ''} ${x['kind'] ?? ''} ${x['vehicle'] ?? ''}';
-                  return haystack.toLowerCase().contains(search.toLowerCase());
-                }).toList();
-                if (docs.isEmpty) return const Center(child: Text('هێشتا هیچ باری تۆمارکراو نییە', style: TextStyle(color: Colors.white70)));
-                return ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 90),
-                  itemCount: docs.length,
-                  itemBuilder: (context, i) {
-                    final x = docs[i].data();
-                    return Card(
-                      margin: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(x['kind'] ?? 'بار', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-                            const Divider(),
-                            Text('لە: ${x['from'] ?? ''}   ←   بۆ: ${x['to'] ?? ''}'),
-                            const SizedBox(height: 7),
-                            Text('کێش: ${x['weight'] ?? ''}   •   ئۆتۆمبێل: ${x['vehicle'] ?? ''}'),
-                            if ((x['notes'] ?? '').toString().isNotEmpty) Text('تێبینی: ${x['notes']}'),
-                            if (x['showPhone'] == true && x['phone'] != null) Text('مۆبایل: ${x['phone']}'),
-                            Align(alignment: Alignment.centerLeft, child: Chip(label: Text(x['status'] ?? 'بەردەست'))),
-                            if (x['ownerId'] != widget.user.uid)
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => openCargoChat(context, widget.user, docs[i].id, x),
-                                  icon: const Icon(Icons.chat_bubble_outline),
-                                  label: const Text('پەیوەندی بە خاوەن بار'),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                );
-              },
-            ),
-          ),
-        ],
-      );
+  Widget _roleActionCard({required IconData icon, required String title, required String subtitle, required bool orange, required VoidCallback onTap}) =>
+    InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        height: 112,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: orange ? const Color(0xFFFF8500) : const Color(0xFF1B2A3D),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: orange ? const Color(0xFFFFA33D) : const Color(0xFF304157)),
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Icon(icon, color: Colors.white, size: 29),
+          const SizedBox(height: 7),
+          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          Text(subtitle, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70, fontSize: 11)),
+        ]),
+      ),
+    );
+
+  Widget cargoFeed() => Expanded(
+    child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('cargo').orderBy('createdAt', descending: true).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) return Center(child: Text('هەڵەی داتابەیس: ${snapshot.error}', style: const TextStyle(color: Colors.white)));
+        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
+        final docs = snapshot.data!.docs.where((d) {
+          final x = d.data();
+          final haystack = '${x['from'] ?? ''} ${x['to'] ?? ''} ${x['kind'] ?? ''} ${x['vehicle'] ?? ''}';
+          return haystack.toLowerCase().contains(search.toLowerCase());
+        }).toList();
+        if (docs.isEmpty) return const Center(child: Text('هێشتا هیچ باری تۆمارکراو نییە', style: TextStyle(color: Colors.white70)));
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 90),
+          itemCount: docs.length,
+          itemBuilder: (context, i) {
+            final x = docs[i].data();
+            return Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(15),
+              decoration: BoxDecoration(
+                color: const Color(0xFF142338),
+                borderRadius: BorderRadius.circular(19),
+                border: Border.all(color: const Color(0xFF293A50)),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: const Color(0xFF079B62), borderRadius: BorderRadius.circular(8)), child: const Text('بار', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                  const Spacer(),
+                  Expanded(child: Text(x['kind'] ?? 'بار', textAlign: TextAlign.right, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17))),
+                ]),
+                const SizedBox(height: 13),
+                Row(children: [
+                  const Icon(Icons.trip_origin, color: Color(0xFFFF8500), size: 18),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('${x['from'] ?? ''}  ←  ${x['to'] ?? ''}', textAlign: TextAlign.right, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w600))),
+                ]),
+                const SizedBox(height: 10),
+                Wrap(spacing: 14, runSpacing: 7, children: [
+                  _cargoMeta(Icons.scale_outlined, '${x['weight'] ?? ''}'),
+                  _cargoMeta(Icons.local_shipping_outlined, '${x['vehicle'] ?? ''}'),
+                ]),
+                if ((x['notes'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('تێبینی: ${x['notes']}', style: const TextStyle(color: Colors.white70))),
+                if (x['showPhone'] == true && x['phone'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('مۆبایل: ${x['phone']}', style: const TextStyle(color: Colors.white70))),
+                if (x['ownerId'] != widget.user.uid)
+                  Align(alignment: Alignment.centerLeft, child: TextButton.icon(
+                    onPressed: () => openCargoChat(context, widget.user, docs[i].id, x),
+                    icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFFFF9B28)),
+                    label: const Text('پەیوەندی بە خاوەن بار', style: TextStyle(color: Color(0xFFFF9B28))),
+                  )),
+              ]),
+            );
+          },
+        );
+      },
+    ),
+  );
+
+  Widget _cargoMeta(IconData icon, String value) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Icon(icon, color: Colors.white54, size: 16),
+    const SizedBox(width: 5),
+    Text(value, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+  ]);
 
   Widget profile() => FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         future: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get(),
