@@ -260,7 +260,6 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
             'username': name,
             'email': accountEmail,
             'phone': null,
-            'role': 'owner',
             'createdAt': FieldValue.serverTimestamp(),
           });
         }
@@ -357,7 +356,10 @@ class ProfileGate extends StatelessWidget {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
-          if (!snapshot.hasData || !snapshot.data!.exists) return CreateProfileScreen(user: user);
+          final profile = snapshot.data?.data() ?? {};
+          if (!snapshot.hasData || !snapshot.data!.exists || (profile['role'] != 'owner' && profile['role'] != 'driver')) {
+            return CreateProfileScreen(user: user);
+          }
           return MarketScreen(user: user);
         },
       );
@@ -372,21 +374,18 @@ class CreateProfileScreen extends StatefulWidget {
 }
 
 class _CreateProfileScreenState extends State<CreateProfileScreen> {
-  final name = TextEditingController();
-  String role = 'owner';
+  String? selectedRole;
   bool saving = false;
   String? error;
 
-  Future<void> save() async {
-    if (name.text.trim().isEmpty) { setState(() => error = 'ناوت بنووسە'); return; }
-    setState(() { saving = true; error = null; });
+  Future<void> chooseRole(String role) async {
+    setState(() { selectedRole = role; saving = true; error = null; });
     try {
       await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
-        'name': name.text.trim(),
-        'phone': widget.user.phoneNumber,
         'role': role,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+        'roleSelectedAt': FieldValue.serverTimestamp(),
+        if (widget.user.phoneNumber != null) 'phone': widget.user.phoneNumber,
+      }, SetOptions(merge: true));
     } on FirebaseException catch (e) {
       setState(() => error = e.message ?? e.code);
     } finally {
@@ -395,34 +394,119 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   }
 
   @override
-  void dispose() { name.dispose(); super.dispose(); }
-
-  @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('دروستکردنی هەژمار')),
-        body: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('ژمارە پشتڕاستکرایەوە: ${widget.user.phoneNumber ?? ''}'),
-                  const SizedBox(height: 18),
-                  TextField(controller: name, decoration: const InputDecoration(labelText: 'ناوی تەواو', border: OutlineInputBorder())),
-                  const SizedBox(height: 18),
-                  const Text('تۆ کێیت؟'),
-                  RadioListTile<String>(value: 'owner', groupValue: role, onChanged: (v) => setState(() => role = v!), title: const Text('خاوەنی بار')),
-                  RadioListTile<String>(value: 'driver', groupValue: role, onChanged: (v) => setState(() => role = v!), title: const Text('شۆفێر / بارهەڵگر')),
-                  if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
-                  FilledButton(onPressed: saving ? null : save, child: saving ? const CircularProgressIndicator() : const Text('پاشەکەوتکردن')),
-                ],
-              ),
+    backgroundColor: const Color(0xFFF2F7F7),
+    body: SafeArea(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(22),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(vertical: 30, horizontal: 20),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF092D38),
+                    borderRadius: BorderRadius.circular(26),
+                  ),
+                  child: const Column(children: [
+                    Icon(Icons.local_shipping_rounded, color: Color(0xFF45D1D0), size: 54),
+                    SizedBox(height: 8),
+                    Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w900, letterSpacing: 3)),
+                    SizedBox(height: 5),
+                    Text('بازاڕی بار و بارهەڵگر', style: TextStyle(color: Colors.white70, fontSize: 16)),
+                  ]),
+                ),
+                const SizedBox(height: 24),
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                    boxShadow: const [BoxShadow(color: Color(0x14000000), blurRadius: 22, offset: Offset(0, 8))],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Text('بەخێربێیت', textAlign: TextAlign.right, style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold, color: Color(0xFF102F38))),
+                      const SizedBox(height: 8),
+                      const Text('تکایە دیاری بکە لە GARAGE بە چ ڕۆڵێک بەکاردەهێنیت؟', textAlign: TextAlign.right, style: TextStyle(color: Colors.black54, height: 1.6)),
+                      const SizedBox(height: 22),
+                      _roleChoice(
+                        role: 'owner',
+                        title: 'خاوەنی بارم',
+                        subtitle: 'بارەکانم تۆمار دەکەم و بۆ شۆفێر دەگەڕێم',
+                        icon: Icons.inventory_2_rounded,
+                      ),
+                      const SizedBox(height: 14),
+                      _roleChoice(
+                        role: 'driver',
+                        title: 'شۆفێرم',
+                        subtitle: 'بار دەدۆزمەوە و گواستنەوە ئەنجام دەدەم',
+                        icon: Icons.local_shipping_rounded,
+                      ),
+                      if (error != null) ...[
+                        const SizedBox(height: 12),
+                        Text(error!, textAlign: TextAlign.right, style: const TextStyle(color: Colors.red)),
+                      ],
+                      if (saving) const Padding(
+                        padding: EdgeInsets.only(top: 16),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                      const SizedBox(height: 12),
+                      TextButton.icon(
+                        onPressed: saving ? null : () => FirebaseAuth.instance.signOut(),
+                        icon: const Icon(Icons.logout),
+                        label: const Text('چوونەدەرەوە'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      );
+      ),
+    ),
+  );
+
+  Widget _roleChoice({required String role, required String title, required String subtitle, required IconData icon}) {
+    final active = selectedRole == role;
+    return InkWell(
+      onTap: saving ? null : () => chooseRole(role),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFFE1F5F3) : const Color(0xFFF8FAFA),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: active ? const Color(0xFF07838A) : const Color(0xFFDCE6E7), width: active ? 2 : 1),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 27,
+              backgroundColor: const Color(0xFF0B7F87),
+              child: Icon(icon, color: Colors.white, size: 27),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Color(0xFF12343B))),
+                const SizedBox(height: 4),
+                Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+              ],
+            )),
+            const SizedBox(width: 10),
+            Icon(active ? Icons.check_circle : Icons.arrow_forward_ios, color: const Color(0xFF087F8C)),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class MarketScreen extends StatefulWidget {
