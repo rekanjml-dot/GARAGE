@@ -1216,10 +1216,13 @@ class CargoDetailsScreen extends StatelessWidget {
 
   Future<void> request(BuildContext context) async {
     try {
+      final driverProfile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
       await FirebaseFirestore.instance.collection('cargo').doc(cargoId)
           .collection('requests').doc(user.uid).set({
         'cargoId': cargoId,
         'driverId': user.uid,
+        'driverName': driverProfile.data()?['name'] ?? 'شۆفێر',
+        'driverPhotoUrl': driverProfile.data()?['photoUrl'] ?? '',
         'ownerId': cargo['ownerId'],
         'cargoTitle': cargo['kind'] ?? 'بار',
         'status': 'pending',
@@ -1306,7 +1309,7 @@ class CargoDetailsScreen extends StatelessWidget {
                   final x = d.data();
                   final status = x['status']?.toString() ?? 'pending';
                   return Card(child: ListTile(
-                    title: Text('داواکاری شۆفێر: ${d.id}'),
+                    title: Text('داواکاری لەلایەن ${x['driverName'] ?? 'شۆفێر'}'),
                     subtitle: Text('دۆخ: $status'),
                     trailing: status == 'pending' ? Wrap(children: [
                       IconButton(
