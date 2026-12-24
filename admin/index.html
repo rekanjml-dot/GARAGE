@@ -77,12 +77,21 @@ async function renderTab(tab){
  const el=$('content');el.innerHTML='<p class="muted">چاوەڕێ بکە...</p>';
  try{
   let snap,rows=[];
-  if(tab==='cargo'){snap=await db.collection('cargo').limit(100).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>بار</th><th>لە</th><th>بۆ</th><th>جۆری ئۆتۆمبێل</th><th>خاوەن</th><th>کردار</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(x.kind)+'</td><td>'+escapeHtml(x.from)+'</td><td>'+escapeHtml(x.to)+'</td><td>'+escapeHtml(x.vehicle)+'</td><td>'+escapeHtml(x.ownerName)+'</td><td><button class="danger" data-delete="'+escapeHtml(x.id)+'">سڕینەوە</button></td></tr>').join('')+'</tbody></table></div>'}
-  else if(tab==='users'){snap=await db.collection('users').limit(150).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>ناو</th><th>ژمارە</th><th>ڕۆڵ</th><th>UID</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(x.name)+'</td><td>'+escapeHtml(x.phone)+'</td><td>'+escapeHtml(x.role)+'</td><td dir="ltr">'+escapeHtml(x.id)+'</td></tr>').join('')+'</tbody></table></div>'}
+  if(tab==='cargo'){snap=await db.collection('cargo').limit(150).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>بار</th><th>لە</th><th>بۆ</th><th>جۆری ئۆتۆمبێل</th><th>خاوەن</th><th>کردار</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(x.kind)+'</td><td>'+escapeHtml(x.from)+'</td><td>'+escapeHtml(x.to)+'</td><td>'+escapeHtml(x.vehicle)+'</td><td>'+escapeHtml(x.ownerName)+'</td><td><button class="danger" data-delete-cargo="'+escapeHtml(x.id)+'">سڕینەوەی بار</button></td></tr>').join('')+'</tbody></table></div>'}
+  else if(tab==='users'){snap=await db.collection('users').limit(150).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>ناو</th><th>ژمارە</th><th>ڕۆڵ</th><th>UID</th><th>کردار</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+escapeHtml(x.name)+'</td><td>'+escapeHtml(x.phone)+'</td><td>'+escapeHtml(x.role)+'</td><td dir="ltr">'+escapeHtml(x.id)+'</td><td><button class="danger" data-delete-user="'+escapeHtml(x.id)+'">سڕینەوەی داتای هەژمار</button></td></tr>').join('')+'</tbody></table></div>'}
   else{snap=await db.collection('chats').limit(100).get();rows=snap.docs.map(d=>({id:d.id,...d.data()}));el.innerHTML='<div class="tablewrap"><table><thead><tr><th>ناسنامەی چات</th><th>بەشداربووان</th><th>بار</th><th>دروستکراوە</th></tr></thead><tbody>'+rows.map(x=>'<tr><td dir="ltr">'+escapeHtml(x.id)+'</td><td>'+escapeHtml((x.participants||[]).join(', '))+'</td><td>'+escapeHtml(x.cargoId)+'</td><td>'+fmt(x.createdAt)+'</td></tr>').join('')+'</tbody></table></div>'}
   if(!rows.length)el.innerHTML='<p class="muted">هیچ داتایەک نییە.</p>';
-  el.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(confirm('دڵنیایت لە سڕینەوەی ئەم بارە؟')){await db.collection('cargo').doc(b.dataset.delete).delete();await loadDashboard()}});
+  el.querySelectorAll('[data-delete-cargo]').forEach(b=>b.onclick=async()=>{if(!confirm('دڵنیایت؟ ئەم بارە بە تەواوی لە GARAGE دەسڕدرێتەوە.'))return;try{await db.collection('cargo').doc(b.dataset.deleteCargo).delete();showNotice('بارەکە سڕدرایەوە.');await loadDashboard()}catch(e){showNotice('سڕینەوە سەرکەوتوو نەبوو: '+e.message)}}); 
+  el.querySelectorAll('[data-delete-user]').forEach(b=>b.onclick=async()=>{const uid=b.dataset.deleteUser;if(uid===auth.currentUser.uid){alert('ناتوانیت هەژماری بەڕێوەبەری خۆت بسڕیتەوە.');return}if(!confirm('ئاگاداربە: داتای ئەم بەکارهێنەرە، بارەکانی، شوێنی شۆفێری و چاتەکانی دەسڕدرێنەوە. ئەم کارە گەڕانەوەی نییە. بەردەوام بیت؟'))return;try{await deleteUserData(uid);showNotice('داتای هەژمارەکە سڕدرایەوە. ناسنامەی چوونەژوورەوەی Firebase هێشتا پێویستی بە سڕینەوەی لە بەشی Authentication هەیە.');await loadDashboard()}catch(e){showNotice('سڕینەوە سەرکەوتوو نەبوو: '+e.message)}});
  }catch(e){el.innerHTML='<p class="muted">هەڵە: '+escapeHtml(e.message)+'</p>'}
+}
+async function deleteUserData(uid){
+ const batchDelete=async snap=>{let batch=db.batch(),n=0;for(const doc of snap.docs){batch.delete(doc.ref);n++;if(n===450){await batch.commit();batch=db.batch();n=0}}if(n)await batch.commit()};
+ await batchDelete(await db.collection('cargo').where('ownerId','==',uid).get());
+ await batchDelete(await db.collection('driver_locations').where('userId','==',uid).get());
+ const chats=await db.collection('chats').where('participants','array-contains',uid).get();
+ for(const chat of chats.docs){await batchDelete(await chat.ref.collection('messages').get());await chat.ref.delete()}
+ await db.collection('users').doc(uid).delete();
 }
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>renderTab(b.dataset.tab));
 boot();
