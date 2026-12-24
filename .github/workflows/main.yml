@@ -42,6 +42,29 @@ jobs:
       - name: Build APK
         run: flutter build apk --release
 
+      - name: Smoke test APK on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            APK="build/app/outputs/flutter-apk/app-release.apk"
+            adb install "$APK"
+            adb logcat -c
+            adb shell monkey -p com.garage.app 1
+            sleep 12
+            if ! adb shell pidof com.garage.app; then
+              adb logcat -d -s AndroidRuntime:E
+              echo "GARAGE did not remain running after launch."
+              exit 1
+            fi
+            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+              adb logcat -d -s AndroidRuntime:E
+              echo "GARAGE crashed during emulator launch."
+              exit 1
+            fi
+
       - name: Verify APK signature
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
