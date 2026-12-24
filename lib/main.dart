@@ -1605,6 +1605,12 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
     } finally { if (mounted) setState(() => loading = false); }
   }
 
+  void _openCargoDetails(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
+    Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
+      user: widget.user, cargoId: doc.id, cargo: doc.data(),
+    )));
+  }
+
   void _showCargoGroup(List<QueryDocumentSnapshot<Map<String, dynamic>>> cargos) {
     showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238), isScrollControlled: true,
       builder: (sheetContext) => SafeArea(child: Padding(padding: const EdgeInsets.all(18),
@@ -1615,12 +1621,19 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
           Flexible(child: ListView.separated(shrinkWrap: true, itemCount: cargos.length,
             separatorBuilder: (_, __) => const Divider(color: Colors.white24),
             itemBuilder: (_, index) {
-              final cargo = cargos[index].data();
+              final doc = cargos[index];
+              final cargo = doc.data();
               return ListTile(contentPadding: EdgeInsets.zero,
                 leading: const CircleAvatar(backgroundColor: Color(0xFFFF8500), child: Icon(Icons.inventory_2, color: Colors.white)),
                 title: Text(cargo['kind']?.toString() ?? 'بار', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                subtitle: Text((cargo['from'] ?? 'شوێنی بار').toString() + ' ← ' + (cargo['to'] ?? 'شوێنی گەیشتن').toString() + '\n' + (cargo['vehicle'] ?? '').toString() + ' · ' + (cargo['weight'] ?? '').toString(),
-                  style: const TextStyle(color: Colors.white70)), isThreeLine: true);
+                subtitle: Text((cargo['from'] ?? 'شوێنی بار').toString() + ' ← ' + (cargo['to'] ?? 'شوێنی گەیشتن').toString() + '\\n' + (cargo['vehicle'] ?? '').toString() + ' · ' + (cargo['weight'] ?? '').toString(),
+                  style: const TextStyle(color: Colors.white70)), isThreeLine: true,
+                trailing: const Icon(Icons.arrow_forward_ios, color: Color(0xFFFFA12B), size: 16),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _openCargoDetails(doc);
+                },
+              );
             })),
         ]))));
   }
@@ -1669,7 +1682,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             final cargoMarkers = grouped.entries.map((entry) => Marker(
               point: positions[entry.key]!, width: 38, height: 42,
               child: GestureDetector(
-                onTap: () => _showCargoGroup(entry.value),
+                onTap: () { if (entry.value.length == 1) { _openCargoDetails(entry.value.first); } else { _showCargoGroup(entry.value); } },
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
