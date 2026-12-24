@@ -677,11 +677,11 @@ class _MarketScreenState extends State<MarketScreen> {
           indicatorColor: const Color(0x33FF8500),
           selectedIndex: tab,
           onDestinationSelected: (v) => setState(() => tab = v),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: tr('سەرەکی', 'الرئيسية')),
-            NavigationDestination(icon: Icon(Icons.location_on_outlined), label: tr('نەخشە', 'الخريطة')),
-            NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: tr('چات', 'المحادثات')),
-            NavigationDestination(icon: Icon(Icons.person_outline), label: tr('هەژمار', 'الحساب')),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: tr('سەرەکی', 'الرئيسية')),
+            NavigationDestination(icon: const Icon(Icons.location_on_outlined), label: tr('نەخشە', 'الخريطة')),
+            NavigationDestination(icon: const Icon(Icons.chat_bubble_outline), label: tr('چات', 'المحادثات')),
+            NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('هەژمار', 'الحساب')),
           ],
         ),
       );
