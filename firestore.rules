@@ -45,10 +45,59 @@ service cloud.firestore {
       allow read: if signedIn() && (request.auth.uid == driverId
         || request.auth.uid == get(/databases/$(database)/documents/cargo/$(cargoId)).data.ownerId) || isAdmin();
       allow update: if signedIn()
-        && request.auth.uid == get(/databases/$(database)/documents/cargo/$(cargoId)).data.ownerId
         && request.resource.data.driverId == resource.data.driverId
         && request.resource.data.ownerId == resource.data.ownerId
-        && request.resource.data.status in ['accepted', 'rejected'];
+        && (
+          (
+            request.auth.uid == resource.data.ownerId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'ownerReady', 'acceptedAt', 'agreedPrice',
+              'commissionRate', 'totalCommission', 'ownerCommission',
+              'driverCommission', 'ownerCompleted', 'driverCompleted',
+              'ownerCompletedAt', 'driverCompletedAt', 'completedAt'
+            ])
+            && (
+              (
+                resource.data.status == 'pending'
+                && request.resource.data.status in ['accepted', 'rejected']
+                && (
+                  request.resource.data.status == 'rejected'
+                  || (
+                    request.resource.data.agreedPrice is number
+                    && request.resource.data.agreedPrice > 0
+                    && request.resource.data.commissionRate == 0.01
+                    && request.resource.data.ownerCommission is number
+                    && request.resource.data.driverCommission is number
+                    && request.resource.data.totalCommission
+                      == request.resource.data.ownerCommission + request.resource.data.driverCommission
+                  )
+                )
+              )
+              || (
+                resource.data.status == 'accepted'
+                && request.resource.data.ownerCompleted == true
+                && request.resource.data.status in ['accepted', 'completed']
+                && (
+                  request.resource.data.status != 'completed'
+                  || request.resource.data.driverCompleted == true
+                )
+              )
+            )
+          )
+          || (
+            request.auth.uid == resource.data.driverId
+            && resource.data.status == 'accepted'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'driverCompleted', 'driverCompletedAt', 'status', 'completedAt'
+            ])
+            && request.resource.data.driverCompleted == true
+            && request.resource.data.status in ['accepted', 'completed']
+            && (
+              request.resource.data.status != 'completed'
+              || request.resource.data.ownerCompleted == true
+            )
+          )
+        );
       allow delete: if isAdmin();
     }
 
