@@ -1579,6 +1579,22 @@ class CargoDetailsScreen extends StatelessWidget {
                         )),
                       ]),
                       if (status == 'accepted' || status == 'completed') ...[
+                        if (status == 'accepted')
+                          FilledButton.icon(
+                            onPressed: () async {
+                              final ids = [user.uid, (x['driverId'] ?? d.id).toString()]..sort();
+                              final chatId = '${ids.join('_')}_$cargoId';
+                              await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                                'participants': ids, 'cargoId': cargoId,
+                                'cargoFrom': cargo['from'] ?? '', 'cargoTo': cargo['to'] ?? '',
+                                'updatedAt': FieldValue.serverTimestamp(),
+                              }, SetOptions(merge: true));
+                              if (!context.mounted) return;
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                                user: user, chatId: chatId, title: 'چاتی باری ${cargo['kind'] ?? ''}')));
+                            },
+                            icon: const Icon(Icons.chat), label: const Text('چات لەگەڵ شۆفێر'),
+                          ),
                         if (status == 'completed')
                           const Text('گواستنەوەکە تەواو بووە.', style: TextStyle(color: Colors.green))
                         else if (x['ownerCompleted'] == true)
@@ -1736,6 +1752,20 @@ class NotificationsScreen extends StatelessWidget {
             const Text('داواکارییەکەت قبوڵ کرا', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
             Text('شوێنی بار: ${cargo['from'] ?? data['cargoFrom'] ?? 'دیاری نەکراوە'}'),
             Text('شوێنی گەیشتن: ${cargo['to'] ?? data['cargoTo'] ?? 'دیاری نەکراوە'}'),
+            if (cargo['fromLocation'] is Map && cargo['fromLocation']['latitude'] is num && cargo['fromLocation']['longitude'] is num)
+              SizedBox(height: 190, child: ClipRRect(borderRadius: BorderRadius.circular(14),
+                child: FlutterMap(options: MapOptions(
+                  initialCenter: LatLng((cargo['fromLocation']['latitude'] as num).toDouble(),
+                    (cargo['fromLocation']['longitude'] as num).toDouble()), initialZoom: 13),
+                  children: [
+                    TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      userAgentPackageName: 'com.garage.app'),
+                    MarkerLayer(markers: [Marker(
+                      point: LatLng((cargo['fromLocation']['latitude'] as num).toDouble(),
+                        (cargo['fromLocation']['longitude'] as num).toDouble()),
+                      width: 42, height: 42,
+                      child: const Icon(Icons.location_on, color: Color(0xFFFF8500), size: 40))]),
+                  ]))),
             const SizedBox(height: 12),
             FilledButton.icon(onPressed: () {
               Navigator.pop(ctx);
