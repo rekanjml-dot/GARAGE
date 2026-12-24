@@ -1063,12 +1063,43 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
   late IraqPlace selected;
   late final MapController controller;
   LatLng? tapped;
+  bool locating = false;
+  String? locationError;
+
   @override
   void initState() {
     super.initState();
     selected = widget.initial ?? iraqPlaces.first;
     controller = MapController();
   }
+
+  Future<void> useCurrentLocation() async {
+    setState(() { locating = true; locationError = null; });
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('GPS ـی مۆبایل چالاک نییە؛ تکایە چالاکی بکە.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('مۆڵەتی شوێنپێدان ڕێگەپێبدە لە ڕێکخستنەکانی مۆبایل.');
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
+      );
+      if (!mounted) return;
+      final point = LatLng(position.latitude, position.longitude);
+      setState(() { tapped = point; });
+      controller.move(point, 16);
+    } catch (e) {
+      if (mounted) setState(() => locationError = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => locating = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final governorates = iraqPlaces.map((p) => p.governorate).toSet().toList();
@@ -1102,7 +1133,16 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
             },
           ),
           const SizedBox(height: 8),
-          const Text('دەتوانیت لەسەر نەخشەش کلیک بکەیت بۆ دیاریکردنی وردی شوێن.', style: TextStyle(color: Colors.white70)),
+          SizedBox(width: double.infinity, child: OutlinedButton.icon(
+            onPressed: locating ? null : useCurrentLocation,
+            icon: locating ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.my_location),
+            label: Text(locating ? 'شوێنەکەت دەدۆزرێتەوە...' : 'دیاریکردنی شوێنی ئێستام بە GPS'),
+          )),
+          if (locationError != null) Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(locationError!, style: const TextStyle(color: Colors.redAccent)),
+          ),
+          const Text('یان لەسەر نەخشە کلیک بکە بۆ دیاریکردنی وردی شوێنی بار.', style: TextStyle(color: Colors.white70)),
         ])),
         Expanded(child: FlutterMap(
           mapController: controller,
