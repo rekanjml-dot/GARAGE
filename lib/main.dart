@@ -517,21 +517,7 @@ Future<void> openCargoChat(BuildContext context, User user, String cargoId, Map<
   Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chatId, title: 'گفتوگۆی باری ${cargo['kind'] ?? ''}')));
 }
 
-class LocationInfoScreen extends StatelessWidget {
-  const LocationInfoScreen({super.key});
 
-  @override
-  Widget build(BuildContext context) => ListView(
-        padding: const EdgeInsets.all(20),
-        children: const [
-          Icon(Icons.location_on, size: 58, color: Color(0xFF087F8C)),
-          SizedBox(height: 12),
-          Text('شوێنی شۆفێر', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-          SizedBox(height: 10),
-          Text('لە قۆناغی داهاتوودا نەخشەی ڕاستەقینە و دیاریکردنی شوێن زیاد دەکرێت. بۆ ئێستا شۆفێر دەتوانێت شوێنی خۆی لە زانیارییەکانی پڕۆفایلدا بنووسێت.', textAlign: TextAlign.center),
-        ],
-      );
-}
 
 class ChatListScreen extends StatelessWidget {
   const ChatListScreen({super.key, required this.user});
