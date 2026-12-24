@@ -656,7 +656,9 @@ class _MarketScreenState extends State<MarketScreen> {
         backgroundColor: const Color(0xFF071321),
         body: SafeArea(
           child: tab == 0
-              ? Column(children: [_marketHeader(isOwner), cargoFeed()])
+              ? SingleChildScrollView(
+                  child: Column(children: [_marketHeader(isOwner), cargoFeed()]),
+                )
               : tab == 1
                   ? LocationInfoScreen(user: widget.user)
                   : tab == 2
@@ -749,7 +751,7 @@ class _MarketScreenState extends State<MarketScreen> {
             Row(children: [
               const Icon(Icons.widgets_rounded, color: Color(0xFFFF8500)),
               const SizedBox(width: 8),
-              Text(tr('بارەکانی نوێ', 'الحمولات الجديدة'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+              Text(tr('باری بەردەست', 'الحمولات المتاحة'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
               const Spacer(),
               Text(tr('بینینی هەموو ←', 'عرض الكل ←'), style: const TextStyle(color: Color(0xFFFF9B28), fontSize: 12)),
             ]),
@@ -791,8 +793,7 @@ class _MarketScreenState extends State<MarketScreen> {
       ),
     );
 
-  Widget cargoFeed() => Expanded(
-    child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  Widget cargoFeed() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('cargo').orderBy('createdAt', descending: true).snapshots(),
       builder: (context, snapshot) {
         if (snapshot.hasError) return Center(child: Text('هەڵەی داتابەیس: ${snapshot.error}', style: const TextStyle(color: Colors.white)));
@@ -804,6 +805,8 @@ class _MarketScreenState extends State<MarketScreen> {
         }).toList();
         if (docs.isEmpty) return const Center(child: Text('هێشتا هیچ باری تۆمارکراو نییە', style: TextStyle(color: Colors.white70)));
         return ListView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 90),
           itemCount: docs.length,
           itemBuilder: (context, i) {
@@ -846,8 +849,7 @@ class _MarketScreenState extends State<MarketScreen> {
           },
         );
       },
-    ),
-  );
+    );
 
   Widget _cargoMeta(IconData icon, String value) => Row(mainAxisSize: MainAxisSize.min, children: [
     Icon(icon, color: Colors.white54, size: 16),
