@@ -1261,7 +1261,6 @@ class LocationInfoScreen extends StatefulWidget {
   @override
   State<LocationInfoScreen> createState() => _LocationInfoScreenState();
 }
-
 class _LocationInfoScreenState extends State<LocationInfoScreen> {
   final mapController = MapController();
   Position? currentPosition;
@@ -1271,19 +1270,13 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   Future<void> shareLocation() async {
     setState(() { loading = true; error = null; });
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('تکایە GPS ـی مۆبایل چالاک بکە.');
-      }
+      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('تکایە GPS ـی مۆبایل چالاک بکە.');
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception('مۆڵەتی شوێنپێدان لە ڕێکخستنەکانی مۆبایل ڕێگەپێبدە.');
-      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('مۆڵەتی شوێنپێدان لە ڕێکخستنەکانی مۆبایل ڕێگەپێبدە.');
       final position = await Geolocator.getCurrentPosition();
       await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
-        'userId': widget.user.uid,
-        'latitude': position.latitude,
-        'longitude': position.longitude,
+        'userId': widget.user.uid, 'latitude': position.latitude, 'longitude': position.longitude,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (!mounted) return;
@@ -1292,53 +1285,96 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنەکەت تۆمار کرا.')));
     } catch (e) {
       if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
-    } finally {
-      if (mounted) setState(() => loading = false);
-    }
+    } finally { if (mounted) setState(() => loading = false); }
+  }
+
+  void _showCargoGroup(List<QueryDocumentSnapshot<Map<String, dynamic>>> cargos) {
+    showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238), isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(child: Padding(padding: const EdgeInsets.all(18),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('بارە بەردەستەکان (' + cargos.length.toString() + ')',
+            style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 10),
+          Flexible(child: ListView.separated(shrinkWrap: true, itemCount: cargos.length,
+            separatorBuilder: (_, __) => const Divider(color: Colors.white24),
+            itemBuilder: (_, index) {
+              final cargo = cargos[index].data();
+              return ListTile(contentPadding: EdgeInsets.zero,
+                leading: const CircleAvatar(backgroundColor: Color(0xFFFF8500), child: Icon(Icons.inventory_2, color: Colors.white)),
+                title: Text(cargo['kind']?.toString() ?? 'بار', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                subtitle: Text((cargo['from'] ?? 'شوێنی بار').toString() + ' ← ' + (cargo['to'] ?? 'شوێنی گەیشتن').toString() + '\n' + (cargo['vehicle'] ?? '').toString() + ' · ' + (cargo['weight'] ?? '').toString(),
+                  style: const TextStyle(color: Colors.white70)), isThreeLine: true);
+            })),
+        ]))));
   }
 
   @override
   Widget build(BuildContext context) => Column(children: [
-    Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('شوێنی شۆفێران لەسەر نەخشە', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 6),
-        const Text('GPS چالاک بکە و دوگمەکە دابگرە بۆ نیشاندانی شوێنی خۆت.'),
-        const SizedBox(height: 8),
-        FilledButton.icon(
-          onPressed: loading ? null : shareLocation,
-          icon: const Icon(Icons.my_location),
-          label: Text(loading ? 'چاوەڕێ بکە...' : 'تۆمارکردنی شوێنی ئێستام'),
-        ),
-        if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
-      ]),
-    ),
+    Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Text('شوێنی شۆفێران و بارە بەردەستەکان لەسەر نەخشە', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 6),
+      const Text('ژمارەی سەر نیشانەی نارنجی، کۆی بارە بەردەستەکانی ئەو ناوچەیە پیشان دەدات.'),
+      const SizedBox(height: 8),
+      FilledButton.icon(onPressed: loading ? null : shareLocation, icon: const Icon(Icons.my_location),
+        label: Text(loading ? 'چاوەڕێ بکە...' : 'تۆمارکردنی شوێنی ئێستام')),
+      if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
+    ])),
     Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('driver_locations').snapshots(),
-      builder: (context, snapshot) {
-        final docs = snapshot.data?.docs ?? [];
-        final markers = <Marker>[];
-        for (final doc in docs) {
-          final d = doc.data();
-          final lat = (d['latitude'] as num?)?.toDouble();
-          final lng = (d['longitude'] as num?)?.toDouble();
+      stream: FirebaseFirestore.instance.collection('cargo').snapshots(),
+      builder: (context, cargoSnapshot) {
+        final grouped = <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
+        final positions = <String, LatLng>{};
+        for (final doc in cargoSnapshot.data?.docs ?? []) {
+          final data = doc.data();
+          if (data['status'] != null && data['status'].toString() != 'بەردەست') continue;
+          final location = data['fromLocation'];
+          if (location is! Map) continue;
+          final lat = (location['latitude'] as num?)?.toDouble();
+          final lng = (location['longitude'] as num?)?.toDouble();
           if (lat == null || lng == null) continue;
-          markers.add(Marker(point: LatLng(lat, lng), width: 42, height: 48,
-            child: const Icon(Icons.local_shipping, color: Color(0xFF087F8C), size: 34)));
+          final key = lat.toStringAsFixed(3) + ':' + lng.toStringAsFixed(3);
+          grouped.putIfAbsent(key, () => []).add(doc);
+          positions.putIfAbsent(key, () => LatLng(lat, lng));
         }
-        final center = currentPosition != null
-          ? LatLng(currentPosition!.latitude, currentPosition!.longitude)
-          : markers.isNotEmpty ? markers.first.point : const LatLng(35.56, 45.43);
-        return FlutterMap(
-          mapController: mapController,
-          options: MapOptions(initialCenter: center, initialZoom: 7),
-          children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
-            MarkerLayer(markers: markers),
-            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
-          ],
-        );
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('driver_locations').snapshots(),
+          builder: (context, driverSnapshot) {
+            final driverMarkers = <Marker>[];
+            for (final doc in driverSnapshot.data?.docs ?? []) {
+              final d = doc.data();
+              final lat = (d['latitude'] as num?)?.toDouble();
+              final lng = (d['longitude'] as num?)?.toDouble();
+              if (lat == null || lng == null) continue;
+              driverMarkers.add(Marker(point: LatLng(lat, lng), width: 42, height: 48,
+                child: const Icon(Icons.local_shipping, color: Color(0xFF087F8C), size: 34)));
+            }
+            final cargoMarkers = grouped.entries.map((entry) => Marker(
+              point: positions[entry.key]!, width: 58, height: 58,
+              child: GestureDetector(onTap: () => _showCargoGroup(entry.value),
+                child: Container(decoration: BoxDecoration(color: const Color(0xFFFF8500), shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 2),
+                  boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 6)]),
+                  alignment: Alignment.center,
+                  child: Text(entry.value.length.toString(), style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)))),
+            )).toList();
+            final allMarkers = [...driverMarkers, ...cargoMarkers];
+            final center = currentPosition != null ? LatLng(currentPosition!.latitude, currentPosition!.longitude)
+              : allMarkers.isNotEmpty ? allMarkers.first.point : const LatLng(35.56, 45.43);
+            return Stack(children: [
+              FlutterMap(mapController: mapController, options: MapOptions(initialCenter: center, initialZoom: 7),
+                children: [
+                  TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
+                  MarkerLayer(markers: allMarkers),
+                  const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+                ]),
+              Positioned(top: 12, right: 12, child: Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                decoration: BoxDecoration(color: const Color(0xFF102238), borderRadius: BorderRadius.circular(12)),
+                child: Text('بارە بەردەستەکان: ' + grouped.values.fold<int>(0, (sum, group) => sum + group.length).toString(),
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
+              if (cargoSnapshot.hasError) const Positioned(bottom: 12, left: 12, right: 12,
+                child: Text('نەتوانرا بارەکان لە نەخشە بخوێندرێنەوە.', style: TextStyle(color: Colors.red))),
+            ]);
+          });
       },
     )),
   ]);
