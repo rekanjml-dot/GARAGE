@@ -857,11 +857,15 @@ class _MarketScreenState extends State<MarketScreen> {
               ),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Expanded(child: Row(children: [
-                    CircleAvatar(radius: 16, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage((x['ownerPhotoUrl'] ?? '').toString()), child: (x['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 18, color: Colors.white70) : null),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text((x['ownerName'] ?? 'خاوەن بار').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
-                  ])),
+                  Expanded(child: InkWell(
+                    borderRadius: BorderRadius.circular(24),
+                    onTap: (x['ownerId'] ?? '').toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: x['ownerId'].toString()))),
+                    child: Row(children: [
+                      CircleAvatar(radius: 16, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage((x['ownerPhotoUrl'] ?? '').toString()), child: (x['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 18, color: Colors.white70) : null),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text((x['ownerName'] ?? 'خاوەن بار').toString(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600))),
+                    ]),
+                  )),
                   Container(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5), decoration: BoxDecoration(color: const Color(0xFF079B62), borderRadius: BorderRadius.circular(8)), child: const Text('بار', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                   const Spacer(),
                   Expanded(child: Text(x['kind'] ?? 'بار', textAlign: TextAlign.right, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17))),
@@ -1558,6 +1562,7 @@ class CargoDetailsScreen extends StatelessWidget {
                     child: Column(children: [
                       ListTile(
                         contentPadding: EdgeInsets.zero,
+                        onTap: (x['driverId'] ?? d.id).toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: (x['driverId'] ?? d.id).toString()))),
                         leading: CircleAvatar(
                           backgroundColor: const Color(0xFF263B55),
                           backgroundImage: garageProfileImage((x['driverPhotoUrl'] ?? '').toString()),
