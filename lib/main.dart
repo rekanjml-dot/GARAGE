@@ -647,6 +647,8 @@ class _MarketScreenState extends State<MarketScreen> {
   bool arabic = false;
   String bioDraft = '';
   String businessNameDraft = '';
+  bool bioEdited = false;
+  bool businessNameEdited = false;
 
   String tr(String ku, String ar) => arabic ? ar : ku;
 
@@ -905,7 +907,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 initialValue: (data['businessName'] ?? '').toString(),
                 textAlign: TextAlign.right,
                 decoration: const InputDecoration(hintText: 'ناوی دامەزراوەکەت', border: OutlineInputBorder()),
-                onChanged: (v) => businessNameDraft = v,
+                onChanged: (v) { businessNameDraft = v; businessNameEdited = true; },
               ),
               const SizedBox(height: 12),
               Align(alignment: Alignment.centerRight, child: Text('بایۆ / دەربارەی خۆت', style: TextStyle(color: Colors.white70))),
@@ -918,15 +920,15 @@ class _MarketScreenState extends State<MarketScreen> {
                 maxLines: 5,
                 maxLength: 300,
                 decoration: const InputDecoration(hintText: 'کورتەیەک دەربارەی خۆت یان کارەکەت بنووسە', border: OutlineInputBorder()),
-                onChanged: (v) => bioDraft = v,
+                onChanged: (v) { bioDraft = v; bioEdited = true; },
               ),
               const SizedBox(height: 12),
               SizedBox(width: double.infinity, child: ElevatedButton.icon(
                 onPressed: () async {
                   try {
                     await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
-                      'businessName': businessNameDraft.isEmpty ? (data['businessName'] ?? '') : businessNameDraft.trim(),
-                      'bio': bioDraft.isEmpty ? (data['bio'] ?? '') : bioDraft.trim(),
+                      'businessName': businessNameEdited ? businessNameDraft.trim() : (data['businessName'] ?? ''),
+                      'bio': bioEdited ? bioDraft.trim() : (data['bio'] ?? ''),
                     }, SetOptions(merge: true));
                     if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('زانیارییەکانی پرۆفایل پاشەکەوت کران.')));
                   } catch (e) {
