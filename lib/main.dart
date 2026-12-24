@@ -630,15 +630,14 @@ class _MarketScreenState extends State<MarketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isOwner = _isOwner;
     return Scaffold(
       backgroundColor: const Color(0xFF071321),
       body: SafeArea(
         child: tab == 0
             ? Column(
                 children: [
-                  _marketHeader(isOwner),
-                  Expanded(child: cargoFeed()),
+                  _marketHeader(false),
+                  cargoFeed(),
                 ],
               )
             : tab == 1
@@ -671,7 +670,6 @@ class _MarketScreenState extends State<MarketScreen> {
     );
   }
 
-  bool get _isOwner => (FirebaseFirestore.instance.collection('users').doc(widget.user.uid) != null) && _cachedRole != 'driver';
   String? _cachedRole;
 
   Widget _marketHeader(bool isOwner) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
