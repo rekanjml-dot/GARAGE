@@ -12,15 +12,24 @@ String? firebaseError;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb) {
-    try {
+  try {
+    if (kIsWeb) {
+      await Firebase.initializeApp(
+        options: const FirebaseOptions(
+          apiKey: 'AIzaSyAv4RWh7bvWYfWwW-3QDwDlwg7Cmwh4-Rc',
+          authDomain: 'garage-c1f24.firebaseapp.com',
+          projectId: 'garage-c1f24',
+          storageBucket: 'garage-c1f24.firebasestorage.app',
+          messagingSenderId: '178053702305',
+          appId: '1:178053702305:web:e291ad5a875344332f46e0',
+        ),
+      );
+    } else {
       await Firebase.initializeApp();
-      firebaseReady = true;
-    } catch (error) {
-      firebaseError = error.toString();
     }
-  } else {
-    firebaseError = 'Firebase web configuration is not set yet.';
+    firebaseReady = true;
+  } catch (error) {
+    firebaseError = error.toString();
   }
   runApp(const GarageApp());
 }
@@ -83,7 +92,9 @@ class AuthGate extends StatelessWidget {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
           final user = snapshot.data;
-          if (user == null) return const PhoneLoginScreen();
+          if (user == null) {
+            return kIsWeb ? const EmailLoginScreen() : const PhoneLoginScreen();
+          }
           return ProfileGate(user: user);
         },
       );
@@ -199,6 +210,119 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
           ),
         ),
       );
+}
+
+class EmailLoginScreen extends StatefulWidget {
+  const EmailLoginScreen({super.key});
+
+  @override
+  State<EmailLoginScreen> createState() => _EmailLoginScreenState();
+}
+
+class _EmailLoginScreenState extends State<EmailLoginScreen> {
+  final email = TextEditingController();
+  final password = TextEditingController();
+  final name = TextEditingController();
+  bool creating = false;
+  bool busy = false;
+  String? error;
+
+  Future<void> submit() async {
+    if (email.text.trim().isEmpty || password.text.length < 6) {
+      setState(() => error = 'ئیمەیڵ بنووسە و وشەی نهێنی لانیکەم ٦ پیت بێت.');
+      return;
+    }
+    if (creating && name.text.trim().isEmpty) {
+      setState(() => error = 'تکایە ناوی خۆت بنووسە.');
+      return;
+    }
+    setState(() { busy = true; error = null; });
+    try {
+      final credential = creating
+          ? await FirebaseAuth.instance.createUserWithEmailAndPassword(
+              email: email.text.trim(),
+              password: password.text,
+            )
+          : await FirebaseAuth.instance.signInWithEmailAndPassword(
+              email: email.text.trim(),
+              password: password.text,
+            );
+      if (creating && credential.user != null) {
+        await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).set({
+          'name': name.text.trim(),
+          'email': email.text.trim(),
+          'phone': null,
+          'role': 'owner',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() => error = e.code == 'email-already-in-use'
+          ? 'ئەم ئیمەیڵە پێشتر تۆمارکراوە؛ بچۆ ژوورەوە.'
+          : e.code == 'weak-password'
+              ? 'وشەی نهێنی لاوازە؛ وشەیەکی بەهێزتر هەڵبژێرە.'
+              : e.message ?? e.code);
+    } on FirebaseException catch (e) {
+      setState(() => error = e.message ?? e.code);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  void dispose() { email.dispose(); password.dispose(); name.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.local_shipping, size: 58, color: Color(0xFF087F8C)),
+                  const SizedBox(height: 8),
+                  const Text('GARAGE', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, letterSpacing: 2)),
+                  const SizedBox(height: 8),
+                  const Text('بازاڕی بار و بارهەڵگر لە کوردستان و عێراق', textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  Text(creating ? 'دروستکردنی هەژماری نوێ' : 'چوونەژوورەوە', textAlign: TextAlign.right, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  if (creating) ...[
+                    const SizedBox(height: 14),
+                    TextField(controller: name, decoration: const InputDecoration(labelText: 'ناوی تەواو', border: OutlineInputBorder())),
+                  ],
+                  const SizedBox(height: 14),
+                  TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'ئیمەیڵ', border: OutlineInputBorder())),
+                  const SizedBox(height: 14),
+                  TextField(controller: password, obscureText: true, decoration: const InputDecoration(labelText: 'وشەی نهێنی (لانیکەم ٦ پیت)', border: OutlineInputBorder())),
+                  if (error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(error!, style: const TextStyle(color: Colors.red), textAlign: TextAlign.right),
+                  ],
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: busy ? null : submit,
+                    child: busy ? const CircularProgressIndicator() : Text(creating ? 'دروستکردنی هەژمار' : 'چوونەژوورەوە'),
+                  ),
+                  TextButton(
+                    onPressed: busy ? null : () => setState(() { creating = !creating; error = null; }),
+                    child: Text(creating ? 'پێشتر هەژمارت هەیە؟ بچۆ ژوورەوە' : 'هەژمارت نییە؟ هەژمار دروست بکە'),
+                  ),
+                  const SizedBox(height: 6),
+                  const Text('بۆ بەکارهێنانی بازاڕ، هەژمارێک دروست بکە و دواتر ڕۆڵی خۆت دیاری بکە.', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class ProfileGate extends StatelessWidget {
