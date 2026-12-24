@@ -52,6 +52,14 @@ class GarageApp extends StatelessWidget {
           ),
           scaffoldBackgroundColor: const Color(0xFF071522),
           fontFamily: 'Roboto',
+          textTheme: ThemeData.dark().textTheme.apply(
+            bodyColor: Colors.white,
+            displayColor: Colors.white,
+          ),
+          iconTheme: const IconThemeData(color: Colors.white70),
+          dropdownMenuTheme: const DropdownMenuThemeData(
+            textStyle: TextStyle(color: Colors.white),
+          ),
           appBarTheme: const AppBarTheme(
             backgroundColor: Color(0xFF092D38),
             foregroundColor: Colors.white,
@@ -60,6 +68,11 @@ class GarageApp extends StatelessWidget {
           ),
           inputDecorationTheme: InputDecorationTheme(
             filled: true,
+            labelStyle: const TextStyle(color: Colors.white70),
+            floatingLabelStyle: const TextStyle(color: Color(0xFFFFA52F)),
+            hintStyle: const TextStyle(color: Colors.white54),
+            prefixIconColor: Colors.white70,
+            suffixIconColor: Colors.white70,
             fillColor: const Color(0xFF17283B),
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF314257))),
@@ -76,7 +89,7 @@ class GarageApp extends StatelessWidget {
           filledButtonTheme: FilledButtonThemeData(
             style: FilledButton.styleFrom(
               backgroundColor: const Color(0xFFFF8500),
-              foregroundColor: const Color(0xFF111827),
+              foregroundColor: Colors.white,
               minimumSize: const Size.fromHeight(52),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -604,7 +617,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
               children: [
                 Text(title, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.bold, color: Color(0xFF12343B))),
                 const SizedBox(height: 4),
-                Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                Text(subtitle, textAlign: TextAlign.right, style: const TextStyle(fontSize: 13, color: Colors.white70)),
               ],
             )),
             const SizedBox(width: 10),
