@@ -858,7 +858,34 @@ class _MarketScreenState extends State<MarketScreen> {
                 ]),
                 if ((x['notes'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 9), child: Text('تێبینی: ${x['notes']}', style: const TextStyle(color: Colors.white70))),
                 if (x['showPhone'] == true && x['phone'] != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text('مۆبایل: ${x['phone']}', style: const TextStyle(color: Colors.white70))),
-                Row(children: [Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(user: widget.user, cargoId: docs[i].id, cargo: x))), icon: const Icon(Icons.visibility_outlined), label: const Text('وردەکاری بار'))), if (x['ownerId'] != widget.user.uid) IconButton(onPressed: () => openCargoChat(context, widget.user, docs[i].id, x), icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFFFF9B28)))]),
+                if (x['status'] == 'گواستراوەتەوە')
+                  Container(width: double.infinity, padding: const EdgeInsets.all(9), margin: const EdgeInsets.only(top: 8), decoration: BoxDecoration(color: const Color(0xFF087F55), borderRadius: BorderRadius.circular(10)), child: const Text('گواستراوەتەوە', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+                Row(children: [
+                  Expanded(child: OutlinedButton.icon(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(user: widget.user, cargoId: docs[i].id, cargo: x))), icon: const Icon(Icons.visibility_outlined), label: const Text('وردەکاری بار'))),
+                  if (x['ownerId'] != widget.user.uid && x['status'] != 'گواستراوەتەوە')
+                    IconButton(onPressed: () => openCargoChat(context, widget.user, docs[i].id, x), icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFFFF9B28))),
+                  if (x['ownerId'] == widget.user.uid && x['status'] == 'بەردەست')
+                    IconButton(tooltip: 'گواستراوەتەوە', onPressed: () async {
+                      final ok = await showDialog<bool>(context: context, builder: (dctx) => AlertDialog(
+                        title: const Text('گواستنەوەی بار'),
+                        content: const Text('دڵنیایت ئەم بارە گواستراوەتەوە؟ دوای ئەمە شۆفێران ناتوانن داوای بکەن.'),
+                        actions: [TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('نەخێر')), FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('بەڵێ'))],
+                      ));
+                      if (ok == true) await docs[i].reference.update({'status': 'گواستراوەتەوە', 'transferredAt': FieldValue.serverTimestamp()});
+                    }, icon: const Icon(Icons.local_shipping, color: Color(0xFF36C98F))),
+                  if (x['ownerId'] == widget.user.uid)
+                    IconButton(tooltip: 'سڕینەوەی بار', onPressed: () async {
+                      final ok = await showDialog<bool>(context: context, builder: (dctx) => AlertDialog(
+                        title: const Text('سڕینەوەی بار'),
+                        content: const Text('دڵنیایت دەتەوێت ئەم بارە بسڕیتەوە؟ ئەم کردارە ناگەڕێتەوە.'),
+                        actions: [TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('پاشگەزبوونەوە')), FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('سڕینەوە'))],
+                      ));
+                      if (ok == true) {
+                        await docs[i].reference.delete();
+                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('بارەکە سڕایەوە.')));
+                      }
+                    }, icon: const Icon(Icons.delete_outline, color: Colors.redAccent)),
+                ]),
               ]),
             );
           },
@@ -1254,27 +1281,6 @@ class CargoDetailsScreen extends StatelessWidget {
   }
 
   Future<void> _acceptRequest(BuildContext context, DocumentReference<Map<String, dynamic>> ref) async {
-    final priceController = TextEditingController();
-    final price = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('نرخی ڕێککەوتنی بار'),
-        content: TextField(
-          controller: priceController,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(labelText: 'نرخ بە دیناری عێراقی', hintText: '1000000'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('پاشگەزبوونەوە')),
-          FilledButton(onPressed: () {
-            final value = int.tryParse(priceController.text.replaceAll(',', '').trim());
-            if (value != null && value > 0) Navigator.pop(dialogContext, value);
-          }, child: const Text('پەسەندکردن')),
-        ],
-      ),
-    );
-    priceController.dispose();
-    if (price == null) return;
     final eachSide = (price * 0.005).round();
     final totalFee = eachSide * 2;
     try {
@@ -1414,6 +1420,13 @@ class CargoDetailsScreen extends StatelessWidget {
                     title: Text('داواکارییەکە ڕەتکرایەوە'),
                   ));
                 }
+                if (cargo['status'] == 'گواستراوەتەوە') {
+                  return const Card(child: ListTile(
+                    leading: Icon(Icons.check_circle, color: Colors.green),
+                    title: Text('گواستراوەتەوە'),
+                    subtitle: Text('ئەم بارە تەواو بووە و چیتر داواکاریی بۆ وەرناگیرێت.'),
+                  ));
+                }
                 return FilledButton.icon(
                   onPressed: () => request(context),
                   icon: const Icon(Icons.send),
@@ -1421,7 +1434,39 @@ class CargoDetailsScreen extends StatelessWidget {
                 );
               },
             ),
-          if (cargo['ownerId'] == user.uid)
+          if (cargo['ownerId'] == user.uid) ...[
+            if (cargo['status'] == 'گواستراوەتەوە')
+              const Card(child: ListTile(leading: Icon(Icons.check_circle, color: Colors.green), title: Text('گواستراوەتەوە'))),
+            if (cargo['status'] == 'بەردەست')
+              OutlinedButton.icon(
+                onPressed: () async {
+                  final ok = await showDialog<bool>(context: context, builder: (dctx) => AlertDialog(
+                    title: const Text('گواستنەوەی بار'),
+                    content: const Text('دڵنیایت ئەم بارە گواستراوەتەوە؟ دوای ئەمە هیچ شۆفێرێک ناتوانێت داوای بکات.'),
+                    actions: [TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('نەخێر')), FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('بەڵێ'))],
+                  ));
+                  if (ok == true) await FirebaseFirestore.instance.collection('cargo').doc(cargoId).update({'status': 'گواستراوەتەوە', 'transferredAt': FieldValue.serverTimestamp()});
+                },
+                icon: const Icon(Icons.local_shipping),
+                label: const Text('نیشانکردن وەک گواستراوەتەوە'),
+              ),
+            OutlinedButton.icon(
+              onPressed: () async {
+                final ok = await showDialog<bool>(context: context, builder: (dctx) => AlertDialog(
+                  title: const Text('سڕینەوەی بار'),
+                  content: const Text('دڵنیایت دەتەوێت ئەم بارە بسڕیتەوە؟'),
+                  actions: [TextButton(onPressed: () => Navigator.pop(dctx, false), child: const Text('پاشگەزبوونەوە')), FilledButton(onPressed: () => Navigator.pop(dctx, true), child: const Text('سڕینەوە'))],
+                ));
+                if (ok == true) {
+                  await FirebaseFirestore.instance.collection('cargo').doc(cargoId).delete();
+                  if (context.mounted) Navigator.pop(context);
+                }
+              },
+              icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+              label: const Text('سڕینەوەی بار'),
+            ),
+          ],
+          if (cargo['ownerId'] == user.uid && cargo['status'] != 'گواستراوەتەوە')
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance.collection('cargo').doc(cargoId)
                   .collection('requests').snapshots(),
