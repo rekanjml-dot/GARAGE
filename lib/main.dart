@@ -238,23 +238,16 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
     }
     setState(() { busy = true; error = null; });
     try {
-      final credential = creating
-          ? await FirebaseAuth.instance.createUserWithEmailAndPassword(
-              email: email.text.trim(),
-              password: password.text,
-            )
-          : await FirebaseAuth.instance.signInWithEmailAndPassword(
-              email: email.text.trim(),
-              password: password.text,
-            );
-      if (creating && credential.user != null) {
-        await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).set({
-          'name': name.text.trim(),
-          'email': email.text.trim(),
-          'phone': null,
-          'role': 'owner',
-          'createdAt': FieldValue.serverTimestamp(),
-        });
+      if (creating) {
+        await FirebaseAuth.instance.createUserWithEmailAndPassword(
+          email: email.text.trim(),
+          password: password.text,
+        );
+      } else {
+        await FirebaseAuth.instance.signInWithEmailAndPassword(
+          email: email.text.trim(),
+          password: password.text,
+        );
       }
     } on FirebaseAuthException catch (e) {
       setState(() => error = e.code == 'email-already-in-use'
