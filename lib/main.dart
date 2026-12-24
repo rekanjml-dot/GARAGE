@@ -956,6 +956,21 @@ class _MarketScreenState extends State<MarketScreen> {
               const SizedBox(height: 12),
               Text(data['name']?.toString() ?? '', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
               Text(widget.user.phoneNumber ?? data['phone']?.toString() ?? ''),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('پیشاندانی ژمارەی مۆبایل لە پرۆفایلم', style: TextStyle(color: Colors.white)),
+                subtitle: const Text('تەنها کاتێک چالاکی بکەیت، کەسانی تر ژمارەکەت دەبینن.', style: TextStyle(color: Colors.white60)),
+                value: data['showProfilePhone'] == true,
+                onChanged: (value) async {
+                  await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+                    'phone': widget.user.phoneNumber ?? data['phone'] ?? '',
+                    'showProfilePhone': value,
+                  }, SetOptions(merge: true));
+                },
+                activeColor: const Color(0xFFFF8500),
+              ),
+              const SizedBox(height: 8),
+
               Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار'),
               const SizedBox(height: 8),
               const Text('بۆ گۆڕینی وێنە، وێنەی پرۆفایلەکەت دابگرە.', style: TextStyle(color: Colors.white60)),
@@ -1703,6 +1718,17 @@ class PublicUserProfileScreen extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 22),
+            if (data['showProfilePhone'] == true && (data['phone'] ?? '').toString().trim().isNotEmpty)
+              Card(color: const Color(0xFF172B40), child: ListTile(
+                leading: const Icon(Icons.phone, color: Color(0xFFFFA12B)),
+                title: const Text('ژمارەی مۆبایل', style: TextStyle(color: Color(0xFFFFA12B))),
+                subtitle: Text(data['phone'].toString(), style: const TextStyle(color: Colors.white, fontSize: 16)),
+                trailing: IconButton(
+                  tooltip: 'پەیوەندی',
+                  icon: const Icon(Icons.call, color: Color(0xFF35C879)),
+                  onPressed: () => launchUrl(Uri(scheme: 'tel', path: data['phone'].toString())),
+                ),
+              )),
             Card(color: const Color(0xFF172B40), child: ListTile(
               leading: const Icon(Icons.business, color: Color(0xFFFFA12B)),
               title: const Text('کۆمپانیا / کارگە / عەلوە', style: TextStyle(color: Color(0xFFFFA12B))),
