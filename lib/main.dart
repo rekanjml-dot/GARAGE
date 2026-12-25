@@ -2793,6 +2793,63 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
     await shareLocation();
   }
 
+  Future<Map<String, String>?> _askDriverDetails() async {
+    final destination = TextEditingController();
+    final phone = TextEditingController();
+    String vehicle = 'بارهەڵگری ١٨ تۆن';
+    try {
+      final profile = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
+      phone.text = (profile.data()?['phone'] ?? '').toString();
+      if (!mounted) return null;
+      return await showDialog<Map<String, String>>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(builder: (context, refresh) => AlertDialog(
+          backgroundColor: const Color(0xFF102238),
+          title: const Text('زانیاری شۆفێر', style: TextStyle(color: Colors.white)),
+          content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Align(alignment: Alignment.centerRight, child: Text('شوێنی ئێستات بە GPS دیاری کراوە.', style: TextStyle(color: Colors.white70))),
+            const SizedBox(height: 12),
+            TextField(controller: destination, style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(labelText: 'بۆ کوێ دەچیت؟', hintText: 'ناوی شار یان شوێن')),
+            const SizedBox(height: 12),
+            TextField(controller: phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white),
+              decoration: const InputDecoration(labelText: 'ژمارەی تەلەفۆن')),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: vehicle,
+              dropdownColor: const Color(0xFF17283B),
+              decoration: const InputDecoration(labelText: 'جۆری ئۆتۆمبێل'),
+              items: const [
+                'Pickup', 'ترێلەی تەخت', 'ترێلەی گەلابەتر', 'ترێلەی ساردکەرەوە',
+                'ترێلەی چادر', 'بارهەڵگری ١٨ تۆن', 'بارهەڵگری ١٠ تۆن',
+                'بارهەڵگری ٦ تۆن', 'بارهەڵگری ٢ تۆن'
+              ].map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.white)))).toList(),
+              onChanged: (v) => refresh(() => vehicle = v ?? vehicle),
+            ),
+          ])),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('پاشگەزبوونەوە')),
+            FilledButton(onPressed: () {
+              if (destination.text.trim().isEmpty || phone.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی مەبەست و ژمارەی تەلەفۆن پڕ بکەرەوە.')));
+                return;
+              }
+              Navigator.pop(dialogContext, {
+                'destination': destination.text.trim(),
+                'phone': phone.text.trim(),
+                'vehicle': vehicle,
+              });
+            }, child: const Text('تۆمارکردن')),
+          ],
+        )),
+      );
+    } finally {
+      destination.dispose();
+      phone.dispose();
+    }
+  }
+
   Future<void> shareLocation() async {
     setState(() { loading = true; error = null; });
     try {
@@ -2801,14 +2858,17 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('مۆڵەتی شوێنپێدان لە ڕێکخستنەکانی مۆبایل ڕێگەپێبدە.');
       final position = await Geolocator.getCurrentPosition();
+      final details = await _askDriverDetails();
+      if (details == null) return;
       await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
         'userId': widget.user.uid, 'latitude': position.latitude, 'longitude': position.longitude,
+        'destination': details['destination'], 'phone': details['phone'], 'vehicle': details['vehicle'],
         'availableForCargo': true, 'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (!mounted) return;
       setState(() { currentPosition = position; availableForCargo = true; });
       mapController.move(LatLng(position.latitude, position.longitude), 12);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنەکەت تۆمار کرا.')));
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێن و زانیارییەکانت تۆمار کران.')));
     } catch (e) {
       if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
     } finally { if (mounted) setState(() => loading = false); }
@@ -2898,7 +2958,23 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
               final lng = (d['longitude'] as num?)?.toDouble();
               if (lat == null || lng == null) continue;
               driverMarkers.add(Marker(point: LatLng(lat, lng), width: 30, height: 34,
-                child: const Icon(Icons.local_shipping_rounded, color: Color(0xFF087F8C), size: 25)));
+                child: GestureDetector(
+                  onTap: () => showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238),
+                    builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.all(18), child: Column(
+                      mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        const Text('شۆفێری بەردەست', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+                        ListTile(leading: const Icon(Icons.place, color: Color(0xFFFFA12B)), title: const Text('شوێنی ئێستا', style: TextStyle(color: Colors.white)),
+                          subtitle: Text('${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}', style: const TextStyle(color: Colors.white70))),
+                        ListTile(leading: const Icon(Icons.flag, color: Color(0xFFFFA12B)), title: const Text('مەبەست', style: TextStyle(color: Colors.white)),
+                          subtitle: Text((d['destination'] ?? 'دیاری نەکراوە').toString(), style: const TextStyle(color: Colors.white70))),
+                        ListTile(leading: const Icon(Icons.local_shipping, color: Color(0xFFFFA12B)), title: const Text('جۆری ئۆتۆمبێل', style: TextStyle(color: Colors.white)),
+                          subtitle: Text((d['vehicle'] ?? 'دیاری نەکراوە').toString(), style: const TextStyle(color: Colors.white70))),
+                        ListTile(leading: const Icon(Icons.phone, color: Color(0xFFFFA12B)), title: const Text('ژمارەی تەلەفۆن', style: TextStyle(color: Colors.white)),
+                          subtitle: Text((d['phone'] ?? 'دیاری نەکراوە').toString(), style: const TextStyle(color: Colors.white70))),
+                      ],
+                    )))),
+                  child: const Icon(Icons.local_shipping_rounded, color: Color(0xFF087F8C), size: 25),
+                )));
             }
             final cargoMarkers = grouped.entries.map((entry) => Marker(
               point: positions[entry.key]!, width: 38, height: 42,
