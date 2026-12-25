@@ -927,128 +927,244 @@ class _MarketScreenState extends State<MarketScreen> {
   ]);
 
   Widget profile() => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).snapshots(),
-        builder: (context, snapshot) {
-          final data = snapshot.data?.data() ?? {};
-          final photo = (data['photoUrl'] ?? '').toString();
-          return Center(child: SingleChildScrollView(child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              GestureDetector(
-                onTap: () async {
-                  try {
-                    final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 55, maxWidth: 320, maxHeight: 320);
-                    if (picked == null) return;
-                    final bytes = await picked.readAsBytes();
-                    final photoData = 'data:image/jpeg;base64,${base64Encode(bytes)}';
-                    await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({'photoUrl': photoData}, SetOptions(merge: true));
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('وێنەی هەژمار نوێکرایەوە.')));
-                  } on FirebaseException catch (e) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
-                  } catch (e) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                  }
-                },
-                child: Stack(alignment: Alignment.bottomRight, children: [
-                  CircleAvatar(radius: 54, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo),
-                    child: photo.isEmpty ? const Icon(Icons.person, size: 58, color: Colors.white70) : null),
-                  const CircleAvatar(radius: 17, backgroundColor: Color(0xFFFF8500), child: Icon(Icons.camera_alt, size: 18, color: Colors.white)),
+    stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).snapshots(),
+    builder: (context, snapshot) {
+      final data = snapshot.data?.data() ?? <String, dynamic>{};
+      final photo = (data['photoUrl'] ?? '').toString();
+      final name = (data['name'] ?? data['username'] ?? '').toString();
+      final phone = (data['phone'] ?? widget.user.phoneNumber ?? '').toString();
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(22),
+        child: Column(
+          children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: IconButton.filled(
+                tooltip: 'ڕێکخستنەکانی پرۆفایل',
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => ProfileSettingsScreen(user: widget.user))),
+                icon: const Icon(Icons.settings_rounded),
+                style: IconButton.styleFrom(backgroundColor: const Color(0xFFFF8500), foregroundColor: Colors.white),
+              ),
+            ),
+            const SizedBox(height: 8),
+            GestureDetector(
+              onTap: () async {
+                try {
+                  final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 55, maxWidth: 320, maxHeight: 320);
+                  if (picked == null) return;
+                  final bytes = await picked.readAsBytes();
+                  final photoData = 'data:image/jpeg;base64,${base64Encode(bytes)}';
+                  await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({'photoUrl': photoData}, SetOptions(merge: true));
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('وێنەی هەژمار نوێکرایەوە.')));
+                } catch (e) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                }
+              },
+              child: Stack(alignment: Alignment.bottomRight, children: [
+                CircleAvatar(radius: 54, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo),
+                  child: photo.isEmpty ? const Icon(Icons.person, size: 58, color: Colors.white70) : null),
+                const CircleAvatar(radius: 17, backgroundColor: Color(0xFFFF8500), child: Icon(Icons.camera_alt, size: 18, color: Colors.white)),
+              ]),
+            ),
+            const SizedBox(height: 12),
+            Text(name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            if (phone.isNotEmpty) Text(phone, style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 8),
+            Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار', style: const TextStyle(color: Color(0xFFFFA52F))),
+            const SizedBox(height: 18),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  _profileInfoRow(Icons.business, 'کۆمپانیا', (data['businessName'] ?? '').toString()),
+                  _profileInfoRow(Icons.location_on_outlined, 'شوێن', (data['profileLocation'] ?? '').toString()),
+                  _profileInfoRow(Icons.info_outline, 'بایۆ', (data['bio'] ?? '').toString()),
+                  _profileInfoRow(Icons.phone, 'پیشاندانی ژمارە', data['showProfilePhone'] == true ? 'چالاکە' : 'ناچالاکە'),
                 ]),
               ),
-              const SizedBox(height: 12),
-              Text(data['name']?.toString() ?? '', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-              Text((data['phone'] ?? widget.user.phoneNumber ?? '').toString()),
-              const SizedBox(height: 14),
-              Align(alignment: Alignment.centerRight, child: Text('ژمارەی مۆبایل', style: TextStyle(color: Colors.white70))),
-              const SizedBox(height: 6),
-              TextFormField(
-                key: ValueKey('profile-phone-${data['phone'] ?? widget.user.phoneNumber ?? ''}'),
-                initialValue: (data['phone'] ?? widget.user.phoneNumber ?? '').toString(),
-                textAlign: TextAlign.right,
-                keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(
-                  hintText: '+9647XXXXXXXXX',
-                  prefixIcon: Icon(Icons.phone_outlined),
-                  border: OutlineInputBorder(),
-                ),
-                onChanged: (v) { profilePhoneDraft = v; profilePhoneEdited = true; },
-              ),
-              const SizedBox(height: 10),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('پیشاندانی ژمارەی مۆبایل لە پرۆفایلم', style: TextStyle(color: Colors.white)),
-                subtitle: const Text('تەنها کاتێک چالاکی بکەیت، کەسانی تر ژمارەکەت دەبینن.', style: TextStyle(color: Colors.white60)),
-                value: data['showProfilePhone'] == true,
-                onChanged: (value) async {
-                  await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
-                    'phone': profilePhoneEdited ? profilePhoneDraft.trim() : (data['phone'] ?? widget.user.phoneNumber ?? ''),
-                    'showProfilePhone': value,
-                  }, SetOptions(merge: true));
-                },
-                activeColor: const Color(0xFFFF8500),
-              ),
-              const SizedBox(height: 8),
-
-              Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار'),
-              const SizedBox(height: 8),
-              const Text('بۆ گۆڕینی وێنە، وێنەی پرۆفایلەکەت دابگرە.', style: TextStyle(color: Colors.white60)),
-              const SizedBox(height: 20),
-              Align(alignment: Alignment.centerRight, child: Text('ناوی کۆمپانیا / کارگە / عەلوە', style: TextStyle(color: Colors.white70))),
-              const SizedBox(height: 6),
-              TextFormField(
-                key: ValueKey('business-${data['businessName'] ?? ''}'),
-                initialValue: (data['businessName'] ?? '').toString(),
-                textAlign: TextAlign.right,
-                decoration: const InputDecoration(hintText: 'ناوی دامەزراوەکەت', border: OutlineInputBorder()),
-                onChanged: (v) { businessNameDraft = v; businessNameEdited = true; },
-              ),
-              const SizedBox(height: 12),
-              Align(alignment: Alignment.centerRight, child: Text('شوێنی تۆ / شار و پارێزگا', style: TextStyle(color: Colors.white70))),
-              const SizedBox(height: 6),
-              TextFormField(
-                key: ValueKey('profile-location-${data['profileLocation'] ?? ''}'),
-                initialValue: (data['profileLocation'] ?? '').toString(),
-                textAlign: TextAlign.right,
-                decoration: const InputDecoration(hintText: 'بۆ نموونە: سلێمانی - ناوەندی شار', border: OutlineInputBorder()),
-                onChanged: (v) { profileLocationDraft = v; profileLocationEdited = true; },
-              ),
-              const SizedBox(height: 12),
-              Align(alignment: Alignment.centerRight, child: Text('بایۆ / دەربارەی خۆت', style: TextStyle(color: Colors.white70))),
-              const SizedBox(height: 6),
-              TextFormField(
-                key: ValueKey('bio-${data['bio'] ?? ''}'),
-                initialValue: (data['bio'] ?? '').toString(),
-                textAlign: TextAlign.right,
-                minLines: 3,
-                maxLines: 5,
-                maxLength: 300,
-                decoration: const InputDecoration(hintText: 'کورتەیەک دەربارەی خۆت یان کارەکەت بنووسە', border: OutlineInputBorder()),
-                onChanged: (v) { bioDraft = v; bioEdited = true; },
-              ),
-              const SizedBox(height: 12),
-              SizedBox(width: double.infinity, child: ElevatedButton.icon(
-                onPressed: () async {
-                  try {
-                    await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
-                      'phone': profilePhoneEdited ? profilePhoneDraft.trim() : (data['phone'] ?? widget.user.phoneNumber ?? ''),
-                      'businessName': businessNameEdited ? businessNameDraft.trim() : (data['businessName'] ?? ''),
-                      'profileLocation': profileLocationEdited ? profileLocationDraft.trim() : (data['profileLocation'] ?? ''),
-                      'bio': bioEdited ? bioDraft.trim() : (data['bio'] ?? ''),
-                    }, SetOptions(merge: true));
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('زانیارییەکانی پرۆفایل پاشەکەوت کران.')));
-                  } catch (e) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
-                  }
-                },
-                icon: const Icon(Icons.save),
-                label: const Text('پاشەکەوتکردنی پرۆفایل'),
-              )),
-              const SizedBox(height: 16),
-              OutlinedButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('چوونەدەرەوە')),
-            ]),
-          )));
-        },
+            ),
+            const SizedBox(height: 14),
+            SizedBox(width: double.infinity, child: FilledButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileSettingsScreen(user: widget.user))),
+              icon: const Icon(Icons.edit_rounded),
+              label: const Text('ڕێکخستن و دەستکاریکردنی پرۆفایل'),
+            )),
+            const SizedBox(height: 12),
+            OutlinedButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('چوونەدەرەوە')),
+          ],
+        ),
       );
+    },
+  );
+
+  Widget _profileInfoRow(IconData icon, String label, String value) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 7),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Icon(icon, color: const Color(0xFFFFA52F), size: 20),
+      const SizedBox(width: 10),
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(label, style: const TextStyle(color: Colors.white60, fontSize: 12)),
+        const SizedBox(height: 3),
+        Text(value.isEmpty ? 'دیاری نەکراوە' : value, textAlign: TextAlign.right),
+      ])),
+    ]),
+  );
+}
+
+class ProfileSettingsScreen extends StatefulWidget {
+  const ProfileSettingsScreen({super.key, required this.user});
+  final User user;
+  @override
+  State<ProfileSettingsScreen> createState() => _ProfileSettingsScreenState();
+}
+
+class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
+  final name = TextEditingController();
+  final phone = TextEditingController();
+  final company = TextEditingController();
+  final location = TextEditingController();
+  final bio = TextEditingController();
+  final currentPassword = TextEditingController();
+  final newPassword = TextEditingController();
+  bool showPhone = false;
+  bool loading = true;
+  bool saving = false;
+  bool initialized = false;
+  String? error;
+
+  @override
+  void dispose() {
+    name.dispose(); phone.dispose(); company.dispose(); location.dispose(); bio.dispose();
+    currentPassword.dispose(); newPassword.dispose(); super.dispose();
+  }
+
+  String _emailForUsername(String value) {
+    final normalized = value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '');
+    final encoded = base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
+    return 'u$encoded@garage-c1f24.firebaseapp.com';
+  }
+
+  Future<void> _save() async {
+    final newName = name.text.trim();
+    final oldName = (name.text.trim());
+    if (newName.runes.length < 3 || newName.contains('@')) {
+      setState(() => error = 'ناوی بەکارهێنەر لانیکەم ٣ پیت بێت و @ تێدا نەبێت.');
+      return;
+    }
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final doc = FirebaseFirestore.instance.collection('users').doc(user.uid);
+    setState(() { saving = true; error = null; });
+    try {
+      final existing = await doc.get();
+      final oldData = existing.data() ?? <String, dynamic>{};
+      final oldUsername = (oldData['username'] ?? oldData['name'] ?? '').toString().trim();
+      final usernameChanged = newName.toLowerCase() != oldUsername.toLowerCase();
+      final passwordChanged = newPassword.text.isNotEmpty;
+      if ((usernameChanged || passwordChanged) && currentPassword.text.isEmpty) {
+        throw FirebaseAuthException(code: 'requires-recent-login', message: 'بۆ گۆڕینی ناو یان وشەی نهێنی، وشەی نهێنی ئێستات بنووسە.');
+      }
+      if (usernameChanged || passwordChanged) {
+        final credential = EmailAuthProvider.credential(
+          email: user.email ?? _emailForUsername(oldUsername),
+          password: currentPassword.text,
+        );
+        await user.reauthenticateWithCredential(credential);
+      }
+      if (usernameChanged) {
+        await user.updateEmail(_emailForUsername(newName));
+      }
+      if (passwordChanged) {
+        if (newPassword.text.length < 6) throw FirebaseAuthException(code: 'weak-password', message: 'وشەی نهێنی نوێ لانیکەم ٦ پیت بێت.');
+        await user.updatePassword(newPassword.text);
+      }
+      await doc.set({
+        'name': newName,
+        'username': newName,
+        'phone': phone.text.trim(),
+        'businessName': company.text.trim(),
+        'profileLocation': location.text.trim(),
+        'bio': bio.text.trim(),
+        'showProfilePhone': showPhone,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!mounted) return;
+      currentPassword.clear(); newPassword.clear();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ڕێکخستنەکانی پرۆفایل پاشەکەوت کران.')));
+      Navigator.pop(context);
+    } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() => error = e.code == 'email-already-in-use'
+          ? 'ئەم ناوی بەکارهێنەرە پێشتر هەیە؛ ناوێکی تر هەڵبژێرە.'
+          : e.code == 'wrong-password' || e.code == 'invalid-credential'
+              ? 'وشەی نهێنی ئێستا هەڵەیە.'
+              : e.message ?? e.code);
+    } on FirebaseException catch (e) {
+      if (mounted) setState(() => error = e.message ?? e.code);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  Widget _field(String label, TextEditingController controller, {String? hint, int lines = 1, TextInputType? keyboard}) =>
+    Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(controller: controller, textAlign: TextAlign.right, minLines: lines, maxLines: lines,
+        keyboardType: keyboard, decoration: InputDecoration(labelText: label, hintText: hint)),
+    );
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('ڕێکخستنەکانی پرۆفایل')),
+    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasData && !initialized) {
+          final data = snapshot.data!.data() ?? <String, dynamic>{};
+          name.text = (data['username'] ?? data['name'] ?? '').toString();
+          phone.text = (data['phone'] ?? widget.user.phoneNumber ?? '').toString();
+          company.text = (data['businessName'] ?? '').toString();
+          location.text = (data['profileLocation'] ?? '').toString();
+          bio.text = (data['bio'] ?? '').toString();
+          showPhone = data['showProfilePhone'] == true;
+          initialized = true; loading = false;
+        }
+        if (loading) return const Center(child: CircularProgressIndicator());
+        return ListView(padding: const EdgeInsets.all(18), children: [
+          const Text('زانیارییەکانی هەژمار', textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFFFA52F))),
+          const SizedBox(height: 14),
+          _field('ناوی بەکارهێنەر', name, hint: 'ناوی نوێی بەکارهێنەر'),
+          _field('ژمارەی تەلەفۆن', phone, hint: '+9647XXXXXXXXX', keyboard: TextInputType.phone),
+          _field('ناوی کۆمپانیا / کارگە / عەلوە', company),
+          _field('شوێنی تۆ / شار و پارێزگا', location),
+          _field('بایۆ / دەربارەی خۆت', bio, lines: 3),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('پیشاندانی ژمارەی تەلەفۆن لە پرۆفایل'),
+            subtitle: const Text('کاتێک چالاک بێت، کەسانی تر ژمارەکەت دەبینن.'),
+            value: showPhone, activeColor: const Color(0xFFFF8500),
+            onChanged: (v) => setState(() => showPhone = v),
+          ),
+          const Divider(height: 30),
+          const Text('گۆڕینی وشەی نهێنی', textAlign: TextAlign.right,
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFFFFA52F))),
+          const SizedBox(height: 8),
+          _field('وشەی نهێنی ئێستا (بۆ پاراستنی هەژمار)', currentPassword, lines: 1),
+          _field('وشەی نهێنی نوێ', newPassword, hint: 'لانیکەم ٦ پیت'),
+          if (error != null) Padding(padding: const EdgeInsets.only(bottom: 12),
+            child: Text(error!, textAlign: TextAlign.right, style: const TextStyle(color: Colors.redAccent))),
+          FilledButton.icon(
+            onPressed: saving ? null : _save,
+            icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save),
+            label: Text(saving ? 'پاشەکەوت دەکرێت...' : 'پاشەکەوتکردنی گۆڕانکارییەکان'),
+          ),
+        ]);
+      },
+    ),
+  );
 }
 
 class IraqPlace {
