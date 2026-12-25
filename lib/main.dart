@@ -9,6 +9,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:http/http.dart' as http;
 
 ImageProvider? garageProfileImage(String value) {
   if (value.startsWith('data:image/')) {
@@ -2035,6 +2036,121 @@ class ChatListScreen extends StatelessWidget {
 }
 
 
+
+class CargoRouteScreen extends StatefulWidget {
+  const CargoRouteScreen({super.key, required this.destination, required this.cargoName});
+  final LatLng destination;
+  final String cargoName;
+
+  @override
+  State<CargoRouteScreen> createState() => _CargoRouteScreenState();
+}
+
+class _CargoRouteScreenState extends State<CargoRouteScreen> {
+  LatLng? origin;
+  List<LatLng> routePoints = [];
+  double? distanceKm;
+  double? durationMinutes;
+  bool loading = true;
+  String? error;
+  final MapController mapController = MapController();
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshRoute();
+  }
+
+  Future<void> _refreshRoute() async {
+    if (mounted) setState(() { loading = true; error = null; });
+    try {
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('مۆڵەتی GPS پێویستە بۆ دیاریکردنی شوێنی شۆفێر.');
+      }
+      final position = await Geolocator.getCurrentPosition();
+      final start = LatLng(position.latitude, position.longitude);
+      final uri = Uri.https('router.project-osrm.org',
+        '/route/v1/driving/${start.longitude},${start.latitude};${widget.destination.longitude},${widget.destination.latitude}',
+        {'overview': 'full', 'geometries': 'geojson', 'steps': 'false'});
+      final response = await http.get(uri).timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) throw Exception('سێرڤەری ڕێگا وەڵامی دروستی نەدا.');
+      final result = jsonDecode(response.body) as Map<String, dynamic>;
+      if (result['code'] != 'Ok' || (result['routes'] as List).isEmpty) {
+        throw Exception('ڕێگای ئۆتۆمبێل بۆ ئەم شوێنە نەدۆزرایەوە.');
+      }
+      final route = (result['routes'] as List).first as Map<String, dynamic>;
+      final coordinates = (route['geometry']['coordinates'] as List)
+          .map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList();
+      if (!mounted) return;
+      setState(() {
+        origin = start;
+        routePoints = coordinates;
+        distanceKm = (route['distance'] as num).toDouble() / 1000;
+        durationMinutes = (route['duration'] as num).toDouble() / 60;
+        loading = false;
+      });
+      if (coordinates.isNotEmpty) {
+        mapController.move(start, 10);
+      }
+    } catch (e) {
+      if (mounted) setState(() { loading = false; error = e.toString().replaceFirst('Exception: ', ''); });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final center = origin ?? widget.destination;
+    return Scaffold(
+      appBar: AppBar(title: const Text('ڕێنمایی ڕێگا'), backgroundColor: const Color(0xFF102238)),
+      body: Stack(children: [
+        FlutterMap(
+          mapController: mapController,
+          options: MapOptions(initialCenter: center, initialZoom: 9),
+          children: [
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.garage.app'),
+            if (routePoints.isNotEmpty)
+              PolylineLayer(polylines: [Polyline(points: routePoints, strokeWidth: 5, color: const Color(0xFFFF8500))]),
+            MarkerLayer(markers: [
+              if (origin != null) Marker(point: origin!, width: 46, height: 50,
+                child: const Icon(Icons.local_shipping, color: Color(0xFF20C997), size: 40)),
+              Marker(point: widget.destination, width: 46, height: 50,
+                child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44)),
+            ]),
+            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+          ],
+        ),
+        Positioned(left: 14, right: 14, bottom: 14,
+          child: Card(color: const Color(0xFF102238), child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text('ڕێگا بۆ ${widget.cargoName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
+              if (loading) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Center(child: CircularProgressIndicator())),
+              if (error != null) Padding(padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(error!, style: const TextStyle(color: Colors.orangeAccent))),
+              if (!loading && error == null && distanceKm != null)
+                Padding(padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                    Column(children: [const Icon(Icons.route, color: Color(0xFFFFA52F)),
+                      Text('${distanceKm!.toStringAsFixed(1)} کیلۆمەتر')]),
+                    Column(children: [const Icon(Icons.schedule, color: Color(0xFFFFA52F)),
+                      Text('${durationMinutes!.round()} خولەک')]),
+                  ])),
+              FilledButton.icon(onPressed: loading ? null : _refreshRoute,
+                icon: const Icon(Icons.my_location), label: const Text('نوێکردنەوەی شوێن و ڕێگا')),
+              const Text('هێڵی نارنجی ڕێگای پێشنیارکراوە. بۆ کارکردن پێویستە ئینتەرنێت و GPS چالاک بن.',
+                textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 11)),
+            ]),
+          ))),
+      ]),
+    );
+  }
+}
+
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key, required this.user});
   final User user;
@@ -2090,34 +2206,17 @@ class NotificationsScreen extends StatelessWidget {
             }, icon: const Icon(Icons.chat), label: const Text('کردنەوەی چات')),
             if (cargo['fromLocation'] is Map && cargo['fromLocation']['latitude'] is num && cargo['fromLocation']['longitude'] is num) ...[
               FilledButton.icon(
-                onPressed: () async {
+                onPressed: () {
                   Navigator.pop(ctx);
-                  final destinationLat = (cargo['fromLocation']['latitude'] as num).toDouble();
-                  final destinationLng = (cargo['fromLocation']['longitude'] as num).toDouble();
-                  String? origin;
-                  try {
-                    final position = await Geolocator.getCurrentPosition();
-                    origin = '${position.latitude},${position.longitude}';
-                  } catch (_) {}
-                  final query = <String, String>{
-                    'api': '1',
-                    if (origin != null) 'origin': origin,
-                    'destination': '$destinationLat,$destinationLng',
-                    'travelmode': 'driving',
-                    'dir_action': 'navigate',
-                  };
-                  final uri = Uri.https('www.google.com', '/maps/dir/', query);
-                  try {
-                    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
-                    if (!opened && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نەتوانرا نەخشە بکرێتەوە.')));
-                    }
-                  } catch (e) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('هەڵە لە کردنەوەی نەخشە: $e')));
-                  }
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => CargoRouteScreen(
+                    destination: LatLng(
+                      (cargo['fromLocation']['latitude'] as num).toDouble(),
+                      (cargo['fromLocation']['longitude'] as num).toDouble()),
+                    cargoName: (cargo['kind'] ?? 'بار').toString(),
+                  )));
                 },
                 icon: const Icon(Icons.navigation_rounded),
-                label: const Text('دەستپێکردنی ڕێنمایی بۆ شوێنی بار'),
+                label: const Text('دەستپێکردنی ڕێنمایی لەناو ئەپەکە'),
               ),
               OutlinedButton.icon(onPressed: () {
                 Navigator.pop(ctx);
