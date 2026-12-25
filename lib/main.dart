@@ -1821,6 +1821,7 @@ class CargoDetailsScreen extends StatelessWidget {
                                   'message': 'خاوەن بار پشتڕاستی کردەوە کە بارەکە بار کرا؛ شوێنی گەیاندن لە نەخشەدا ببینە.',
                                   'cargoId': cargoId,
                                   'ownerId': user.uid,
+                                  'driverId': (x['driverId'] ?? d.id).toString(),
                                   'toLocation': cargo['toLocation'],
                                   'cargoTitle': cargo['kind'] ?? 'بار',
                                   'read': false,
@@ -2169,6 +2170,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
           'message': widget.isDeliveryRoute ? 'شۆفێر گەیشتە شوێنی گەیاندنی بارەکە.' : 'شۆفێر گەیشتە شوێنی بارەکە.',
           'cargoId': widget.cargoId,
           'driverId': widget.driverId,
+          'ownerId': widget.ownerId,
           'read': false,
           'createdAt': FieldValue.serverTimestamp(),
         });
@@ -2456,7 +2458,7 @@ class NotificationsScreen extends StatelessWidget {
                   await FirebaseFirestore.instance.collection('users').doc(driverId).collection('notifications').add({
                     'type': 'cargo_rejected', 'title': 'داواکارییەکەت ڕەتکرایەوە',
                     'message': 'خاوەن بار داواکارییەکەتی قبوڵ نەکرد.',
-                    'cargoId': cargoId, 'read': false, 'createdAt': FieldValue.serverTimestamp(),
+                    'cargoId': cargoId, 'driverId': driverId, 'ownerId': user.uid, 'read': false, 'createdAt': FieldValue.serverTimestamp(),
                   });
                   if (sheetContext.mounted) Navigator.pop(sheetContext);
                 },
