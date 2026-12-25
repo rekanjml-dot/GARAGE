@@ -76,14 +76,6 @@ service cloud.firestore {
         );
     }
 
-    match /users/{userId}/notifications/{notificationId} {
-      allow read, update, delete: if signedIn() && request.auth.uid == userId;
-      allow create: if signedIn()
-        && request.resource.data.cargoId is string
-        && request.resource.data.type in ['cargo_request', 'cargo_accepted']
-        && request.resource.data.read == false;
-    }
-
     match /driver_locations/{userId} {
       allow read: if (signedIn() && request.auth.uid == userId) || isAdmin();
       allow create, update: if signedIn() && request.auth.uid == userId
