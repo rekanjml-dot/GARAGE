@@ -66,6 +66,26 @@ service cloud.firestore {
           )
           ||
           (
+            request.resource.data.type == 'driver_offer'
+            && request.resource.data.ownerId == request.auth.uid
+            && request.resource.data.driverId == userId
+            && request.resource.data.offerId is string
+            && exists(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId))
+            && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.driverId == userId
+          )
+          ||
+          (
+            request.resource.data.type == 'driver_offer_response'
+            && request.resource.data.ownerId == userId
+            && request.resource.data.driverId == request.auth.uid
+            && exists(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId))
+            && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.ownerId == userId
+            && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.driverId == request.auth.uid
+            && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.status == 'accepted'
+          )
+          ||
+          (
             request.resource.data.type in ['driver_arrived', 'driver_arrived_destination']
             && request.resource.data.driverId == request.auth.uid
             && request.resource.data.ownerId == userId
@@ -77,11 +97,31 @@ service cloud.firestore {
     }
 
     match /driver_locations/{userId} {
-      allow read: if (signedIn() && request.auth.uid == userId) || isAdmin();
+      allow read: if (signedIn() && (request.auth.uid == userId || resource.data.availableForCargo == true)) || isAdmin();
       allow create, update: if signedIn() && request.auth.uid == userId
         && request.resource.data.latitude is number
         && request.resource.data.longitude is number;
       allow delete: if (signedIn() && request.auth.uid == userId) || isAdmin();
+    }
+
+    match /driver_offers/{offerId} {
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.driverId is string
+        && request.resource.data.status == 'pending'
+        && request.resource.data.cargoKind is string
+        && request.resource.data.description is string
+        && request.resource.data.pickupLocation.latitude is number
+        && request.resource.data.pickupLocation.longitude is number
+        && exists(/databases/$(database)/documents/driver_locations/$(request.resource.data.driverId))
+        && get(/databases/$(database)/documents/driver_locations/$(request.resource.data.driverId)).data.availableForCargo == true;
+      allow read: if signedIn() && (request.auth.uid == resource.data.ownerId || request.auth.uid == resource.data.driverId) || isAdmin();
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.driverId
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['accepted', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'respondedAt']);
+      allow delete: if isAdmin();
     }
 
     match /cargo/{cargoId} {
