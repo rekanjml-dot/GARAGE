@@ -743,6 +743,12 @@ class _MarketScreenState extends State<MarketScreen> {
                   );
                 },
               ),
+              IconButton(
+                tooltip: tr('ڕاپۆرت و پەیوەندی بە ئەدمین', 'بلاغ ومراسلة الإدارة'),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => ReportScreen(user: widget.user, arabic: arabic))),
+                icon: const Icon(Icons.markunread_outlined, color: Colors.white70, size: 25),
+              ),
               IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout, color: Colors.white70)),
             ]),
             const SizedBox(height: 4),
@@ -2317,6 +2323,76 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
       ]),
     );
   }
+}
+
+class ReportScreen extends StatefulWidget {
+  const ReportScreen({super.key, required this.user, required this.arabic});
+  final User user;
+  final bool arabic;
+  @override
+  State<ReportScreen> createState() => _ReportScreenState();
+}
+
+class _ReportScreenState extends State<ReportScreen> {
+  final message = TextEditingController();
+  bool sending = false;
+
+  Future<void> sendReport() async {
+    final value = message.text.trim();
+    if (value.length < 5 || sending) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.arabic
+        ? 'يرجى كتابة رسالة لا تقل عن ٥ أحرف.' : 'تکایە نامەیەک بنووسە کە لانیکەم ٥ پیت بێت.')));
+      return;
+    }
+    setState(() => sending = true);
+    try {
+      final profile = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
+      final data = profile.data() ?? <String, dynamic>{};
+      await FirebaseFirestore.instance.collection('reports').add({
+        'userId': widget.user.uid,
+        'userName': (data['name'] ?? data['username'] ?? widget.user.displayName ?? 'بەکارهێنەر').toString(),
+        'userPhone': (data['phone'] ?? widget.user.phoneNumber ?? '').toString(),
+        'userRole': (data['role'] ?? '').toString(),
+        'message': value,
+        'status': 'new',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      message.clear();
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(widget.arabic
+        ? 'تم إرسال رسالتك إلى إدارة GARAGE بنجاح.' : 'نامەکەت بە سەرکەوتوویی بۆ بەڕێوەبەرایەتی GARAGE نێردرا.')));
+    } on FirebaseException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+    } finally {
+      if (mounted) setState(() => sending = false);
+    }
+  }
+
+  @override
+  void dispose() { message.dispose(); super.dispose(); }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(widget.arabic ? 'مراسلة الإدارة' : 'نامە بۆ ئەدمین')),
+    body: ListView(padding: const EdgeInsets.all(18), children: [
+      const SizedBox(height: 18),
+      Icon(Icons.markunread_rounded, size: 64, color: Color(0xFFFF8500)),
+      const SizedBox(height: 14),
+      Text(widget.arabic ? 'أرسل تقريراً أو رسالة مباشرة إلى إدارة GARAGE.' : 'ڕاپۆرت یان نامەکەت ڕاستەوخۆ بۆ بەڕێوەبەرایەتی GARAGE بنێرە.',
+        textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 22),
+      TextField(controller: message, minLines: 5, maxLines: 9, maxLength: 2000,
+        textAlign: widget.arabic ? TextAlign.right : TextAlign.right,
+        decoration: InputDecoration(
+          hintText: widget.arabic ? 'اكتب رسالتك أو تفاصيل المشكلة هنا...' : 'نامەکەت یان وردەکاری کێشەکە لێرە بنووسە...',
+          alignLabelWithHint: true,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        )),
+      const SizedBox(height: 12),
+      FilledButton.icon(onPressed: sending ? null : sendReport,
+        icon: sending ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2,color:Colors.white)) : const Icon(Icons.send_rounded),
+        label: Text(sending ? (widget.arabic ? 'جارٍ الإرسال...' : 'لە ناردندایە...') : (widget.arabic ? 'إرسال إلى الإدارة' : 'ناردن بۆ ئەدمین'))),
+    ]),
+  );
 }
 
 class NotificationsScreen extends StatelessWidget {
