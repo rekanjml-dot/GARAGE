@@ -30,6 +30,54 @@ service cloud.firestore {
 
     match /users/{userId}/notifications/{notificationId} {
       allow read, update, delete: if signedIn() && request.auth.uid == userId;
+
+      // A driver may notify the cargo owner only after creating their own pending request.
+      allow create: if signedIn()
+        && request.resource.data.read == false
+        && request.resource.data.cargoId is string
+        && request.resource.data.driverId is string
+        && exists(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId))
+        && exists(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId))
+        && (
+          (
+            request.resource.data.type == 'cargo_request'
+            && request.resource.data.driverId == request.auth.uid
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)).data.ownerId == userId
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data.ownerId == userId
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data.status == 'pending'
+          )
+          ||
+          (
+            request.resource.data.type in ['cargo_accepted', 'cargo_rejected']
+            && request.resource.data.ownerId == request.auth.uid
+            && request.resource.data.driverId == userId
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)).data.ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data.ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data.status == (request.resource.data.type == 'cargo_accepted' ? 'accepted' : 'rejected')
+          )
+          ||
+          (
+            request.resource.data.type == 'cargo_loaded'
+            && request.resource.data.ownerId == request.auth.uid
+            && request.resource.data.driverId == userId
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)).data.ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data.ownerId == request.auth.uid
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data.loadedAt == true
+          )
+          ||
+          (
+            request.resource.data.type in ['driver_arrived', 'driver_arrived_destination']
+            && request.resource.data.driverId == request.auth.uid
+            && request.resource.data.ownerId == userId
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)).data.ownerId == userId
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data.ownerId == userId
+            && get(/databases/$(database)/documents/cargo/$(request.resource.data.cargoId)/requests/$(request.resource.data.driverId)).data[(request.resource.data.type == 'driver_arrived' ? 'arrivedAtPickup' : 'arrivedAtDestination')] == true
+          )
+        );
+    }
+
+    match /users/{userId}/notifications/{notificationId} {
+      allow read, update, delete: if signedIn() && request.auth.uid == userId;
       allow create: if signedIn()
         && request.resource.data.cargoId is string
         && request.resource.data.type in ['cargo_request', 'cargo_accepted']
