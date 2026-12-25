@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 ImageProvider? garageProfileImage(String value) {
   if (value.startsWith('data:image/')) {
@@ -2087,12 +2088,43 @@ class NotificationsScreen extends StatelessWidget {
               Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
                 user: user, chatId: chatId, title: 'چاتی باری ${cargo['kind'] ?? ''}')));
             }, icon: const Icon(Icons.chat), label: const Text('کردنەوەی چات')),
-            if (cargo['fromLocation'] is Map && cargo['fromLocation']['latitude'] is num && cargo['fromLocation']['longitude'] is num)
+            if (cargo['fromLocation'] is Map && cargo['fromLocation']['latitude'] is num && cargo['fromLocation']['longitude'] is num) ...[
+              FilledButton.icon(
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  final destinationLat = (cargo['fromLocation']['latitude'] as num).toDouble();
+                  final destinationLng = (cargo['fromLocation']['longitude'] as num).toDouble();
+                  String? origin;
+                  try {
+                    final position = await Geolocator.getCurrentPosition();
+                    origin = '${position.latitude},${position.longitude}';
+                  } catch (_) {}
+                  final query = <String, String>{
+                    'api': '1',
+                    if (origin != null) 'origin': origin,
+                    'destination': '$destinationLat,$destinationLng',
+                    'travelmode': 'driving',
+                    'dir_action': 'navigate',
+                  };
+                  final uri = Uri.https('www.google.com', '/maps/dir/', query);
+                  try {
+                    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    if (!opened && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نەتوانرا نەخشە بکرێتەوە.')));
+                    }
+                  } catch (e) {
+                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('هەڵە لە کردنەوەی نەخشە: $e')));
+                  }
+                },
+                icon: const Icon(Icons.navigation_rounded),
+                label: const Text('دەستپێکردنی ڕێنمایی بۆ شوێنی بار'),
+              ),
               OutlinedButton.icon(onPressed: () {
                 Navigator.pop(ctx);
                 Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
                   user: user, cargoId: cargoId, cargo: cargo)));
               }, icon: const Icon(Icons.location_on), label: const Text('بینینی شوێنی بار')),
+            ],
           ]))));
     } else {
       Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
