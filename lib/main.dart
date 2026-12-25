@@ -2136,7 +2136,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
         if (data[arrivalField] == true) return false;
         transaction.update(requestRef, {
           arrivalField: true,
-          widget.isDeliveryRoute ? 'arrivedAtDestinationAt' : 'arrivedAtPickupAt': FieldValue.serverTimestamp(),
+          [widget.isDeliveryRoute ? 'arrivedAtDestinationAt' : 'arrivedAtPickupAt']: FieldValue.serverTimestamp(),
         });
         return true;
       });
