@@ -2973,7 +2973,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                           subtitle: Text((d['phone'] ?? 'دیاری نەکراوە').toString(), style: const TextStyle(color: Colors.white70))),
                       ],
                     )))),
-                  child: const Icon(Icons.local_shipping_rounded, color: Color(0xFF087F8C), size: 25),
+                  child: const Icon(Icons.local_shipping_rounded, color: Color(0xFF2196F3), size: 29),
                 )));
             }
             final cargoMarkers = grouped.entries.map((entry) => Marker(
