@@ -129,19 +129,42 @@ service cloud.firestore {
                   || request.resource.data.driverCompleted == true
                 )
               )
+              || (
+                resource.data.status == 'accepted'
+                && request.resource.data.status == 'accepted'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'loadedAt', 'loadedAtTime'
+                ])
+                && request.resource.data.loadedAt == true
+              )
             )
           )
           || (
             request.auth.uid == resource.data.driverId
             && resource.data.status == 'accepted'
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-              'driverCompleted', 'driverCompletedAt', 'status', 'completedAt'
-            ])
-            && request.resource.data.driverCompleted == true
-            && request.resource.data.status in ['accepted', 'completed']
             && (
-              request.resource.data.status != 'completed'
-              || request.resource.data.ownerCompleted == true
+              (
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'driverCompleted', 'driverCompletedAt', 'status', 'completedAt'
+                ])
+                && request.resource.data.driverCompleted == true
+                && request.resource.data.status in ['accepted', 'completed']
+                && (
+                  request.resource.data.status != 'completed'
+                  || request.resource.data.ownerCompleted == true
+                )
+              )
+              || (
+                request.resource.data.status == 'accepted'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'arrivedAtPickup', 'arrivedAtPickupAt',
+                  'arrivedAtDestination', 'arrivedAtDestinationAt'
+                ])
+                && (
+                  request.resource.data.arrivedAtPickup == true
+                  || request.resource.data.arrivedAtDestination == true
+                )
+              )
             )
           )
         );
