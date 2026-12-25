@@ -1994,7 +1994,20 @@ class ChatListScreen extends StatelessWidget {
   final User user;
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  Widget build(BuildContext context) => Column(
+    children: [
+      Container(
+        height: 70,
+        width: double.infinity,
+        color: const Color(0xFF092D38),
+        alignment: Alignment.center,
+        child: const Text(
+          'نامەکان',
+          style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w600),
+        ),
+      ),
+      Expanded(
+        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: user.uid).snapshots(),
         builder: (context, snapshot) {
           if (snapshot.hasError) return Center(child: Text('هەڵەی چات: ${snapshot.error}'));
@@ -2099,7 +2112,9 @@ class ChatListScreen extends StatelessWidget {
             },
           );
         },
-      );
+      )),
+    ],
+  );
 }
 
 
