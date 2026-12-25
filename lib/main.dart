@@ -1588,6 +1588,7 @@ class CargoDetailsScreen extends StatelessWidget {
         'message': 'خاوەن بار داواکارییەکەتی قبوڵ کرد. شوێنی بارەکە لە ئاگادارکردنەوەکەدا ببینە.',
         'cargoId': requestData['cargoId'] ?? cargoSnapshot.id,
         'ownerId': requestData['ownerId'] ?? cargoData['ownerId'],
+        'driverId': (requestData['driverId'] ?? '').toString(),
         'cargoTitle': requestData['cargoTitle'] ?? cargoData['kind'] ?? 'بار',
         'cargoFrom': cargoData['from'] ?? requestData['cargoFrom'] ?? '',
         'cargoTo': cargoData['to'] ?? requestData['cargoTo'] ?? '',
