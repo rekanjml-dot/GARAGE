@@ -2466,6 +2466,21 @@ class NotificationsScreen extends StatelessWidget {
   Future<void> _open(BuildContext context, QueryDocumentSnapshot<Map<String, dynamic>> doc) async {
     final data = doc.data();
     await doc.reference.update({'read': true});
+    if (data['type'] == 'driver_offer_response') {
+      if (!context.mounted) return;
+      showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238),
+        builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.all(20),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('وەڵامی شۆفێر', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            Text((data['message'] ?? 'شۆفێر وەڵامی پێشنیارەکەت داوەتەوە.').toString(),
+              style: const TextStyle(color: Colors.white, fontSize: 16)),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => Navigator.pop(context), child: const Text('باشە')),
+          ]),
+        )));
+      return;
+    }
     if (data['type'] == 'driver_offer') {
       final offerId = (data['offerId'] ?? '').toString();
       if (offerId.isEmpty || !context.mounted) return;
