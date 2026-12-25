@@ -12,6 +12,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 5
+        && request.resource.data.message.size() <= 2000
+        && request.resource.data.status == 'new';
+      allow read, update, delete: if isAdmin();
+    }
+
     match /users/{userId} {
       allow read: if signedIn() || isAdmin();
       allow create, update: if signedIn() && request.auth.uid == userId;
