@@ -52,7 +52,7 @@ jobs:
           p = Path('build/web/index.html')
           html = p.read_text()
           html = re.sub(r"""<link\b[^>]*rel=["'](?:shortcut )?icon["'][^>]*>""", "", html, flags=re.I)
-          html = html.replace('</head>', '<link rel="icon" type="image/jpeg" href="/GARAGE/garage-icon.jpg?v=3"></head>')
+          html = html.replace('</head>', '<link rel="icon" type="image/jpeg" href="/GARAGE/garage-icon.jpg?v=4"></head>')
           p.write_text(html)
           PY
       - name: Add administrator website
