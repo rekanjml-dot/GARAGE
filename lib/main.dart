@@ -68,7 +68,11 @@ Future<void> main() async {
     } else {
       await Firebase.initializeApp();
     }
-    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);\n    firebaseReady = true;
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    if (!kIsWeb) {
+      await OneSignal.initialize('9dee0484-7ab9-4fbe-b0b4-e2bcc1b5f3b3');
+    }
+    firebaseReady = true;
   } catch (error) {
     firebaseError = error.toString();
   }
