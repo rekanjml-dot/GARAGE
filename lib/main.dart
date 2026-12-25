@@ -1132,6 +1132,22 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
     controller = MapController();
   }
 
+  IraqPlace _nearestPlace(LatLng point) {
+    final distance = Distance();
+    return iraqPlaces.reduce((a, b) {
+      final da = distance.as(LengthUnit.Kilometer, point, LatLng(a.lat, a.lng));
+      final db = distance.as(LengthUnit.Kilometer, point, LatLng(b.lat, b.lng));
+      return da <= db ? a : b;
+    });
+  }
+
+  void _selectMapPoint(LatLng point) {
+    setState(() {
+      tapped = point;
+      selected = _nearestPlace(point);
+    });
+  }
+
   Future<void> useCurrentLocation() async {
     setState(() { locating = true; locationError = null; });
     try {
@@ -1150,7 +1166,7 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
       );
       if (!mounted) return;
       final point = LatLng(position.latitude, position.longitude);
-      setState(() { tapped = point; });
+      setState(() { tapped = point; selected = _nearestPlace(point); });
       controller.move(point, 16);
     } catch (e) {
       if (mounted) setState(() => locationError = e.toString().replaceFirst('Exception: ', ''));
@@ -1205,7 +1221,7 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
         ])),
         Expanded(child: FlutterMap(
           mapController: controller,
-          options: MapOptions(initialCenter: point, initialZoom: 7, onTap: (tap, latlng) => setState(() => tapped = latlng)),
+          options: MapOptions(initialCenter: point, initialZoom: 7, onTap: (tap, latlng) => _selectMapPoint(latlng)),
           children: [
             TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
             MarkerLayer(markers: [Marker(point: point, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44))]),
