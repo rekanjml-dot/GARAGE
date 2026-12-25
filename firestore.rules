@@ -111,7 +111,9 @@ service cloud.firestore {
             request.auth.uid == resource.data.ownerId
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
               'status', 'ownerReady', 'acceptedAt', 'ownerCompleted',
-              'driverCompleted', 'ownerCompletedAt', 'driverCompletedAt', 'completedAt'
+              'driverCompleted', 'ownerCompletedAt', 'driverCompletedAt', 'completedAt',
+              'loadedAt', 'loadedAtTime', 'arrivedAtPickup', 'arrivedAtPickupAt',
+              'arrivedAtDestination', 'arrivedAtDestinationAt'
             ])
             && (
               (
