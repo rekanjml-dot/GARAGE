@@ -654,6 +654,8 @@ class _MarketScreenState extends State<MarketScreen> {
   bool arabic = false;
   String bioDraft = '';
   String businessNameDraft = '';
+  String profilePhoneDraft = '';
+  bool profilePhoneEdited = false;
   bool bioEdited = false;
   bool businessNameEdited = false;
   String profileLocationDraft = '';
@@ -955,7 +957,23 @@ class _MarketScreenState extends State<MarketScreen> {
               ),
               const SizedBox(height: 12),
               Text(data['name']?.toString() ?? '', style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
-              Text(widget.user.phoneNumber ?? data['phone']?.toString() ?? ''),
+              Text((data['phone'] ?? widget.user.phoneNumber ?? '').toString()),
+              const SizedBox(height: 14),
+              Align(alignment: Alignment.centerRight, child: Text('ژمارەی مۆبایل', style: TextStyle(color: Colors.white70))),
+              const SizedBox(height: 6),
+              TextFormField(
+                key: ValueKey('profile-phone-${data['phone'] ?? widget.user.phoneNumber ?? ''}'),
+                initialValue: (data['phone'] ?? widget.user.phoneNumber ?? '').toString(),
+                textAlign: TextAlign.right,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  hintText: '+9647XXXXXXXXX',
+                  prefixIcon: Icon(Icons.phone_outlined),
+                  border: OutlineInputBorder(),
+                ),
+                onChanged: (v) { profilePhoneDraft = v; profilePhoneEdited = true; },
+              ),
+              const SizedBox(height: 10),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('پیشاندانی ژمارەی مۆبایل لە پرۆفایلم', style: TextStyle(color: Colors.white)),
@@ -963,7 +981,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 value: data['showProfilePhone'] == true,
                 onChanged: (value) async {
                   await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
-                    'phone': widget.user.phoneNumber ?? data['phone'] ?? '',
+                    'phone': profilePhoneEdited ? profilePhoneDraft.trim() : (data['phone'] ?? widget.user.phoneNumber ?? ''),
                     'showProfilePhone': value,
                   }, SetOptions(merge: true));
                 },
@@ -1012,6 +1030,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 onPressed: () async {
                   try {
                     await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+                      'phone': profilePhoneEdited ? profilePhoneDraft.trim() : (data['phone'] ?? widget.user.phoneNumber ?? ''),
                       'businessName': businessNameEdited ? businessNameDraft.trim() : (data['businessName'] ?? ''),
                       'profileLocation': profileLocationEdited ? profileLocationDraft.trim() : (data['profileLocation'] ?? ''),
                       'bio': bioEdited ? bioDraft.trim() : (data['bio'] ?? ''),
