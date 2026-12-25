@@ -2055,9 +2055,12 @@ class ChatListScreen extends StatelessWidget {
 
 
 class CargoRouteScreen extends StatefulWidget {
-  const CargoRouteScreen({super.key, required this.destination, required this.cargoName});
+  const CargoRouteScreen({super.key, required this.destination, required this.cargoName, required this.cargoId, required this.driverId, required this.ownerId});
   final LatLng destination;
   final String cargoName;
+  final String cargoId;
+  final String driverId;
+  final String ownerId;
 
   @override
   State<CargoRouteScreen> createState() => _CargoRouteScreenState();
@@ -2070,8 +2073,53 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
   double? distanceKm;
   double? durationMinutes;
   bool loading = true;
+  bool arrivalSaving = false;
   String? error;
   final MapController mapController = MapController();
+
+  Future<void> _markArrived() async {
+    if (arrivalSaving) return;
+    setState(() => arrivalSaving = true);
+    try {
+      final requestRef = FirebaseFirestore.instance.collection('cargo').doc(widget.cargoId)
+          .collection('requests').doc(widget.driverId);
+      final shouldNotifyOwner = await FirebaseFirestore.instance.runTransaction<bool>((transaction) async {
+        final snapshot = await transaction.get(requestRef);
+        final data = snapshot.data();
+        if (data == null) throw Exception('داواکاریی بارەکە نەدۆزرایەوە.');
+        if (data['arrivedAtPickup'] == true) return false;
+        transaction.update(requestRef, {
+          'arrivedAtPickup': true,
+          'arrivedAtPickupAt': FieldValue.serverTimestamp(),
+        });
+        return true;
+      });
+      if (shouldNotifyOwner && widget.ownerId.isNotEmpty) {
+        await FirebaseFirestore.instance.collection('users').doc(widget.ownerId)
+            .collection('notifications').add({
+          'type': 'driver_arrived',
+          'title': 'شۆفێر گەیشتە شوێنی بار',
+          'message': 'شۆفێر گەیشتە شوێنی بارەکە.',
+          'cargoId': widget.cargoId,
+          'driverId': widget.driverId,
+          'read': false,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('گەیشتنت تۆمار کرا؛ خاوەن بار ئاگادار کرایەوە.')),
+      );
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() => arrivalSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        );
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -2207,6 +2255,15 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
               ],
               FilledButton.icon(onPressed: loading ? null : _refreshRoute,
                 icon: const Icon(Icons.my_location), label: const Text('نوێکردنەوەی شوێن و ڕێگا')),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                onPressed: arrivalSaving ? null : _markArrived,
+                icon: arrivalSaving
+                    ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.check_circle_outline),
+                label: Text(arrivalSaving ? 'تۆمارکردن...' : 'گەیشتم بە شوێنی بار'),
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16865B)),
+              ),
               const Text('هێڵی نارنجی ڕێگای پێشنیارکراوە. GPS و ئینتەرنێت چالاک بکە.',
                 textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 11)),
             ]),
@@ -2306,6 +2363,9 @@ class NotificationsScreen extends StatelessWidget {
             (location['longitude'] as num).toDouble(),
           ),
           cargoName: (cargo['kind'] ?? data['cargoTitle'] ?? 'بار').toString(),
+          cargoId: cargoId,
+          driverId: user.uid,
+          ownerId: (cargo['ownerId'] ?? ownerId).toString(),
         )));
       } else {
         Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
