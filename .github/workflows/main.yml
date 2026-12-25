@@ -65,6 +65,31 @@ jobs:
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 2
 
+
+  smoke-test:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download APK candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: GARAGE-APK-candidate
+          path: candidate
+
+      - name: Launch GARAGE on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install candidate/app-release.apk
+            adb shell monkey -p com.garage.app 1
+            sleep 10
+            adb shell pidof com.garage.app
+
   validate-apk:
     needs: build
     runs-on: ubuntu-22.04
@@ -85,7 +110,7 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
 
   publish:
-    needs: [build, validate-apk]
+    needs: [build, validate-apk, smoke-test]
     runs-on: ubuntu-22.04
     steps:
       - name: Download tested APK
