@@ -46,7 +46,15 @@ jobs:
       - name: Install GARAGE website icon
         run: |
           cp assets/garage-icon-128.jpg build/web/garage-icon.jpg
-          sed -i 's|</head>|<link rel="icon" type="image/jpeg" href="garage-icon.jpg"></head>|' build/web/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('build/web/index.html')
+          html = p.read_text()
+          import re
+          html = re.sub(r'<link\\b[^>]*rel=[\"\\'](?:shortcut )?icon[\"\\'][^>]*>', '', html, flags=re.I)
+          html = html.replace('</head>', '<link rel="icon" type="image/jpeg" href="/GARAGE/garage-icon.jpg?v=2"></head>')
+          p.write_text(html)
+          PY
       - name: Add administrator website
         run: |
           mkdir -p build/web/admin
