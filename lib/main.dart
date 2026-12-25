@@ -2066,6 +2066,7 @@ class CargoRouteScreen extends StatefulWidget {
 class _CargoRouteScreenState extends State<CargoRouteScreen> {
   LatLng? origin;
   List<LatLng> routePoints = [];
+  List<String> routeSteps = [];
   double? distanceKm;
   double? durationMinutes;
   bool loading = true;
@@ -2092,7 +2093,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
       final start = LatLng(position.latitude, position.longitude);
       final uri = Uri.https('router.project-osrm.org',
         '/route/v1/driving/${start.longitude},${start.latitude};${widget.destination.longitude},${widget.destination.latitude}',
-        {'overview': 'full', 'geometries': 'geojson', 'steps': 'false'});
+        {'overview': 'full', 'geometries': 'geojson', 'steps': 'true'});
       final response = await http.get(uri).timeout(const Duration(seconds: 25));
       if (response.statusCode != 200) throw Exception('سێرڤەری ڕێگا وەڵامی دروستی نەدا.');
       final result = jsonDecode(response.body) as Map<String, dynamic>;
@@ -2102,10 +2103,43 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
       final route = (result['routes'] as List).first as Map<String, dynamic>;
       final coordinates = (route['geometry']['coordinates'] as List)
           .map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList();
+      final steps = <String>[];
+      for (final leg in (route['legs'] as List? ?? const [])) {
+        for (final step in (leg['steps'] as List? ?? const [])) {
+          final maneuver = step['maneuver'] as Map<String, dynamic>? ?? <String, dynamic>{};
+          final type = (maneuver['type'] ?? '').toString();
+          final modifier = (maneuver['modifier'] ?? '').toString();
+          final road = (step['name'] ?? '').toString();
+          final meters = (step['distance'] as num?)?.toDouble() ?? 0;
+          String instruction;
+          if (type == 'arrive') {
+            instruction = 'گەیشتیتە مەبەست';
+          } else if (type == 'depart') {
+            instruction = 'لە شوێنی ئێستا بەڕێ بکەوە';
+          } else if (modifier.contains('left')) {
+            instruction = 'بە لای چەپدا بچۆ';
+          } else if (modifier.contains('right')) {
+            instruction = 'بە لای ڕاستدا بچۆ';
+          } else if (modifier == 'uturn') {
+            instruction = 'سوڕانەوەی تەواو بکە';
+          } else if (modifier == 'straight' || type == 'continue') {
+            instruction = 'بە ڕاستەوە بەردەوام بە';
+          } else if (type == 'roundabout' || type == 'rotary') {
+            instruction = 'بچۆ ناو بازنەییەکە';
+          } else {
+            instruction = 'بەردەوام بە لەسەر ڕێگا';
+          }
+          final distance = meters >= 1000
+              ? '${(meters / 1000).toStringAsFixed(1)} کیلۆمەتر'
+              : '${meters.round()} مەتر';
+          steps.add('$instruction${road.isNotEmpty ? ' — $road' : ''} · $distance');
+        }
+      }
       if (!mounted) return;
       setState(() {
         origin = start;
         routePoints = coordinates;
+        routeSteps = steps;
         distanceKm = (route['distance'] as num).toDouble() / 1000;
         durationMinutes = (route['duration'] as num).toDouble() / 60;
         loading = false;
@@ -2142,8 +2176,9 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
           ],
         ),
         Positioned(left: 14, right: 14, bottom: 14,
-          child: Card(color: const Color(0xFF102238), child: Padding(
-            padding: const EdgeInsets.all(16),
+          child: Card(color: const Color(0xFF102238), child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 330),
+            child: SingleChildScrollView(padding: const EdgeInsets.all(16),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Text('ڕێگا بۆ ${widget.cargoName}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
               if (loading) const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Center(child: CircularProgressIndicator())),
@@ -2157,12 +2192,25 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
                     Column(children: [const Icon(Icons.schedule, color: Color(0xFFFFA52F)),
                       Text('${durationMinutes!.round()} خولەک')]),
                   ])),
+              if (!loading && error == null && routeSteps.isNotEmpty) ...[
+                const Divider(color: Colors.white24),
+                const Text('هەنگاوەکانی ڕێگا', style: TextStyle(fontWeight: FontWeight.bold)),
+                const SizedBox(height: 5),
+                ...routeSteps.map((step) => Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 3),
+                  child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Icon(Icons.turn_right, color: Color(0xFFFFA52F), size: 18),
+                    const SizedBox(width: 7),
+                    Expanded(child: Text(step, style: const TextStyle(fontSize: 12, color: Colors.white))),
+                  ]),
+                )),
+              ],
               FilledButton.icon(onPressed: loading ? null : _refreshRoute,
                 icon: const Icon(Icons.my_location), label: const Text('نوێکردنەوەی شوێن و ڕێگا')),
-              const Text('هێڵی نارنجی ڕێگای پێشنیارکراوە. بۆ کارکردن پێویستە ئینتەرنێت و GPS چالاک بن.',
+              const Text('هێڵی نارنجی ڕێگای پێشنیارکراوە. GPS و ئینتەرنێت چالاک بکە.',
                 textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 11)),
             ]),
-          ))),
+          )))),
       ]),
     );
   }
