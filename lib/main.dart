@@ -2243,53 +2243,23 @@ class NotificationsScreen extends StatelessWidget {
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (!context.mounted) return;
-      showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238),
-        builder: (ctx) => SafeArea(child: Padding(padding: const EdgeInsets.all(18),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('داواکارییەکەت قبوڵ کرا', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-            Text('شوێنی بار: ${cargo['from'] ?? data['cargoFrom'] ?? 'دیاری نەکراوە'}'),
-            Text('شوێنی گەیشتن: ${cargo['to'] ?? data['cargoTo'] ?? 'دیاری نەکراوە'}'),
-            if (cargo['fromLocation'] is Map && cargo['fromLocation']['latitude'] is num && cargo['fromLocation']['longitude'] is num)
-              SizedBox(height: 190, child: ClipRRect(borderRadius: BorderRadius.circular(14),
-                child: FlutterMap(options: MapOptions(
-                  initialCenter: LatLng((cargo['fromLocation']['latitude'] as num).toDouble(),
-                    (cargo['fromLocation']['longitude'] as num).toDouble()), initialZoom: 13),
-                  children: [
-                    TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.garage.app'),
-                    MarkerLayer(markers: [Marker(
-                      point: LatLng((cargo['fromLocation']['latitude'] as num).toDouble(),
-                        (cargo['fromLocation']['longitude'] as num).toDouble()),
-                      width: 42, height: 42,
-                      child: const Icon(Icons.location_on, color: Color(0xFFFF8500), size: 40))]),
-                  ]))),
-            const SizedBox(height: 12),
-            FilledButton.icon(onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
-                user: user, chatId: chatId, title: 'چاتی باری ${cargo['kind'] ?? ''}')));
-            }, icon: const Icon(Icons.chat), label: const Text('کردنەوەی چات')),
-            if (cargo['fromLocation'] is Map && cargo['fromLocation']['latitude'] is num && cargo['fromLocation']['longitude'] is num) ...[
-              FilledButton.icon(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => CargoRouteScreen(
-                    destination: LatLng(
-                      (cargo['fromLocation']['latitude'] as num).toDouble(),
-                      (cargo['fromLocation']['longitude'] as num).toDouble()),
-                    cargoName: (cargo['kind'] ?? 'بار').toString(),
-                  )));
-                },
-                icon: const Icon(Icons.navigation_rounded),
-                label: const Text('دەستپێکردنی ڕێنمایی لەناو ئەپەکە'),
-              ),
-              OutlinedButton.icon(onPressed: () {
-                Navigator.pop(ctx);
-                Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
-                  user: user, cargoId: cargoId, cargo: cargo)));
-              }, icon: const Icon(Icons.location_on), label: const Text('بینینی شوێنی بار')),
-            ],
-          ]))));
+      final location = cargo['fromLocation'] ?? data['fromLocation'];
+      if (location is Map && location['latitude'] is num && location['longitude'] is num) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => CargoRouteScreen(
+          destination: LatLng(
+            (location['latitude'] as num).toDouble(),
+            (location['longitude'] as num).toDouble(),
+          ),
+          cargoName: (cargo['kind'] ?? data['cargoTitle'] ?? 'بار').toString(),
+        )));
+      } else {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
+          user: user, cargoId: cargoId, cargo: cargo,
+        )));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('شوێنی بار دیاری نەکراوە؛ تکایە لە خاوەن بار داوای دیاریکردنی بکە.')),
+        );
+      }
     } else {
       Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(
         user: user, cargoId: cargoId, cargo: cargo)));
