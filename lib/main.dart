@@ -1792,6 +1792,50 @@ class CargoDetailsScreen extends StatelessWidget {
                         )),
                       ]),
                       if (status == 'accepted' || status == 'completed') ...[
+                        if (status == 'accepted' && x['arrivedAtPickup'] == true && x['loadedAt'] != true)
+                          FilledButton.icon(
+                            onPressed: () async {
+                              final destination = cargo['toLocation'];
+                              if (destination is! Map || destination['latitude'] is! num || destination['longitude'] is! num) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('تکایە شوێنی گەیاندنی بار لە نەخشەدا دیاری بکە.')),
+                                );
+                                return;
+                              }
+                              try {
+                                await d.reference.update({
+                                  'loadedAt': true,
+                                  'loadedAtTime': FieldValue.serverTimestamp(),
+                                });
+                                await FirebaseFirestore.instance.collection('users')
+                                    .doc((x['driverId'] ?? d.id).toString())
+                                    .collection('notifications').add({
+                                  'type': 'cargo_loaded',
+                                  'title': 'بارەکە بار کرا',
+                                  'message': 'خاوەن بار پشتڕاستی کردەوە کە بارەکە بار کرا؛ شوێنی گەیاندن لە نەخشەدا ببینە.',
+                                  'cargoId': cargoId,
+                                  'ownerId': user.uid,
+                                  'toLocation': cargo['toLocation'],
+                                  'cargoTitle': cargo['kind'] ?? 'بار',
+                                  'read': false,
+                                  'createdAt': FieldValue.serverTimestamp(),
+                                });
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('بارکراو تۆمار کرا و شوێنی گەیاندن بۆ شۆفێر نێردرا.')),
+                                  );
+                                }
+                              } on FirebaseException catch (e) {
+                                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(e.message ?? e.code)),
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.inventory_2_outlined),
+                            label: const Text('بار کرا'),
+                          ),
+                        if (status == 'accepted' && x['loadedAt'] == true)
+                          const Text('بارەکە بار کراوە؛ شوێنی گەیاندن بۆ شۆفێر نێردرا.', style: TextStyle(color: Colors.green)),
                         if (status == 'accepted')
                           FilledButton.icon(
                             onPressed: () async {
@@ -2055,12 +2099,13 @@ class ChatListScreen extends StatelessWidget {
 
 
 class CargoRouteScreen extends StatefulWidget {
-  const CargoRouteScreen({super.key, required this.destination, required this.cargoName, required this.cargoId, required this.driverId, required this.ownerId});
+  const CargoRouteScreen({super.key, required this.destination, required this.cargoName, required this.cargoId, required this.driverId, required this.ownerId, this.isDeliveryRoute = false});
   final LatLng destination;
   final String cargoName;
   final String cargoId;
   final String driverId;
   final String ownerId;
+  final bool isDeliveryRoute;
 
   @override
   State<CargoRouteScreen> createState() => _CargoRouteScreenState();
@@ -2087,19 +2132,20 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
         final snapshot = await transaction.get(requestRef);
         final data = snapshot.data();
         if (data == null) throw Exception('داواکاریی بارەکە نەدۆزرایەوە.');
-        if (data['arrivedAtPickup'] == true) return false;
+        final arrivalField = widget.isDeliveryRoute ? 'arrivedAtDestination' : 'arrivedAtPickup';
+        if (data[arrivalField] == true) return false;
         transaction.update(requestRef, {
-          'arrivedAtPickup': true,
-          'arrivedAtPickupAt': FieldValue.serverTimestamp(),
+          arrivalField: true,
+          widget.isDeliveryRoute ? 'arrivedAtDestinationAt' : 'arrivedAtPickupAt': FieldValue.serverTimestamp(),
         });
         return true;
       });
       if (shouldNotifyOwner && widget.ownerId.isNotEmpty) {
         await FirebaseFirestore.instance.collection('users').doc(widget.ownerId)
             .collection('notifications').add({
-          'type': 'driver_arrived',
-          'title': 'شۆفێر گەیشتە شوێنی بار',
-          'message': 'شۆفێر گەیشتە شوێنی بارەکە.',
+          'type': widget.isDeliveryRoute ? 'driver_arrived_destination' : 'driver_arrived',
+          'title': widget.isDeliveryRoute ? 'شۆفێر گەیشتە شوێنی گەیاندن' : 'شۆفێر گەیشتە شوێنی بار',
+          'message': widget.isDeliveryRoute ? 'شۆفێر گەیشتە شوێنی گەیاندنی بارەکە.' : 'شۆفێر گەیشتە شوێنی بارەکە.',
           'cargoId': widget.cargoId,
           'driverId': widget.driverId,
           'read': false,
@@ -2108,7 +2154,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('گەیشتنت تۆمار کرا؛ خاوەن بار ئاگادار کرایەوە.')),
+        SnackBar(content: Text(widget.isDeliveryRoute ? 'گەیشتنت بە شوێنی گەیاندن تۆمار کرا.' : 'گەیشتنت تۆمار کرا؛ خاوەن بار ئاگادار کرایەوە.')),
       );
       Navigator.pop(context);
     } catch (e) {
@@ -2261,7 +2307,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
                 icon: arrivalSaving
                     ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
                     : const Icon(Icons.check_circle_outline),
-                label: Text(arrivalSaving ? 'تۆمارکردن...' : 'گەیشتم بە شوێنی بار'),
+                label: Text(arrivalSaving ? 'تۆمارکردن...' : (widget.isDeliveryRoute ? 'گەیشتم بە شوێنی گەیاندن' : 'گەیشتم بە شوێنی بار')),
                 style: FilledButton.styleFrom(backgroundColor: const Color(0xFF16865B)),
               ),
               const Text('هێڵی نارنجی ڕێگای پێشنیارکراوە. GPS و ئینتەرنێت چالاک بکە.',
@@ -2338,6 +2384,27 @@ class NotificationsScreen extends StatelessWidget {
           ]),
         )),
       );
+      return;
+    }
+    if (data['type'] == 'cargo_loaded') {
+      final location = cargo['toLocation'] ?? data['toLocation'];
+      if (location is Map && location['latitude'] is num && location['longitude'] is num) {
+        Navigator.push(context, MaterialPageRoute(builder: (_) => CargoRouteScreen(
+          destination: LatLng(
+            (location['latitude'] as num).toDouble(),
+            (location['longitude'] as num).toDouble(),
+          ),
+          cargoName: (cargo['kind'] ?? data['cargoTitle'] ?? 'بار').toString(),
+          cargoId: cargoId,
+          driverId: user.uid,
+          ownerId: (cargo['ownerId'] ?? data['ownerId'] ?? '').toString(),
+          isDeliveryRoute: true,
+        )));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('شوێنی گەیاندنی بار لە نەخشەدا دیاری نەکراوە.')),
+        );
+      }
       return;
     }
     if (data['type'] == 'cargo_accepted') {
