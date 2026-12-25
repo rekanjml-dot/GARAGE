@@ -2228,6 +2228,61 @@ class NotificationsScreen extends StatelessWidget {
     final cargoSnap = await FirebaseFirestore.instance.collection('cargo').doc(cargoId).get();
     if (!cargoSnap.exists || !context.mounted) return;
     final cargo = cargoSnap.data() ?? <String, dynamic>{};
+    if (data['type'] == 'cargo_request') {
+      final driverId = (data['driverId'] ?? '').toString();
+      if (driverId.isEmpty) return;
+      final requestRef = FirebaseFirestore.instance.collection('cargo').doc(cargoId)
+          .collection('requests').doc(driverId);
+      final requestSnap = await requestRef.get();
+      if (!requestSnap.exists || !context.mounted) return;
+      final request = requestSnap.data() ?? <String, dynamic>{};
+      final driverProfileSnap = await FirebaseFirestore.instance.collection('users').doc(driverId).get();
+      final driverProfile = driverProfileSnap.data() ?? <String, dynamic>{};
+      if (!context.mounted) return;
+      showModalBottomSheet<void>(
+        context: context, backgroundColor: const Color(0xFF102238),
+        builder: (sheetContext) => SafeArea(child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            const Text('داواکاریی نوێی بار', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                backgroundImage: garageProfileImage((request['driverPhotoUrl'] ?? driverProfile['photoUrl'] ?? '').toString()),
+                child: ((request['driverPhotoUrl'] ?? driverProfile['photoUrl'] ?? '').toString().isEmpty)
+                    ? const Icon(Icons.person) : null,
+              ),
+              title: Text((request['driverName'] ?? driverProfile['name'] ?? 'شۆفێر').toString()),
+              subtitle: Text('باری: ${cargo['kind'] ?? data['cargoTitle'] ?? 'بار'}\nلە: ${cargo['from'] ?? data['cargoFrom'] ?? '—'}\nبۆ: ${cargo['to'] ?? data['cargoTo'] ?? '—'}'),
+            ),
+            if (request['status'] == 'pending') Row(children: [
+              Expanded(child: OutlinedButton(
+                onPressed: () async {
+                  await requestRef.update({'status': 'rejected'});
+                  await FirebaseFirestore.instance.collection('users').doc(driverId).collection('notifications').add({
+                    'type': 'cargo_rejected', 'title': 'داواکارییەکەت ڕەتکرایەوە',
+                    'message': 'خاوەن بار داواکارییەکەتی قبوڵ نەکرد.',
+                    'cargoId': cargoId, 'read': false, 'createdAt': FieldValue.serverTimestamp(),
+                  });
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
+                },
+                child: const Text('ڕەتکردنەوە'),
+              )),
+              const SizedBox(width: 10),
+              Expanded(child: FilledButton(
+                onPressed: () async {
+                  Navigator.pop(sheetContext);
+                  await CargoDetailsScreen(user: user, cargoId: cargoId, cargo: cargo)._acceptRequest(context, requestRef);
+                },
+                child: const Text('پەسەندکردن'),
+              )),
+            ]) else
+              Text('دۆخی داواکاری: ${request['status'] ?? 'نادیار'}'),
+          ]),
+        )),
+      );
+      return;
+    }
     if (data['type'] == 'cargo_accepted') {
       final ownerId = (data['ownerId'] ?? cargo['ownerId'] ?? '').toString();
       final ids = [user.uid, ownerId]..sort();
