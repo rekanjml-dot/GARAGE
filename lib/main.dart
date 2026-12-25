@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -28,6 +29,10 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 }
 
 Future<void> registerPushNotifications(User user) async {
+  if (!kIsWeb) {
+    await OneSignal.login(user.uid);
+    await OneSignal.Notifications.requestPermission(true);
+  }
   final messaging = FirebaseMessaging.instance;
   final settings = await messaging.requestPermission(alert: true, badge: true, sound: true);
   if (settings.authorizationStatus == AuthorizationStatus.denied) return;
