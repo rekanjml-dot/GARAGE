@@ -2774,7 +2774,24 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   final mapController = MapController();
   Position? currentPosition;
   bool loading = false;
+  bool availableForCargo = false;
   String? error;
+
+  Future<void> setCargoAvailability(bool value) async {
+    if (!value) {
+      setState(() { availableForCargo = false; error = null; });
+      try {
+        await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).delete();
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('لە ئێستاوە لە نەخشەدا وەک شۆفێری بەردەست نیشان نادرێیت.')),
+        );
+      } catch (e) {
+        if (mounted) setState(() { availableForCargo = true; error = e.toString(); });
+      }
+      return;
+    }
+    await shareLocation();
+  }
 
   Future<void> shareLocation() async {
     setState(() { loading = true; error = null; });
@@ -2786,10 +2803,10 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       final position = await Geolocator.getCurrentPosition();
       await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
         'userId': widget.user.uid, 'latitude': position.latitude, 'longitude': position.longitude,
-        'updatedAt': FieldValue.serverTimestamp(),
+        'availableForCargo': true, 'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (!mounted) return;
-      setState(() => currentPosition = position);
+      setState(() { currentPosition = position; availableForCargo = true; });
       mapController.move(LatLng(position.latitude, position.longitude), 12);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنەکەت تۆمار کرا.')));
     } catch (e) {
@@ -2837,8 +2854,19 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       const SizedBox(height: 6),
       const Text('ژمارەی سەر نیشانەی نارنجی، کۆی بارە بەردەستەکانی ئەو ناوچەیە پیشان دەدات.'),
       const SizedBox(height: 8),
-      FilledButton.icon(onPressed: loading ? null : shareLocation, icon: const Icon(Icons.my_location),
-        label: Text(loading ? 'چاوەڕێ بکە...' : 'تۆمارکردنی شوێنی ئێستام')),
+      SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        activeColor: const Color(0xFFFF8500),
+        title: const Text('ئامادەم بۆ وەرگرتنی بار', style: TextStyle(fontWeight: FontWeight.bold)),
+        subtitle: Text(availableForCargo
+          ? 'شوێنەکەت بۆ خاوەن بارەکان لە نەخشەدا دەردەکەوێت.'
+          : 'ناچالاکە؛ شوێنەکەت بۆ خاوەن بارەکان نیشان نادرێت.'),
+        value: availableForCargo,
+        onChanged: loading ? null : setCargoAvailability,
+      ),
+      if (availableForCargo)
+        OutlinedButton.icon(onPressed: loading ? null : shareLocation, icon: const Icon(Icons.my_location),
+          label: Text(loading ? 'چاوەڕێ بکە...' : 'نوێکردنەوەی شوێنی ئێستا')),
       if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
     ])),
     Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -2860,7 +2888,8 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
           positions.putIfAbsent(key, () => LatLng(lat, lng));
         }
         return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('driver_locations').snapshots(),
+          stream: FirebaseFirestore.instance.collection('driver_locations')
+            .where('availableForCargo', isEqualTo: true).snapshots(),
           builder: (context, driverSnapshot) {
             final driverMarkers = <Marker>[];
             for (final doc in driverSnapshot.data?.docs ?? []) {
