@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -20,6 +21,29 @@ ImageProvider? garageProfileImage(String value) {
 }
 
 bool firebaseReady = false;
+
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+}
+
+Future<void> registerPushNotifications(User user) async {
+  final messaging = FirebaseMessaging.instance;
+  final settings = await messaging.requestPermission(alert: true, badge: true, sound: true);
+  if (settings.authorizationStatus == AuthorizationStatus.denied) return;
+  final token = await messaging.getToken();
+  if (token != null && token.isNotEmpty) {
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      'fcmTokens': FieldValue.arrayUnion([token]),
+    }, SetOptions(merge: true));
+  }
+  messaging.onTokenRefresh.listen((newToken) async {
+    await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+      'fcmTokens': FieldValue.arrayUnion([newToken]),
+    }, SetOptions(merge: true));
+  });
+}
+
 String? firebaseError;
 
 Future<void> main() async {
@@ -39,7 +63,7 @@ Future<void> main() async {
     } else {
       await Firebase.initializeApp();
     }
-    firebaseReady = true;
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);\n    firebaseReady = true;
   } catch (error) {
     firebaseError = error.toString();
   }
@@ -476,22 +500,35 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
   );
 }
 
-class ProfileGate extends StatelessWidget {
+class ProfileGate extends StatefulWidget {
   const ProfileGate({super.key, required this.user});
   final User user;
 
   @override
+  State<ProfileGate> createState() => _ProfileGateState();
+}
+
+class _ProfileGateState extends State<ProfileGate> {
+  @override
+  void initState() {
+    super.initState();
+    registerPushNotifications(widget.user).catchError((error) {
+      debugPrint('GARAGE push registration failed: $error');
+    });
+  }
+
+  @override
   Widget build(BuildContext context) => StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('users').doc(user.uid).snapshots(),
+        stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid).snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Scaffold(body: Center(child: CircularProgressIndicator()));
           }
           final profile = snapshot.data?.data() ?? {};
           if (!snapshot.hasData || !snapshot.data!.exists || (profile['role'] != 'owner' && profile['role'] != 'driver')) {
-            return CreateProfileScreen(user: user);
+            return CreateProfileScreen(user: widget.user);
           }
-          return MarketScreen(user: user);
+          return MarketScreen(user: widget.user);
         },
       );
 }
