@@ -720,6 +720,7 @@ class _MarketScreenState extends State<MarketScreen> {
       final isOwner = role != 'driver';
       return Scaffold(
         backgroundColor: const Color(0xFF071321),
+        appBar: _garageTopBar(),
         body: SafeArea(
           child: tab == 0
               ? SingleChildScrollView(
@@ -756,65 +757,102 @@ class _MarketScreenState extends State<MarketScreen> {
     },
   );
 
+  PreferredSizeWidget _garageTopBar() => AppBar(
+        automaticallyImplyLeading: false,
+        toolbarHeight: 76,
+        backgroundColor: const Color(0xFF050607),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        titleSpacing: 14,
+        title: Row(
+          children: [
+            const Icon(Icons.local_shipping_rounded, color: Color(0xFFFF8500), size: 48),
+            const SizedBox(width: 9),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Text('گەراج', style: TextStyle(color: Colors.white, fontSize: 21, height: 1.05, fontWeight: FontWeight.w900)),
+                Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 17, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid)
+                .collection('notifications').where('read', isEqualTo: false).snapshots(),
+            builder: (context, snap) {
+              final count = snap.data?.docs.length ?? 0;
+              return IconButton(
+                tooltip: tr('ئاگادارکردنەوەکان', 'الإشعارات'),
+                onPressed: () => Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => NotificationsScreen(user: widget.user))),
+                icon: Stack(clipBehavior: Clip.none, children: [
+                  const Icon(Icons.notifications_none_rounded, color: Colors.white, size: 29),
+                  if (count > 0) Positioned(right: -8, top: -7, child: Container(
+                    constraints: const BoxConstraints(minWidth: 19, minHeight: 19),
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF8500),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFF050607), width: 1.5),
+                    ),
+                    child: Text(count > 99 ? '99+' : '$count',
+                      style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                  )),
+                ]),
+              );
+            },
+          ),
+          PopupMenuButton<String>(
+            tooltip: tr('زیاتر', 'المزيد'),
+            icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 31),
+            color: const Color(0xFF142338),
+            onSelected: (value) {
+              if (value == 'ku') setState(() => arabic = false);
+              if (value == 'ar') setState(() => arabic = true);
+              if (value == 'report') Navigator.push(context, MaterialPageRoute(
+                builder: (_) => ReportScreen(user: widget.user, arabic: arabic)));
+              if (value == 'logout') FirebaseAuth.instance.signOut();
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem(value: 'ku', child: Row(children: [
+                const Icon(Icons.language, color: Color(0xFFFF8500)), const SizedBox(width: 10),
+                const Text('کوردی', style: TextStyle(color: Colors.white)),
+                if (!arabic) const Spacer(),
+                if (!arabic) const Icon(Icons.check, color: Color(0xFFFF8500), size: 18),
+              ])),
+              PopupMenuItem(value: 'ar', child: Row(children: [
+                const Icon(Icons.language, color: Color(0xFFFF8500)), const SizedBox(width: 10),
+                const Text('العربية', style: TextStyle(color: Colors.white)),
+                if (arabic) const Spacer(),
+                if (arabic) const Icon(Icons.check, color: Color(0xFFFF8500), size: 18),
+              ])),
+              const PopupMenuDivider(),
+              PopupMenuItem(value: 'report', child: Row(children: [
+                const Icon(Icons.support_agent, color: Colors.white70), const SizedBox(width: 10),
+                Text(tr('ڕاپۆرت و پەیوەندی بە ئەدمین', 'بلاغ ومراسلة الإدارة'), style: const TextStyle(color: Colors.white)),
+              ])),
+              PopupMenuItem(value: 'logout', child: Row(children: [
+                const Icon(Icons.logout, color: Colors.white70), const SizedBox(width: 10),
+                Text(tr('چوونەدەرەوە', 'تسجيل الخروج'), style: const TextStyle(color: Colors.white)),
+              ])),
+            ],
+          ),
+          const SizedBox(width: 7),
+        ],
+      );
+
   Widget _marketHeader(bool owner) => Container(
-        padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
         decoration: const BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topRight, end: Alignment.bottomLeft, colors: [Color(0xFF071321), Color(0xFF10243A)]),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(children: [
-              _languageButton('کوردی', false),
-              const SizedBox(width: 6),
-              _languageButton('العربية', true),
-              const Spacer(),
-              StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: FirebaseFirestore.instance.collection('users').doc(widget.user.uid)
-                    .collection('notifications').where('read', isEqualTo: false).snapshots(),
-                builder: (context, snap) {
-                  final count = snap.data?.docs.length ?? 0;
-                  return IconButton(
-                    tooltip: 'ئاگادارکردنەوەکان',
-                    onPressed: () => Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => NotificationsScreen(user: widget.user))),
-                    icon: Stack(clipBehavior: Clip.none, children: [
-                      const Icon(Icons.notifications_none_rounded, color: Colors.white70, size: 27),
-                      if (count > 0) Positioned(right: -9, top: -7, child: Container(
-                        constraints: const BoxConstraints(minWidth: 19, minHeight: 19),
-                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF8500),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFF071321), width: 1.5),
-                        ),
-                        child: Text(count > 99 ? '99+' : '$count',
-                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-                      )),
-                    ]),
-                  );
-                },
-              ),
-              IconButton(
-                tooltip: tr('ڕاپۆرت و پەیوەندی بە ئەدمین', 'بلاغ ومراسلة الإدارة'),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => ReportScreen(user: widget.user, arabic: arabic))),
-                icon: const Icon(Icons.markunread_outlined, color: Colors.white70, size: 25),
-              ),
-              IconButton(onPressed: () => FirebaseAuth.instance.signOut(), icon: const Icon(Icons.logout, color: Colors.white70)),
-            ]),
-            const SizedBox(height: 4),
-            Column(children: [
-              const Icon(Icons.local_shipping_rounded, color: Colors.white, size: 76),
-              const Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900, fontStyle: FontStyle.italic, letterSpacing: 2)),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Container(width: 42, height: 4, decoration: BoxDecoration(color: Color(0xFFFF8500), borderRadius: BorderRadius.circular(4))),
-                Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text(tr('گەراج', 'كراج'), style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold))),
-                Container(width: 42, height: 4, decoration: BoxDecoration(color: Color(0xFFFF8500), borderRadius: BorderRadius.circular(4))),
-              ]),
-            ]),
-            const SizedBox(height: 18),
             TextField(
               textAlign: arabic ? TextAlign.right : TextAlign.left,
               onChanged: (v) => setState(() => search = v.trim()),
@@ -855,19 +893,6 @@ class _MarketScreenState extends State<MarketScreen> {
               Text(tr('بینینی هەموو ←', 'عرض الكل ←'), style: const TextStyle(color: Color(0xFFFF9B28), fontSize: 12)),
             ]),
           ],
-        ),
-      );
-
-  Widget _languageButton(String label, bool isArabic) => InkWell(
-        onTap: () => setState(() => arabic = isArabic),
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: arabic == isArabic ? const Color(0xFFFF8500) : const Color(0xFF1B2A3D),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
         ),
       );
 
