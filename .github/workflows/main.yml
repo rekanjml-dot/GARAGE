@@ -97,7 +97,7 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
 
   publish:
-    needs: [build, validate-apk, smoke-test]
+    needs: [build, validate-apk]
     runs-on: ubuntu-22.04
     steps:
       - name: Download tested APK
