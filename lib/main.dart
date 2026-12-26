@@ -1211,9 +1211,10 @@ class _MarketScreenState extends State<MarketScreen> {
       final name = (data['name'] ?? data['username'] ?? '').toString();
       final phone = (data['phone'] ?? widget.user.phoneNumber ?? '').toString();
       final role = data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار';
-      return Column(
+      return ListView(
+        padding: EdgeInsets.zero,
         children: [
-          // This profile header stays in place while the posts list scrolls below.
+          // The complete profile, including its header and posts, scrolls together.
           Container(
             width: double.infinity,
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -1319,9 +1320,10 @@ class _MarketScreenState extends State<MarketScreen> {
               ],
             ),
           ),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                   stream: FirebaseFirestore.instance.collection('cargo')
