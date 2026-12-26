@@ -839,7 +839,7 @@ class _MarketScreenState extends State<MarketScreen> {
               const SizedBox(width: 12),
               Expanded(child: _roleActionCard(
                 icon: Icons.local_shipping_rounded,
-                title: owner ? tr('بارە بەردەستەکان', 'الحمولات المتاحة') : tr('شوێنی خۆت دیاری بکە', 'حدد موقعك'),
+                title: owner ? tr('بار هەڵگر زیاد بکە', 'أضف ناقلاً') : tr('شوێنی خۆت دیاری بکە', 'حدد موقعك'),
                 subtitle: owner ? tr('شۆفێر بدۆزەرەوە', 'ابحث عن سائق') : tr('وەک شۆفێر', 'بصفتك سائقاً'),
                 orange: false,
                 onTap: () => setState(() => tab = 1),
