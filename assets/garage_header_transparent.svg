@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="465" viewBox="0 0 1536 465">
+<defs>
+ <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ffad19"/><stop offset=".52" stop-color="#ff8500"/><stop offset="1" stop-color="#e85b00"/></linearGradient>
+</defs>
+<path d="M0 0H312L0 282Z" fill="url(#orange)"/>
+<path d="M0 0H312L0 282" fill="none" stroke="#f98700" stroke-width="5"/>
+<!-- truck: streamlined orange outline, matching the supplied side-view mark -->
+<g fill="none" stroke="url(#orange)" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M232 326L360 291L526 237L620 208L683 169Q705 157 738 161L806 173Q835 180 851 207L879 258L879 326L231 326Z" stroke-width="12"/>
+ <path d="M270 300L413 264L572 218L679 180" stroke-width="9"/>
+ <path d="M276 327L395 327L486 306L582 305" stroke-width="10"/>
+ <path d="M304 277L455 237L551 210" stroke-width="8"/>
+ <path d="M351 253L507 210L589 184" stroke-width="7"/>
+ <!-- cab outline -->
+ <path d="M682 178Q697 137 737 130L788 129Q819 130 837 151L862 185L884 249L884 320L816 330L806 233Q801 194 768 181L713 178" stroke-width="11"/>
+ <path d="M720 151L773 148Q799 148 814 169L841 207L779 211L713 207Z" stroke-width="8"/>
+ <path d="M718 211L777 214L790 278L717 280Z" stroke-width="8"/>
+ <path d="M805 213L852 214L867 260L811 260Z" stroke-width="7"/>
+ <path d="M812 281L882 281L891 310L875 333L806 333" stroke-width="9"/>
+ <path d="M824 292H873M822 306H879" stroke-width="6"/>
+ <path d="M235 329H896" stroke-width="10"/>
+ <!-- rear frame and trailer details -->
+ <path d="M245 287L340 260M262 308L378 278M390 268L565 221" stroke-width="5" opacity=".9"/>
+ <path d="M420 326L420 301L453 294" stroke-width="7"/>
+</g>
+<g fill="#08090c" stroke="url(#orange)" stroke-width="10">
+ <circle cx="478" cy="326" r="34"/><circle cx="478" cy="326" r="14" fill="#111318" stroke-width="7"/>
+ <circle cx="647" cy="326" r="35"/><circle cx="647" cy="326" r="14" fill="#111318" stroke-width="7"/>
+ <circle cx="824" cy="326" r="31"/><circle cx="824" cy="326" r="12" fill="#111318" stroke-width="6"/>
+</g>
+<path d="M230 383Q540 398 900 380T1536 390" fill="none" stroke="url(#orange)" stroke-width="12"/>
+<text x="1185" y="203" fill="#fff" font-family="Noto Sans Arabic,Arial,sans-serif" font-size="126" font-weight="800" text-anchor="middle">گەراج</text>
+<text x="1184" y="337" fill="#fff" font-family="Arial,sans-serif" font-size="91" font-weight="700" letter-spacing="7" text-anchor="middle">GARAGE</text>
+</svg>
