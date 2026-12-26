@@ -5,6 +5,9 @@
  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="760" height="190" rx="8" fill="#050607"/>
+<path d="M0 0 H145 Q82 38 0 105Z" fill="url(#orange)" opacity=".92"/>
+<path d="M760 110 Q710 160 660 190 H760Z" fill="url(#orange)" opacity=".88"/>
+<path d="M0 0 H145 Q82 38 0 105" fill="none" stroke="#ffb13c" stroke-width="3" opacity=".7"/>
 <!-- motion streaks -->
 <g stroke="url(#orange)" stroke-linecap="round" fill="none" opacity=".9">
  <path d="M16 105 H88 M30 119 H104 M50 132 H115" stroke-width="5"/>
