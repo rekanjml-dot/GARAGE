@@ -4447,21 +4447,6 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       const Text('شوێنی شۆفێران و بارە بەردەستەکان لەسەر نەخشە', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
       const Text('ژمارەی سەر نیشانەی نارنجی، کۆی بارە بەردەستەکانی ئەو ناوچەیە پیشان دەدات.'),
-      const SizedBox(height: 8),
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        activeColor: const Color(0xFFFF8500),
-        title: const Text('ئامادەم بۆ وەرگرتنی بار', style: TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text(availableForCargo
-          ? 'شوێنەکەت بۆ خاوەن بارەکان لە نەخشەدا دەردەکەوێت.'
-          : 'ناچالاکە؛ شوێنەکەت بۆ خاوەن بارەکان نیشان نادرێت.'),
-        value: availableForCargo,
-        onChanged: loading ? null : setCargoAvailability,
-      ),
-      if (availableForCargo)
-        OutlinedButton.icon(onPressed: loading ? null : shareLocation, icon: const Icon(Icons.my_location),
-          label: Text(loading ? 'چاوەڕێ بکە...' : 'نوێکردنەوەی شوێنی ئێستا')),
-      if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
     ])),
     SizedBox(
       height: MediaQuery.of(context).size.height * 1.18,
