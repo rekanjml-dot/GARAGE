@@ -1915,44 +1915,154 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
     ]),
   );
 }
-class DriverListingDetailsScreen extends StatelessWidget {
+class DriverListingDetailsScreen extends StatefulWidget {
   const DriverListingDetailsScreen({super.key, required this.driverId, required this.driverData, required this.currentUser});
   final String driverId;
   final Map<String, dynamic> driverData;
   final User currentUser;
+  @override
+  State<DriverListingDetailsScreen> createState() => _DriverListingDetailsScreenState();
+}
+
+class _DriverListingDetailsScreenState extends State<DriverListingDetailsScreen> {
+  List<LatLng> routePoints = [];
+  double? routeDistanceKm;
+  double? routeDurationMinutes;
+  bool routeLoading = true;
+  String? routeError;
+
+  LatLng get current => LatLng(
+    (widget.driverData['latitude'] as num?)?.toDouble() ?? 35.56,
+    (widget.driverData['longitude'] as num?)?.toDouble() ?? 45.43,
+  );
+  LatLng get destination => LatLng(
+    (widget.driverData['destinationLatitude'] as num?)?.toDouble() ?? current.latitude,
+    (widget.driverData['destinationLongitude'] as num?)?.toDouble() ?? current.longitude,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRoute();
+  }
+
+  Future<void> _loadRoute() async {
+    if (current.latitude == destination.latitude && current.longitude == destination.longitude) {
+      if (mounted) setState(() { routeLoading = false; routeError = 'شوێنی مەبەست لە شوێنی ئێستا جیاواز نییە.'; });
+      return;
+    }
+    try {
+      final uri = Uri.parse(
+        'https://router.project-osrm.org/route/v1/driving/'
+        '${current.longitude},${current.latitude};${destination.longitude},${destination.latitude}'
+        '?overview=full&geometries=geojson&steps=false',
+      );
+      final response = await http.get(uri).timeout(const Duration(seconds: 18));
+      if (response.statusCode != 200) throw Exception('خزمەتگوزاری ڕێگا وەڵامی دروستی نەدا.');
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final routes = data['routes'] as List<dynamic>? ?? [];
+      if (routes.isEmpty) throw Exception('ڕێگای ئۆتۆمبێل بۆ ئەم دوو شوێنە نەدۆزرایەوە.');
+      final route = routes.first as Map<String, dynamic>;
+      final geometry = route['geometry'] as Map<String, dynamic>;
+      final coordinates = geometry['coordinates'] as List<dynamic>;
+      final points = coordinates.map((item) {
+        final pair = item as List<dynamic>;
+        return LatLng((pair[1] as num).toDouble(), (pair[0] as num).toDouble());
+      }).toList();
+      if (!mounted) return;
+      setState(() {
+        routePoints = points;
+        routeDistanceKm = (route['distance'] as num).toDouble() / 1000;
+        routeDurationMinutes = (route['duration'] as num).toDouble() / 60;
+        routeLoading = false;
+        routeError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        routeLoading = false;
+        routeError = 'ڕێگای گەشت ئێستا بەردەست نییە؛ تکایە دواتر هەوڵ بدەرەوە.';
+      });
+    }
+  }
+
+  String _distanceLabel(double value) => value >= 100
+      ? value.toStringAsFixed(0) + ' km'
+      : value.toStringAsFixed(1) + ' km';
+
+  String _durationLabel(double value) {
+    final minutes = value.round();
+    final hours = minutes ~/ 60;
+    final remainder = minutes % 60;
+    if (hours > 0) return '$hours کاتژمێر و $remainder خولەک';
+    return '$remainder خولەک';
+  }
 
   @override
   Widget build(BuildContext context) {
-    final current = LatLng(
-      (driverData['latitude'] as num?)?.toDouble() ?? 35.56,
-      (driverData['longitude'] as num?)?.toDouble() ?? 45.43,
-    );
-    final destination = LatLng(
-      (driverData['destinationLatitude'] as num?)?.toDouble() ?? current.latitude,
-      (driverData['destinationLongitude'] as num?)?.toDouble() ?? current.longitude,
-    );
-    final name = (driverData['name'] ?? 'شۆفێر').toString();
-    final vehicle = (driverData['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە').toString();
-    final phone = (driverData['phone'] ?? '').toString();
-    final from = (driverData['currentCity'] ?? driverData['currentGovernorate'] ?? 'شوێنی ئێستا').toString();
-    final to = (driverData['destination'] ?? 'مەبەست دیاری نەکراوە').toString();
-    final photo = (driverData['photoUrl'] ?? '').toString();
+    final name = (widget.driverData['name'] ?? 'شۆفێر').toString();
+    final vehicle = (widget.driverData['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە').toString();
+    final phone = (widget.driverData['phone'] ?? '').toString();
+    final from = (widget.driverData['currentCity'] ?? widget.driverData['currentGovernorate'] ?? 'شوێنی ئێستا').toString();
+    final to = (widget.driverData['destination'] ?? 'مەبەست دیاری نەکراوە').toString();
+    final photo = (widget.driverData['photoUrl'] ?? '').toString();
     final center = LatLng((current.latitude + destination.latitude) / 2, (current.longitude + destination.longitude) / 2);
     return Scaffold(
       backgroundColor: const Color(0xFF071321),
       appBar: AppBar(title: const Text('وردەکاری بارهەڵگر')),
       body: Column(children: [
-        Expanded(flex: 5, child: FlutterMap(
-          options: MapOptions(initialCenter: center, initialZoom: 7),
-          children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
-            MarkerLayer(markers: [
-              Marker(point: current, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Colors.blue, size: 44)),
-              Marker(point: destination, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44)),
-            ]),
-            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
-          ],
-        )),
+        Expanded(flex: 5, child: Stack(children: [
+          FlutterMap(
+            options: MapOptions(initialCenter: center, initialZoom: 7),
+            children: [
+              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
+              if (routePoints.length > 1) PolylineLayer(polylines: [
+                Polyline(points: routePoints, strokeWidth: 7, color: const Color(0xFFFF8500)),
+              ]),
+              MarkerLayer(markers: [
+                Marker(point: current, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Colors.blue, size: 44)),
+                Marker(point: destination, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44)),
+              ]),
+              const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+            ],
+          ),
+          Positioned(left: 14, right: 14, top: 14, child: Card(
+            color: const Color(0xE6101B2A),
+            child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(children: [
+                  const Icon(Icons.my_location, color: Colors.blueAccent, size: 19),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('شوێنی ئێستا: $from', style: const TextStyle(color: Colors.white), overflow: TextOverflow.ellipsis)),
+                ]),
+                const Divider(color: Colors.white24, height: 12),
+                Row(children: [
+                  const Icon(Icons.location_on, color: Color(0xFFFF8500), size: 19),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('مەبەست: $to', style: const TextStyle(color: Colors.white), overflow: TextOverflow.ellipsis)),
+                ]),
+              ]),
+            ),
+          )),
+          if (routeLoading || routeDistanceKm != null || routeError != null)
+            Positioned(right: 14, bottom: 18, child: Container(
+              constraints: const BoxConstraints(maxWidth: 245),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(color: const Color(0xFFFF8500), borderRadius: BorderRadius.circular(20)),
+              child: routeLoading
+                ? const Row(mainAxisSize: MainAxisSize.min, children: [
+                    SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+                    SizedBox(width: 9), Text('ڕێگا دەدۆزرێتەوە...', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ])
+                : routeDistanceKm != null
+                  ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      Text(_distanceLabel(routeDistanceKm!), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 3),
+                      Text(_durationLabel(routeDurationMinutes!), style: const TextStyle(color: Colors.white, fontSize: 13)),
+                    ])
+                  : Text(routeError!, style: const TextStyle(color: Colors.white, fontSize: 12)),
+            )),
+        ])),
         Expanded(flex: 6, child: Container(
           width: double.infinity,
           decoration: const BoxDecoration(color: Color(0xFF080D15), borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
@@ -1988,23 +2098,24 @@ class DriverListingDetailsScreen extends StatelessWidget {
             Row(children: [
               Expanded(child: OutlinedButton.icon(
                 onPressed: () async {
-                  final ids = [currentUser.uid, driverId]..sort();
+                  final ids = [widget.currentUser.uid, widget.driverId]..sort();
                   final chatId = ids.join('_');
                   await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
                     'participants': ids, 'type': 'direct', 'updatedAt': FieldValue.serverTimestamp(),
                   }, SetOptions(merge: true));
                   if (!context.mounted) return;
                   Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
-                    user: currentUser, chatId: chatId, title: 'چات لەگەڵ $name',
+                    user: widget.currentUser, chatId: chatId, title: 'چات لەگەڵ $name',
                   )));
                 },
                 icon: const Icon(Icons.chat_bubble_outline), label: const Text('چات'),
               )),
               const SizedBox(width: 10),
               Expanded(child: FilledButton.icon(
-                onPressed: phone.isEmpty ? null : () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('ژمارەی شۆفێر: $phone')),
-                ),
+                onPressed: phone.isEmpty ? null : () async {
+                  final uri = Uri.parse('tel:$phone');
+                  if (await canLaunchUrl(uri)) await launchUrl(uri);
+                },
                 icon: const Icon(Icons.phone), label: const Text('پەیوەندی'),
               )),
             ]),
