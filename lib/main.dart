@@ -1240,6 +1240,143 @@ class _MarketScreenState extends State<MarketScreen> {
             const SizedBox(height: 8),
             Text(data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار', style: const TextStyle(color: Color(0xFFFFA52F))),
             const SizedBox(height: 18),
+
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).snapshots(),
+              builder: (context, driverSnapshot) {
+                final driver = driverSnapshot.data?.data();
+                if (driver == null) return const SizedBox.shrink();
+                final vehicle = (driver['vehicle'] ?? '').toString().trim();
+                final current = [driver['currentGovernorate'], driver['currentCity']]
+                    .where((v) => v != null && v.toString().trim().isNotEmpty).join(' - ');
+                final destination = (driver['destination'] ?? '').toString().trim();
+                if (vehicle.isEmpty && current.isEmpty && destination.isEmpty) return const SizedBox.shrink();
+                return Card(color: const Color(0xFF172B40), child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Row(children: [
+                      Icon(Icons.local_shipping, color: Color(0xFFFFA12B)),
+                      SizedBox(width: 8),
+                      Text('زانیاری بارهەڵگر', style: TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold, fontSize: 17)),
+                    ]),
+                    if (vehicle.isNotEmpty) _profileInfoRow(Icons.local_shipping, 'جۆری ئۆتۆمبێل', vehicle),
+                    if (current.isNotEmpty) _profileInfoRow(Icons.place, 'شوێنی ئێستا', current),
+                    if (destination.isNotEmpty) _profileInfoRow(Icons.flag, 'مەبەست', destination),
+                  ]),
+                ));
+              },
+            ),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('cargo').where('ownerId', isEqualTo: widget.user.uid).snapshots(),
+              builder: (context, cargoSnapshot) {
+                if (!cargoSnapshot.hasData || cargoSnapshot.data!.docs.isEmpty) return const SizedBox.shrink();
+                final posts = cargoSnapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final av = a.data()['createdAt']; final bv = b.data()['createdAt'];
+                    final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+                    final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+                    return bt.compareTo(at);
+                  });
+                return Card(color: const Color(0xFF172B40), child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Text('پۆستەکانی من', style: TextStyle(color: Color(0xFFFFA52F), fontSize: 17, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    ...posts.map((post) {
+                      final cargo = post.data();
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        decoration: BoxDecoration(color: const Color(0xFF20364D), borderRadius: BorderRadius.circular(12)),
+                        child: ListTile(
+                          title: Text((cargo['kind'] ?? 'بار').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          subtitle: Text((cargo['from'] ?? '').toString() + ' ← ' + (cargo['to'] ?? '').toString() + '\\n' + (cargo['vehicle'] ?? '').toString() + ' · ' + (cargo['status'] ?? '').toString(), style: const TextStyle(color: Colors.white70)),
+                          isThreeLine: true,
+                          trailing: IconButton(
+                            tooltip: 'سڕینەوەی پۆست',
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                            onPressed: () async {
+                              final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                                title: const Text('سڕینەوەی پۆست'),
+                                content: const Text('دڵنیایت دەتەوێت ئەم پۆستە بسڕیتەوە؟'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
+                                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
+                                ],
+                              ));
+                              if (ok == true) {
+                                try {
+                                  await FirebaseFirestore.instance.collection('cargo').doc(post.id).delete();
+                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
+                                } on FirebaseException catch (e) {
+                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+                                }
+                              }
+                            },
+                          ),
+                        ),
+                      );
+                    }),
+                  ]),
+                ));
+              },
+            ),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collectionGroup('requests')
+                  .where('driverId', isEqualTo: widget.user.uid).snapshots(),
+              builder: (context, requestSnapshot) {
+                if (!requestSnapshot.hasData || requestSnapshot.data!.docs.isEmpty) return const SizedBox.shrink();
+                final requests = requestSnapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final av = a.data()['createdAt']; final bv = b.data()['createdAt'];
+                    final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+                    final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+                    return bt.compareTo(at);
+                  });
+                return Card(color: const Color(0xFF172B40), child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    const Text('داواکارییەکانی من', style: TextStyle(color: Color(0xFFFFA52F), fontSize: 17, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    ...requests.map((request) {
+                      final item = request.data();
+                      final cargoId = request.reference.parent.parent?.id ?? (item['cargoId'] ?? '').toString();
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        decoration: BoxDecoration(color: const Color(0xFF20364D), borderRadius: BorderRadius.circular(12)),
+                        child: ListTile(
+                          leading: const CircleAvatar(backgroundColor: Color(0xFFFF8500), child: Icon(Icons.local_shipping_outlined, color: Colors.white)),
+                          title: Text((item['cargoTitle'] ?? 'داواکاریی بار').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          subtitle: Text((item['cargoFrom'] ?? '').toString() + ' ← ' + (item['cargoTo'] ?? '').toString() + '\\n' + 'دۆخ: ' + (item['status'] ?? 'pending').toString(), style: const TextStyle(color: Colors.white70)),
+                          isThreeLine: true,
+                          trailing: IconButton(
+                            tooltip: 'سڕینەوەی داواکاری',
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                            onPressed: () async {
+                              final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                                title: const Text('سڕینەوەی داواکاری'),
+                                content: const Text('دڵنیایت دەتەوێت ئەم داواکارییە بسڕیتەوە؟'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
+                                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
+                                ],
+                              ));
+                              if (ok == true) {
+                                try {
+                                  await request.reference.delete();
+                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('داواکارییەکە سڕایەوە.')));
+                                } on FirebaseException catch (e) {
+                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+                                }
+                              }
+                            },
+                          ),
+                        ),
+                      );
+                    }),
+                  ]),
+                ));
+              },
+            ),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
