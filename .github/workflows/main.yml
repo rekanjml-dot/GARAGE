@@ -43,8 +43,14 @@ jobs:
         run: flutter pub get
       - name: Generate GARAGE launcher icons
         run: dart run flutter_launcher_icons
-      - name: Build APK
-        run: flutter build apk --release
+      - name: Build APK with optional Mapbox configuration
+        env:
+          MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+          MAPBOX_STYLE_URL: ${{ vars.MAPBOX_STYLE_URL }}
+        run: |
+          flutter build apk --release \
+            --dart-define=MAPBOX_ACCESS_TOKEN="$MAPBOX_ACCESS_TOKEN" \
+            --dart-define=MAPBOX_STYLE_URL="${MAPBOX_STYLE_URL:-mapbox://styles/mapbox/dark-v11}"
       - name: Upload APK for parallel tests
         uses: actions/upload-artifact@v4
         with:
