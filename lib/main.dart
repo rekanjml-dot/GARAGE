@@ -2698,9 +2698,39 @@ class NotificationsScreen extends StatelessWidget {
           return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             color: unread ? const Color(0xFF263B55) : const Color(0xFF111F31),
             child: ListTile(
-              leading: CircleAvatar(radius: 24, backgroundColor: unread ? const Color(0xFFFF8500) : const Color(0xFF26364A), backgroundImage: garageProfileImage((data['ownerPhotoUrl'] ?? data['senderPhotoUrl'] ?? data['driverPhotoUrl'] ?? '').toString()), child: ((data['ownerPhotoUrl'] ?? data['senderPhotoUrl'] ?? data['driverPhotoUrl'] ?? '').toString().isEmpty) ? Icon(data['type'] == 'cargo_accepted' ? Icons.check_circle : Icons.local_shipping, color: Colors.white) : null),
-              title: Text(((data['ownerName'] ?? data['senderName'] ?? data['driverName']) == null ? (data['title'] ?? 'ئاگادارکردنەوە') : '${data['ownerName'] ?? data['senderName'] ?? data['driverName']} • ${data['title'] ?? 'ئاگادارکردنەوە'}').toString(), style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
-              subtitle: Text((data['message'] ?? '').toString()),
+              leading: InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: () {
+                  final profileId = (data['senderId'] ?? data['driverId'] ?? data['ownerId'] ?? '').toString();
+                  if (profileId.isEmpty) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پرۆفایلی نێرەر بەردەست نییە.')));
+                    return;
+                  }
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: profileId, currentUser: user)));
+                },
+                child: CircleAvatar(
+                  radius: 24,
+                  backgroundColor: const Color(0xFFFF8500),
+                  backgroundImage: garageProfileImage((data['ownerPhotoUrl'] ?? data['senderPhotoUrl'] ?? data['driverPhotoUrl'] ?? '').toString()),
+                  child: ((data['ownerPhotoUrl'] ?? data['senderPhotoUrl'] ?? data['driverPhotoUrl'] ?? '').toString().isEmpty)
+                    ? const Icon(Icons.person, color: Colors.white) : null,
+                ),
+              ),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if ((data['ownerName'] ?? data['senderName'] ?? data['driverName'] ?? '').toString().trim().isNotEmpty)
+                    Text((data['ownerName'] ?? data['senderName'] ?? data['driverName']).toString(),
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Color(0xFFFFB15C), fontSize: 15, fontWeight: FontWeight.w900)),
+                  Text((data['title'] ?? 'ئاگادارکردنەوە').toString(),
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: unread ? FontWeight.w900 : FontWeight.w600)),
+                ],
+              ),
+              subtitle: Text((data['message'] ?? '').toString(),
+                style: const TextStyle(color: Color(0xFFE2E8F0), fontSize: 13, height: 1.45)),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _open(context, doc),
             ));
