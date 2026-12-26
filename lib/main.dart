@@ -843,17 +843,18 @@ class _MarketScreenState extends State<MarketScreen> {
           ),
         ),
         titleSpacing: 14,
-        title: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Stack(
-            fit: StackFit.passthrough,
-            children: [
-              SvgPicture.asset(
-                'assets/garage_header_transparent.svg',
-                fit: BoxFit.contain,
-                alignment: Alignment.centerLeft,
-              ),
-            ],
+        title: SizedBox(
+          width: 210,
+          height: 62,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: SvgPicture.asset(
+              'assets/garage_header_transparent.svg',
+              width: 202,
+              height: 54,
+              fit: BoxFit.contain,
+              alignment: Alignment.centerLeft,
+            ),
           ),
         ),
         actions: [
