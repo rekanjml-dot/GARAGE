@@ -2840,7 +2840,7 @@ class LocationInfoScreen extends StatefulWidget {
 }
 class _LocationInfoScreenState extends State<LocationInfoScreen> {
   final mapController = MapController();
-  Position? currentPosition;
+  LatLng? currentPosition;
   bool loading = false;
   bool availableForCargo = false;
   String? error;
@@ -2968,11 +2968,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       }, SetOptions(merge: true));
       if (!mounted) return;
       setState(() {
-        currentPosition = Position(
-          latitude: lat, longitude: lng, timestamp: DateTime.now(),
-          accuracy: 0, altitude: 0, heading: 0, speed: 0, speedAccuracy: 0,
-          altitudeAccuracy: 0, headingAccuracy: 0, speedAccuracyMps: 0,
-        );
+        currentPosition = LatLng(lat, lng);
         availableForCargo = true;
       });
       mapController.move(LatLng(lat, lng), 12);
@@ -3218,7 +3214,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
               ),
             )).toList();
             final allMarkers = [...driverMarkers, ...cargoMarkers];
-            final center = currentPosition != null ? LatLng(currentPosition!.latitude, currentPosition!.longitude)
+            final center = currentPosition != null ? currentPosition!
               : allMarkers.isNotEmpty ? allMarkers.first.point : const LatLng(35.56, 45.43);
             return Stack(children: [
               FlutterMap(mapController: mapController, options: MapOptions(initialCenter: center, initialZoom: 7),
