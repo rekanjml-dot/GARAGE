@@ -976,19 +976,36 @@ class _MarketScreenState extends State<MarketScreen> {
               )),
             ]),
             const SizedBox(height: 16),
-            Row(children: [
-              Expanded(child: _homeShortcutCard(
-                icon: Icons.inventory_2_rounded,
-                label: tr('بارەکان', 'الحمولات'),
-                onTap: () => setState(() => search = ''),
-              )),
-              const SizedBox(width: 12),
-              Expanded(child: _homeShortcutCard(
-                icon: Icons.local_shipping_rounded,
-                label: tr('بارهەڵگرەکان', 'الشاحنات'),
-                onTap: () => setState(() => tab = 1),
-              )),
-            ]),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: _homeShortcutCard(
+                    icon: Icons.inventory_2_rounded,
+                    label: tr('بارەکان', 'الحمولات'),
+                    onTap: () => setState(() => search = ''),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _homeShortcutCard(
+                    icon: Icons.local_shipping_rounded,
+                    label: tr('بارهەڵگرەکان', 'الشاحنات'),
+                    onTap: () => setState(() => tab = 1),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  width: 104,
+                  height: 60,
+                  child: Image.asset(
+                    'assets/garage-logo.png',
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 18),
             Row(children: [
               const Icon(Icons.widgets_rounded, color: Color(0xFFFF8500)),
@@ -1006,8 +1023,8 @@ class _MarketScreenState extends State<MarketScreen> {
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
-        height: 72,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 7),
+        height: 60,
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
