@@ -2657,56 +2657,70 @@ class PublicUserProfileScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Center(child: Text(name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))),
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                FilledButton.icon(
-                  onPressed: () async {
-                    if (currentUser.uid == userId) {
-                      Navigator.push(context, MaterialPageRoute(builder: (_) => ChatListScreen(user: currentUser)));
-                      return;
-                    }
-                    final ids = [currentUser.uid, userId]..sort();
-                    final chatId = ids.join('_');
-                    await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
-                      'participants': ids,
-                      'type': 'direct',
-                      'updatedAt': FieldValue.serverTimestamp(),
-                    }, SetOptions(merge: true));
-                    if (!context.mounted) return;
-                    Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
-                      user: currentUser, chatId: chatId, title: 'نامە بۆ $name',
-                    )));
-                  },
-                  icon: const Icon(Icons.mail_outline),
-                  label: const Text('نامە'),
+            const SizedBox(height: 22),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF8500),
+                  foregroundColor: const Color(0xFF071321),
+                  minimumSize: const Size.fromHeight(54),
+                  textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(width: 12),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    final phone = (data['phone'] ?? currentUser.phoneNumber ?? '').toString().trim();
-                    final canShowPhone = currentUser.uid == userId || data['showProfilePhone'] == true;
-                    if (canShowPhone && phone.isNotEmpty) {
-                      showDialog<void>(
-                        context: context,
-                        builder: (dialogContext) => AlertDialog(
-                          title: const Text('ژمارەی مۆبایل'),
-                          content: SelectableText(phone, style: const TextStyle(fontSize: 20)),
-                          actions: [
-                            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('داخستن')),
-                          ],
-                        ),
-                      );
-                    } else {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('ژمارەی مۆبایل دانەنراوە یان خاوەن پرۆفایل ڕێگەی بە پیشاندانی نەداوە.')),
-                      );
-                    }
-                  },
-                  icon: const Icon(Icons.phone),
-                  label: const Text('تەلەفۆن'),
+                onPressed: () async {
+                  if (currentUser.uid == userId) {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) => ChatListScreen(user: currentUser)));
+                    return;
+                  }
+                  final ids = [currentUser.uid, userId]..sort();
+                  final chatId = ids.join('_');
+                  await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                    'participants': ids,
+                    'type': 'direct',
+                    'updatedAt': FieldValue.serverTimestamp(),
+                  }, SetOptions(merge: true));
+                  if (!context.mounted) return;
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                    user: currentUser, chatId: chatId, title: 'نامە بۆ $name',
+                  )));
+                },
+                icon: const Icon(Icons.mail_outline),
+                label: const Text('نامە'),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFFFA12B),
+                  side: const BorderSide(color: Color(0xFFFFA12B), width: 1.5),
+                  minimumSize: const Size.fromHeight(54),
+                  textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-              ],
+                onPressed: () {
+                  final phone = (data['phone'] ?? (currentUser.uid == userId ? currentUser.phoneNumber : null) ?? '').toString().trim();
+                  final canShowPhone = currentUser.uid == userId || data['showProfilePhone'] == true;
+                  if (canShowPhone && phone.isNotEmpty) {
+                    showDialog<void>(
+                      context: context,
+                      builder: (dialogContext) => AlertDialog(
+                        title: const Text('ژمارەی مۆبایل'),
+                        content: SelectableText(phone, style: const TextStyle(fontSize: 20)),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('داخستن')),
+                        ],
+                      ),
+                    );
+                  } else {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('ژمارەی مۆبایل دانەنراوە یان خاوەن پرۆفایل ڕێگەی بە پیشاندانی نەداوە.')),
+                    );
+                  }
+                },
+                icon: const Icon(Icons.phone),
+                label: const Text('تەلەفۆن'),
+              ),
             ),
             const SizedBox(height: 22),
             Card(color: const Color(0xFF172B40), child: ListTile(
