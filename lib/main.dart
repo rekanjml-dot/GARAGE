@@ -1866,13 +1866,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             ),
             if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 12),
-            FilledButton(onPressed: saving ? null : save, child: savingclass DriverDirectoryScreen extends StatefulWidget {
-  const DriverDirectoryScreen({super.key, required this.currentUser});
-  final User currentUser;
-
-  @override
-  State<DriverDirectoryScreen> createState() => _DriverDirectoryScreenState();
-}
+            FilledButton(onPressed: saving ? null : save, child: saving
 
 class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
   String search = '';
@@ -1975,6 +1969,14 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
       Expanded(child: Text(value, textAlign: TextAlign.right, style: const TextStyle(color: Colors.white))),
     ]),
   );
+}
+
+class DriverDirectoryScreen extends StatefulWidget {
+  const DriverDirectoryScreen({super.key, required this.currentUser});
+  final User currentUser;
+
+  @override
+  State<DriverDirectoryScreen> createState() => _DriverDirectoryScreenState();
 }
 
 class CargoDetailsScreen extends StatelessWidget {
