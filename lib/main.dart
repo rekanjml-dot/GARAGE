@@ -2725,6 +2725,20 @@ class NotificationsScreen extends StatelessWidget {
                       'read': false, 'createdAt': FieldValue.serverTimestamp(),
                     });
                     if (sheetContext.mounted) Navigator.pop(sheetContext);
+                    if (context.mounted) {
+                      final destination = LatLng(
+                        (pickup['latitude'] as num).toDouble(),
+                        (pickup['longitude'] as num).toDouble(),
+                      );
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => CargoRouteScreen(
+                        destination: destination,
+                        cargoName: (offer['cargoKind'] ?? 'بار').toString(),
+                        cargoId: offerId,
+                        driverId: user.uid,
+                        ownerId: ownerId,
+                        offerId: offerId,
+                      )));
+                    }
                    }, child: const Text('قبوڵکردن'))),
               ]),
             ],
