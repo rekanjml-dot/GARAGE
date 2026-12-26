@@ -739,9 +739,10 @@ class _MarketScreenState extends State<MarketScreen> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFF071522),
-                Color(0xFF0B2943),
-                Color(0xFF050B14),
+                Color(0xFF03070D),
+                Color(0xFF102039),
+                Color(0xFF071321),
+                Color(0xFF010306),
               ],
             ),
           ),
@@ -833,9 +834,10 @@ class _MarketScreenState extends State<MarketScreen> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                Color(0xFF050B14),
-                Color(0xFF0A2945),
-                Color(0xFF071522),
+                Color(0xFF020408),
+                Color(0xFF101D32),
+                Color(0xFF071321),
+                Color(0xFF03070D),
               ],
             ),
           ),
@@ -850,25 +852,6 @@ class _MarketScreenState extends State<MarketScreen> {
                 'assets/garage_header.webp',
                 fit: BoxFit.contain,
                 alignment: Alignment.centerLeft,
-              ),
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          const Color(0x880A3158),
-                          const Color(0x000A3158),
-                          const Color(0x000A3158),
-                          const Color(0x880A3158),
-                        ],
-                        stops: const [0.0, 0.24, 0.76, 1.0],
-                      ),
-                    ),
-                  ),
-                ),
               ),
             ],
           ),
