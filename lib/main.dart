@@ -1212,6 +1212,7 @@ class _MarketScreenState extends State<MarketScreen> {
       final phone = (data['phone'] ?? widget.user.phoneNumber ?? '').toString();
       final role = data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار';
       return ListView(
+        physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         padding: EdgeInsets.zero,
         children: [
           // The complete profile, including its header and posts, scrolls together.
@@ -2894,6 +2895,7 @@ class PublicUserProfileScreen extends StatelessWidget {
         final location = (data['profileLocation'] ?? '').toString().trim();
         final bio = (data['bio'] ?? '').toString().trim();
         return ListView(
+          physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
           padding: const EdgeInsets.all(22),
           children: [
             const SizedBox(height: 18),
