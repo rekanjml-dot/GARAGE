@@ -2526,15 +2526,33 @@ class NotificationsScreen extends StatelessWidget {
                     await FirebaseFirestore.instance.collection('driver_offers').doc(offerId).update({
                       'status': 'accepted', 'respondedAt': FieldValue.serverTimestamp(),
                     });
-                    await FirebaseFirestore.instance.collection('users').doc((offer['ownerId'] ?? '').toString())
+                    final ownerId = (offer['ownerId'] ?? '').toString();
+                   final ids = [user.uid, ownerId]..sort();
+                   final chatId = ids.join('_');
+                   final driverProfileSnap = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+                   final driverProfile = driverProfileSnap.data() ?? <String, dynamic>{};
+                   await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                     'participants': ids, 'type': 'direct', 'offerId': offerId,
+                     'cargoTitle': offer['cargoKind'] ?? 'بار', 'cargoFrom': offer['pickupAddress'] ?? '',
+                     'cargoTo': offer['destination'] ?? '', 'cargoOwnerId': ownerId,
+                     'cargoOwnerName': offer['ownerName'] ?? '', 'cargoOwnerPhotoUrl': offer['ownerPhotoUrl'] ?? '',
+                     'driverName': driverProfile['name'] ?? 'شۆفێر', 'driverPhotoUrl': driverProfile['photoUrl'] ?? '',
+                     'updatedAt': FieldValue.serverTimestamp(),
+                   }, SetOptions(merge: true));
+                   await FirebaseFirestore.instance.collection('users').doc(ownerId)
                       .collection('notifications').add({
                         'type': 'driver_offer_response', 'title': 'وەڵامی پێشنیاری بار',
                         'message': '${offer['ownerName'] ?? 'خاوەن بار'}، شۆفێر پێشنیاری بارەکەی قبوڵ کرد.',
                         'offerId': offerId, 'driverId': user.uid, 'ownerId': offer['ownerId'],
+                        'driverName': driverProfile['name'] ?? 'شۆفێر', 'driverPhotoUrl': driverProfile['photoUrl'] ?? '',
+                        'senderName': driverProfile['name'] ?? 'شۆفێر', 'senderPhotoUrl': driverProfile['photoUrl'] ?? '',
                         'read': false, 'createdAt': FieldValue.serverTimestamp(),
                       });
-                    if (sheetContext.mounted) Navigator.pop(sheetContext);
-                  }, child: const Text('قبوڵکردن'))),
+                    if (sheetContext.mounted) {
+                       Navigator.pop(sheetContext);
+                       if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chatId, title: 'چات لەگەڵ ${offer['ownerName'] ?? 'خاوەن بار'}')));
+                     }
+                   }, child: const Text('قبوڵکردن'))),
               ]),
             ],
           ]),
@@ -2680,10 +2698,8 @@ class NotificationsScreen extends StatelessWidget {
           return Card(margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
             color: unread ? const Color(0xFF263B55) : const Color(0xFF111F31),
             child: ListTile(
-              leading: CircleAvatar(backgroundColor: unread ? const Color(0xFFFF8500) : const Color(0xFF26364A),
-                child: Icon(data['type'] == 'cargo_accepted' ? Icons.check_circle : Icons.local_shipping, color: Colors.white)),
-              title: Text((data['title'] ?? 'ئاگادارکردنەوە').toString(),
-                style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
+              leading: CircleAvatar(radius: 24, backgroundColor: unread ? const Color(0xFFFF8500) : const Color(0xFF26364A), backgroundImage: garageProfileImage((data['ownerPhotoUrl'] ?? data['senderPhotoUrl'] ?? data['driverPhotoUrl'] ?? '').toString()), child: ((data['ownerPhotoUrl'] ?? data['senderPhotoUrl'] ?? data['driverPhotoUrl'] ?? '').toString().isEmpty) ? Icon(data['type'] == 'cargo_accepted' ? Icons.check_circle : Icons.local_shipping, color: Colors.white) : null),
+              title: Text(((data['ownerName'] ?? data['senderName'] ?? data['driverName']) == null ? (data['title'] ?? 'ئاگادارکردنەوە') : '${data['ownerName'] ?? data['senderName'] ?? data['driverName']} • ${data['title'] ?? 'ئاگادارکردنەوە'}').toString(), style: TextStyle(fontWeight: unread ? FontWeight.bold : FontWeight.normal)),
               subtitle: Text((data['message'] ?? '').toString()),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _open(context, doc),
@@ -2957,8 +2973,12 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       if (details == null) return;
       final lat = (details['currentLatitude'] as num).toDouble();
       final lng = (details['currentLongitude'] as num).toDouble();
+      final driverProfile = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
+      final driverProfileData = driverProfile.data() ?? <String, dynamic>{};
       await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
         'userId': widget.user.uid,
+        'name': driverProfileData['name'] ?? 'شۆفێر',
+        'photoUrl': driverProfileData['photoUrl'] ?? '',
         'latitude': lat,
         'longitude': lng,
         'currentGovernorate': details['currentGovernorate'],
@@ -3037,6 +3057,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                       final offer = <String, dynamic>{
                         'offerId': offerRef.id, 'ownerId': widget.user.uid, 'driverId': driverId,
                         'ownerName': owner['name'] ?? 'خاوەن بار', 'ownerPhone': owner['phone'] ?? '',
+                         'ownerPhotoUrl': owner['photoUrl'] ?? '',
                         'cargoKind': kind.text.trim(), 'description': description.text.trim(),
                         'pickupAddress': pickup.text, 'pickupLocation': {
                           'latitude': pickupPlace!.lat, 'longitude': pickupPlace!.lng,
@@ -3050,7 +3071,8 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                         .collection('notifications').add({
                           'type': 'driver_offer', 'title': 'پێشنیاری باری نوێ',
                           'message': '${owner['name'] ?? 'خاوەن بار'} پێشنیاری باری ${kind.text.trim()}ی بۆ ناردوویت.',
-                          'offerId': offerRef.id, 'driverId': driverId, 'ownerId': widget.user.uid,
+                          'ownerName': owner['name'] ?? 'خاوەن بار', 'ownerPhotoUrl': owner['photoUrl'] ?? '',
+                           'offerId': offerRef.id, 'driverId': driverId, 'ownerId': widget.user.uid,
                           'cargoKind': kind.text.trim(), 'description': description.text.trim(),
                           'pickupAddress': pickup.text, 'pickupLocation': offer['pickupLocation'],
                           'destination': destination.text.trim(), 'read': false,
@@ -3168,6 +3190,28 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                     builder: (sheetContext) => SafeArea(child: Padding(padding: const EdgeInsets.all(18), child: Column(
                       mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                         const Text('شۆفێری بەردەست', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+                        ListTile(
+
+                          contentPadding: EdgeInsets.zero,
+
+                          onTap: () {
+
+                            Navigator.pop(sheetContext);
+
+                            Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: doc.id, currentUser: widget.user)));
+
+                          },
+
+                          leading: CircleAvatar(radius: 25, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage((d['photoUrl'] ?? '').toString()), child: (d['photoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, color: Colors.white70) : null),
+
+                          title: Text((d['name'] ?? 'شۆفێر').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+
+                          subtitle: const Text('بینینی پرۆفایلی شۆفێر', style: TextStyle(color: Colors.white70)),
+
+                          trailing: const Icon(Icons.chevron_right, color: Color(0xFFFFA12B)),
+
+                        ),
+
                         ListTile(leading: const Icon(Icons.place, color: Color(0xFFFFA12B)), title: const Text('شوێنی ئێستا', style: TextStyle(color: Colors.white)),
                           subtitle: Text('${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}', style: const TextStyle(color: Colors.white70))),
                         ListTile(leading: const Icon(Icons.flag, color: Color(0xFFFFA12B)), title: const Text('مەبەست', style: TextStyle(color: Colors.white)),
