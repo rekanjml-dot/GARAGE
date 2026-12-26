@@ -3009,66 +3009,54 @@ class PublicUserProfileScreen extends StatelessWidget {
                     final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
                     return bt.compareTo(at);
                   });
-                return Card(color: const Color(0xFF172B40), child: Padding(
-                  padding: const EdgeInsets.all(14),
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text('پۆستەکانی ' + (currentUser.uid == userId ? 'من' : 'ئەم بەکارهێنەرە'), style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold, fontSize: 17)),
-                    const SizedBox(height: 8),
-                    ...posts.map((post) {
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6, top: 2),
+                      child: Text('پۆستەکانی ' + (currentUser.uid == userId ? 'من' : 'ئەم بەکارهێنەرە'),
+                        style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold, fontSize: 16)),
+                    ),
+                    ...posts.asMap().entries.map((entry) {
+                      final post = entry.value;
                       final cargo = post.data();
-                      final canDelete = currentUser.uid == userId;
                       final from = (cargo['from'] ?? 'شوێنی بار').toString();
                       final to = (cargo['to'] ?? 'شوێنی گەیاندن').toString();
                       final vehicle = (cargo['vehicle'] ?? '').toString().trim();
                       final status = (cargo['status'] ?? '').toString().trim();
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 7),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF20364D),
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(color: const Color(0xFF344B63)),
-                        ),
-                        child: ListTile(
-                          dense: true,
-                          visualDensity: const VisualDensity(horizontal: 0, vertical: -2),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
-                          minVerticalPadding: 4,
-                          leading: const CircleAvatar(
-                            radius: 17,
-                            backgroundColor: Color(0x33FF8500),
-                            child: Icon(Icons.inventory_2_outlined, color: Color(0xFFFFA12B), size: 18),
-                          ),
-                          title: Text(
-                            (cargo['kind'] ?? 'بار').toString(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
-                          ),
-                          subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 3),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text('$from ← $to', maxLines: 1, overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
-                                if (vehicle.isNotEmpty || status.isNotEmpty)
-                                  Text([vehicle, status].where((v) => v.isNotEmpty).join(' · '),
-                                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white54, fontSize: 11)),
-                              ],
-                            ),
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.chevron_right, color: Color(0xFFFFA12B), size: 19),
-                              if (canDelete)
+                      final weight = (cargo['weight'] ?? '').toString().trim();
+                      final meta = [weight, vehicle, status].where((v) => v.isNotEmpty).join(' · ');
+                      return Column(children: [
+                        InkWell(
+                          onTap: () => Navigator.push(context, MaterialPageRoute(
+                            builder: (_) => CargoDetailsScreen(user: currentUser, cargoId: post.id, cargo: cargo))),
+                          borderRadius: BorderRadius.circular(9),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                            child: Row(children: [
+                              const Icon(Icons.inventory_2_outlined, color: Color(0xFFFFA52F), size: 20),
+                              const SizedBox(width: 9),
+                              Expanded(child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text((cargo['kind'] ?? 'بار').toString(), maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                                  const SizedBox(height: 2),
+                                  Text('$from ← $to', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                                  if (meta.isNotEmpty) Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                ],
+                              )),
+                              const SizedBox(width: 5),
+                              const Icon(Icons.chevron_right, color: Color(0xFFFFA52F), size: 19),
+                              if (currentUser.uid == userId)
                                 IconButton(
-                                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
                                   padding: EdgeInsets.zero,
                                   tooltip: 'سڕینەوەی پۆست',
-                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 19),
+                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
                                   onPressed: () async {
                                     final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
                                       title: const Text('سڕینەوەی پۆست'),
@@ -3081,22 +3069,24 @@ class PublicUserProfileScreen extends StatelessWidget {
                                     if (ok == true) {
                                       try {
                                         await FirebaseFirestore.instance.collection('cargo').doc(post.id).delete();
-                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
+                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
                                       } on FirebaseException catch (e) {
-                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('نەتوانرا پۆستەکە بسڕدرێتەوە: ' + (e.message ?? e.code))));
+                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text('نەتوانرا پۆستەکە بسڕدرێتەوە: ' + (e.message ?? e.code))));
                                       }
                                     }
                                   },
                                 ),
-                            ],
+                            ]),
                           ),
-                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
-                            CargoDetailsScreen(user: currentUser, cargoId: post.id, cargo: cargo))),
                         ),
-                      );
+                        if (entry.key != posts.length - 1)
+                          const Divider(height: 1, color: Color(0xFF263B55)),
+                      ]);
                     }),
                   ]),
-                ));
+                );
               },
             ),
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
