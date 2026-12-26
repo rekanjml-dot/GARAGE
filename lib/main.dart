@@ -3404,6 +3404,16 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   StreamSubscription<Position>? _driverLocationSubscription;
 
   @override
+  void initState() {
+    super.initState();
+    // Start the driver setup immediately after choosing "I'm a driver".
+    // The first prompt lets the driver choose GPS or manual location.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) shareLocation();
+    });
+  }
+
+  @override
   void dispose() {
     _driverLocationSubscription?.cancel();
     super.dispose();
