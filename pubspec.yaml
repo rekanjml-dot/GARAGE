@@ -35,6 +35,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/garage_header.svg
+    - assets/garage_header.webp
 
 flutter_launcher_icons:
   android: true

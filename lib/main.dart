@@ -817,8 +817,8 @@ class _MarketScreenState extends State<MarketScreen> {
         titleSpacing: 14,
         title: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
-          child: SvgPicture.asset(
-            'assets/garage_header.svg',
+          child: Image.asset(
+            'assets/garage_header.webp',
             fit: BoxFit.contain,
             alignment: Alignment.centerLeft,
           ),
