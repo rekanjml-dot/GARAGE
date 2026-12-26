@@ -1021,32 +1021,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(18), borderSide: BorderSide.none),
               ),
             ),
-            const SizedBox(height: 14),
-            Row(children: [
-              Expanded(child: _roleActionCard(
-                icon: Icons.inventory_2_rounded,
-                title: tr('بار زیاد بکە', 'أضف حمولة'),
-                subtitle: tr('وەک خاوەن بار', 'بصفتك صاحب الحمولة'),
-                orange: true,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AddRoleChoiceScreen(user: widget.user))),
-              )),
-              const SizedBox(width: 12),
-              Expanded(child: _roleActionCard(
-                icon: Icons.local_shipping_rounded,
-                title: owner ? tr('بار هەڵگر زیاد بکە', 'أضف ناقلاً') : tr('شوێنی خۆت دیاری بکە', 'حدد موقعك'),
-                subtitle: owner ? tr('شۆفێر بدۆزەرەوە', 'ابحث عن سائق') : tr('وەک شۆفێر', 'بصفتك سائقاً'),
-                orange: false,
-                onTap: () {
-                  if (owner) {
-                    Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => DriverDirectoryScreen(currentUser: widget.user)));
-                  } else {
-                    setState(() => tab = 1);
-                  }
-                },
-              )),
-            ]),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(
