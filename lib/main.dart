@@ -787,7 +787,7 @@ class _MarketScreenState extends State<MarketScreen> {
               label: tr('سەرەکی', 'الرئيسية'),
             ),
           ],
-        )
+        ),
       );
     },
   );
