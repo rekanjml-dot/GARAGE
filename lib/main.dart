@@ -4582,6 +4582,6 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
           });
       },
     )),
-    ),
-  ]);
+    ],
+  ));
 }
