@@ -940,6 +940,32 @@ class _MarketScreenState extends State<MarketScreen> {
                 onTap: () => setState(() => tab = 1),
               )),
             ]),
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(child: _homeShortcutCard(
+                icon: Icons.location_on_rounded,
+                label: tr('خەریتە', 'الخريطة'),
+                onTap: () => setState(() => tab = 1),
+              )),
+              const SizedBox(width: 9),
+              Expanded(child: _homeShortcutCard(
+                icon: Icons.local_shipping_rounded,
+                label: tr('بارهەڵگرەکان', 'الشاحنات'),
+                onTap: () => setState(() => tab = 1),
+              )),
+              const SizedBox(width: 9),
+              Expanded(child: _homeShortcutCard(
+                icon: Icons.inventory_2_rounded,
+                label: tr('بارەکان', 'الحمولات'),
+                onTap: () => setState(() => search = ''),
+              )),
+              const SizedBox(width: 9),
+              Expanded(child: _homeShortcutCard(
+                icon: Icons.grid_view_rounded,
+                label: tr('بەشەکان', 'الأقسام'),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
+              )),
+            ]),
             const SizedBox(height: 18),
             Row(children: [
               const Icon(Icons.widgets_rounded, color: Color(0xFFFF8500)),
@@ -951,6 +977,36 @@ class _MarketScreenState extends State<MarketScreen> {
           ],
         ),
       );
+
+  Widget _homeShortcutCard({required IconData icon, required String label, required VoidCallback onTap}) =>
+    InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        height: 104,
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 12),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF1A2B40), Color(0xFF101C2C)],
+          ),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFF30445D), width: 1.2),
+          boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4))],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, color: const Color(0xFFFF900A), size: 29),
+            const SizedBox(height: 8),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+          ],
+        ),
+      ),
+    );
 
   Widget _roleActionCard({required IconData icon, required String title, required String subtitle, required bool orange, required VoidCallback onTap}) =>
     InkWell(
