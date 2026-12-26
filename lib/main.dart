@@ -1881,6 +1881,12 @@ class CargoDirectoryScreen extends StatefulWidget {
 class _CargoDirectoryScreenState extends State<CargoDirectoryScreen> {
   String search = '';
 
+  Widget _directoryMeta(IconData icon, String value) => Row(mainAxisSize: MainAxisSize.min, children: [
+    Icon(icon, color: Colors.white54, size: 16),
+    const SizedBox(width: 5),
+    Text(value, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+  ]);
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
@@ -1960,8 +1966,8 @@ class _CargoDirectoryScreenState extends State<CargoDirectoryScreen> {
                       ]),
                       const SizedBox(height: 10),
                       Wrap(spacing: 14, runSpacing: 7, children: [
-                        _cargoMeta(Icons.scale_outlined, (d['weight'] ?? '').toString()),
-                        _cargoMeta(Icons.local_shipping_outlined, (d['vehicle'] ?? '').toString()),
+                        _directoryMeta(Icons.scale_outlined, (d['weight'] ?? '').toString()),
+                        _directoryMeta(Icons.local_shipping_outlined, (d['vehicle'] ?? '').toString()),
                       ]),
                       const SizedBox(height: 10),
                       Row(children: [
