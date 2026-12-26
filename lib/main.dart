@@ -848,12 +848,13 @@ class _MarketScreenState extends State<MarketScreen> {
           height: 62,
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
-            child: SvgPicture.asset(
-              'assets/garage_header_transparent.svg',
+            child: Image.asset(
+              'assets/garage_header.webp',
               width: 202,
               height: 54,
               fit: BoxFit.contain,
               alignment: Alignment.centerLeft,
+              filterQuality: FilterQuality.high,
             ),
           ),
         ),
