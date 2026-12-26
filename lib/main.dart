@@ -813,6 +813,9 @@ class _MarketScreenState extends State<MarketScreen> {
             onSelected: (value) {
               if (value == 'ku') setState(() => arabic = false);
               if (value == 'ar') setState(() => arabic = true);
+              if (value == 'account') Navigator.push(context, MaterialPageRoute(
+                builder: (_) => ProfileSettingsScreen(user: widget.user)));
+              if (value == 'profile') setState(() => tab = 3);
               if (value == 'report') Navigator.push(context, MaterialPageRoute(
                 builder: (_) => ReportScreen(user: widget.user, arabic: arabic)));
               if (value == 'logout') FirebaseAuth.instance.signOut();
@@ -831,6 +834,14 @@ class _MarketScreenState extends State<MarketScreen> {
                 if (arabic) const Icon(Icons.check, color: Color(0xFFFF8500), size: 18),
               ])),
               const PopupMenuDivider(),
+              PopupMenuItem(value: 'account', child: Row(children: [
+                const Icon(Icons.manage_accounts_rounded, color: Color(0xFFFF8500)), const SizedBox(width: 10),
+                Text(tr('ڕێکخستنی هەژمار و پرۆفایل', 'إعدادات الحساب والملف الشخصي'), style: const TextStyle(color: Colors.white)),
+              ])),
+              PopupMenuItem(value: 'profile', child: Row(children: [
+                const Icon(Icons.person_outline_rounded, color: Colors.white70), const SizedBox(width: 10),
+                Text(tr('بینینی پرۆفایل', 'عرض الملف الشخصي'), style: const TextStyle(color: Colors.white)),
+              ])),
               PopupMenuItem(value: 'report', child: Row(children: [
                 const Icon(Icons.support_agent, color: Colors.white70), const SizedBox(width: 10),
                 Text(tr('ڕاپۆرت و پەیوەندی بە ئەدمین', 'بلاغ ومراسلة الإدارة'), style: const TextStyle(color: Colors.white)),
