@@ -700,6 +700,26 @@ const String _garageTruckLogoBase64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgwKC
 
 class _MarketScreenState extends State<MarketScreen> {
   int tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _routeNewDriverToSetup());
+  }
+
+  Future<void> _routeNewDriverToSetup() async {
+    try {
+      final profile = await FirebaseFirestore.instance
+          .collection('users').doc(widget.user.uid).get();
+      if (!mounted || profile.data()?['role'] != 'driver') return;
+      final driver = await FirebaseFirestore.instance
+          .collection('driver_locations').doc(widget.user.uid).get();
+      if (!mounted || driver.exists) return;
+      setState(() => tab = 1);
+    } catch (e) {
+      debugPrint('GARAGE driver setup routing failed: $e');
+    }
+  }
   String search = '';
   bool arabic = false;
   String bioDraft = '';
