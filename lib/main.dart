@@ -788,7 +788,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
                 child: const Icon(Icons.add_rounded, color: Colors.white, size: 36),
               ),
-              label: tr('بار زیاد بکە', 'إضافة حمولة'),
+              label: tr('زیادکردن', 'إضافة'),
             ),
             NavigationDestination(
               icon: const Icon(Icons.map_outlined, color: Colors.white70, size: 28),
