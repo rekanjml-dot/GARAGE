@@ -2723,6 +2723,87 @@ class PublicUserProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
+            StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('driver_locations').doc(userId).snapshots(),
+              builder: (context, driverSnapshot) {
+                final driver = driverSnapshot.data?.data();
+                if (driver == null) return const SizedBox.shrink();
+                final vehicle = (driver['vehicle'] ?? '').toString().trim();
+                final current = [driver['currentGovernorate'], driver['currentCity']]
+                    .where((v) => v != null && v.toString().trim().isNotEmpty).join(' - ');
+                final destination = (driver['destination'] ?? '').toString().trim();
+                if (vehicle.isEmpty && current.isEmpty && destination.isEmpty) return const SizedBox.shrink();
+                return Card(color: const Color(0xFF172B40), child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Row(children: [
+                      Icon(Icons.local_shipping, color: Color(0xFFFFA12B)),
+                      SizedBox(width: 8),
+                      Text('زانیاری بارهەڵگر', style: TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold, fontSize: 17)),
+                    ]),
+                    if (vehicle.isNotEmpty) ListTile(contentPadding: EdgeInsets.zero, title: const Text('جۆری ئۆتۆمبێل', style: TextStyle(color: Colors.white70)), subtitle: Text(vehicle, style: const TextStyle(color: Colors.white, fontSize: 16))),
+                    if (current.isNotEmpty) ListTile(contentPadding: EdgeInsets.zero, title: const Text('شوێنی ئێستا', style: TextStyle(color: Colors.white70)), subtitle: Text(current, style: const TextStyle(color: Colors.white))),
+                    if (destination.isNotEmpty) ListTile(contentPadding: EdgeInsets.zero, title: const Text('مەبەست', style: TextStyle(color: Colors.white70)), subtitle: Text(destination, style: const TextStyle(color: Colors.white))),
+                  ]),
+                ));
+              },
+            ),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('cargo').where('ownerId', isEqualTo: userId).snapshots(),
+              builder: (context, cargoSnapshot) {
+                if (cargoSnapshot.hasError) return const SizedBox.shrink();
+                if (!cargoSnapshot.hasData || cargoSnapshot.data!.docs.isEmpty) return const SizedBox.shrink();
+                final posts = cargoSnapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final av = a.data()['createdAt']; final bv = b.data()['createdAt'];
+                    final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+                    final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+                    return bt.compareTo(at);
+                  });
+                return Card(color: const Color(0xFF172B40), child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('پۆستەکانی ' + (currentUser.uid == userId ? 'من' : 'ئەم بەکارهێنەرە'), style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold, fontSize: 17)),
+                    const SizedBox(height: 8),
+                    ...posts.map((post) {
+                      final cargo = post.data();
+                      final canDelete = currentUser.uid == userId;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        decoration: BoxDecoration(color: const Color(0xFF20364D), borderRadius: BorderRadius.circular(12)),
+                        child: ListTile(
+                          title: Text((cargo['kind'] ?? 'بار').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          subtitle: Text((cargo['from'] ?? '').toString() + ' ← ' + (cargo['to'] ?? '').toString() + '\n' + (cargo['vehicle'] ?? '').toString() + ' · ' + (cargo['status'] ?? '').toString(), style: const TextStyle(color: Colors.white70)),
+                          isThreeLine: true,
+                          trailing: canDelete ? IconButton(
+                            tooltip: 'سڕینەوەی پۆست',
+                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                            onPressed: () async {
+                              final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                                title: const Text('سڕینەوەی پۆست'),
+                                content: const Text('دڵنیایت دەتەوێت ئەم پۆستە بسڕیتەوە؟'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
+                                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
+                                ],
+                              ));
+                              if (ok == true) {
+                                try {
+                                  await FirebaseFirestore.instance.collection('cargo').doc(post.id).delete();
+                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
+                                } on FirebaseException catch (e) {
+                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('نەتوانرا پۆستەکە بسڕدرێتەوە: ' + (e.message ?? e.code))));
+                                }
+                              }
+                            },
+                          ) : null,
+                        ),
+                      );
+                    }),
+                  ]),
+                ));
+              },
+            ),
             Card(color: const Color(0xFF172B40), child: ListTile(
               leading: const Icon(Icons.business, color: Color(0xFFFFA12B)),
               title: const Text('کۆمپانیا / کارگە / عەلوە', style: TextStyle(color: Color(0xFFFFA12B))),
