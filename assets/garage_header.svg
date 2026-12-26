@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180">
+<rect width="640" height="180" fill="#050607"/>
+<g fill="none" stroke="#ff8500" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+<path d="M22 115 L55 90 L82 72 L150 42 L225 42 L246 58 L246 126 L22 126 Z"/>
+<path d="M246 58 L285 58 L324 86 L324 126 L246 126 Z"/>
+<path d="M285 66 L285 91 L314 91"/>
+<path d="M45 100 L148 55 L148 119 L45 119"/>
+<path d="M160 52 L160 125 M183 51 L183 125"/>
+</g>
+<g fill="#050607" stroke="#ff8500" stroke-width="8"><circle cx="92" cy="137" r="18"/><circle cx="276" cy="137" r="18"/></g>
+<g fill="#ff8500"><circle cx="92" cy="137" r="7"/><circle cx="276" cy="137" r="7"/></g>
+<text x="365" y="83" fill="#ffffff" font-family="Noto Sans Arabic, Arial, sans-serif" font-size="56" font-weight="700">گەراج</text>
+<text x="365" y="140" fill="#ffffff" font-family="Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="2">GARAGE</text>
+</svg>
