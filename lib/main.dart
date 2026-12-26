@@ -2214,6 +2214,16 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
         final current = LatLng(position.latitude, position.longitude);
         setState(() => origin = current);
         mapController.move(current, mapController.camera.zoom < 10 ? 10 : mapController.camera.zoom);
+        if (widget.offerId != null) {
+          FirebaseFirestore.instance.collection('driver_locations').doc(widget.driverId).set({
+            'userId': widget.driverId,
+            'latitude': position.latitude,
+            'longitude': position.longitude,
+            'availableForCargo': false,
+            'activeOfferId': widget.offerId,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true)).catchError((_) {});
+        }
         // Recalculate the road route periodically as the driver moves.
         _routeRefreshTimer?.cancel();
         _routeRefreshTimer = Timer(const Duration(seconds: 8), () {
@@ -2230,20 +2240,32 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
     if (arrivalSaving) return;
     setState(() => arrivalSaving = true);
     try {
-      final requestRef = FirebaseFirestore.instance.collection('cargo').doc(widget.cargoId)
-          .collection('requests').doc(widget.driverId);
-      final shouldNotifyOwner = await FirebaseFirestore.instance.runTransaction<bool>((transaction) async {
-        final snapshot = await transaction.get(requestRef);
-        final data = snapshot.data();
-        if (data == null) throw Exception('داواکاریی بارەکە نەدۆزرایەوە.');
-        final arrivalField = widget.isDeliveryRoute ? 'arrivedAtDestination' : 'arrivedAtPickup';
-        if (data[arrivalField] == true) return false;
-        transaction.update(requestRef, {
-          arrivalField: true,
-          (widget.isDeliveryRoute ? 'arrivedAtDestinationAt' : 'arrivedAtPickupAt'): FieldValue.serverTimestamp(),
+      bool shouldNotifyOwner = false;
+      if (widget.offerId != null) {
+        final offerRef = FirebaseFirestore.instance.collection('driver_offers').doc(widget.offerId);
+        final offerSnap = await offerRef.get();
+        if (!offerSnap.exists) throw Exception('پێشنیاری بارەکە نەدۆزرایەوە.');
+        final offerData = offerSnap.data() ?? <String, dynamic>{};
+        shouldNotifyOwner = offerData['driverArrived'] != true;
+        if (shouldNotifyOwner) {
+          await offerRef.update({'driverArrived': true, 'driverArrivedAt': FieldValue.serverTimestamp(), 'status': 'arrived'});
+        }
+      } else {
+        final requestRef = FirebaseFirestore.instance.collection('cargo').doc(widget.cargoId)
+            .collection('requests').doc(widget.driverId);
+        shouldNotifyOwner = await FirebaseFirestore.instance.runTransaction<bool>((transaction) async {
+          final snapshot = await transaction.get(requestRef);
+          final data = snapshot.data();
+          if (data == null) throw Exception('داواکاریی بارەکە نەدۆزرایەوە.');
+          final arrivalField = widget.isDeliveryRoute ? 'arrivedAtDestination' : 'arrivedAtPickup';
+          if (data[arrivalField] == true) return false;
+          transaction.update(requestRef, {
+            arrivalField: true,
+            (widget.isDeliveryRoute ? 'arrivedAtDestinationAt' : 'arrivedAtPickupAt'): FieldValue.serverTimestamp(),
+          });
+          return true;
         });
-        return true;
-      });
+      }
       if (shouldNotifyOwner && widget.ownerId.isNotEmpty) {
         await FirebaseFirestore.instance.collection('users').doc(widget.ownerId)
             .collection('notifications').add({
