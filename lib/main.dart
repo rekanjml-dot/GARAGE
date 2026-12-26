@@ -2495,7 +2495,7 @@ class OfferTrackingMapScreen extends StatelessWidget {
           future: _roadRoute(driverPoint),
           builder: (context, routeSnapshot) => Stack(children: [
             FlutterMap(
-              options: MapOptions(initialCenter: driverPoint, initialZoom: 12),
+              options: MapOptions(initialCenter: driverPoint, initialZoom: 14, minZoom: 4, maxZoom: 19),
               children: [
                 TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
                 if (routeSnapshot.hasData && routeSnapshot.data!.isNotEmpty)
