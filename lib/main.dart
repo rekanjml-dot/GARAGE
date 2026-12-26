@@ -2701,31 +2701,54 @@ class PublicUserProfileScreen extends StatelessWidget {
             Center(child: Text(name, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold))),
             if (currentUser.uid != userId) ...[
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: () async {
-                  final ids = [currentUser.uid, userId]..sort();
-                  final chatId = ids.join('_');
-                  await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
-                    'participants': ids,
-                    'type': 'direct',
-                    'updatedAt': FieldValue.serverTimestamp(),
-                  }, SetOptions(merge: true));
-                  if (!context.mounted) return;
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
-                    user: currentUser, chatId: chatId, title: 'چات لەگەڵ $name',
-                  )));
-                },
-                icon: const Icon(Icons.chat_bubble_outline),
-                label: const Text('ناردنی پەیام / چات'),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () async {
+                      final ids = [currentUser.uid, userId]..sort();
+                      final chatId = ids.join('_');
+                      await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                        'participants': ids,
+                        'type': 'direct',
+                        'updatedAt': FieldValue.serverTimestamp(),
+                      }, SetOptions(merge: true));
+                      if (!context.mounted) return;
+                      Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                        user: currentUser, chatId: chatId, title: 'چات لەگەڵ $name',
+                      )));
+                    },
+                    icon: const Icon(Icons.chat_bubble_outline),
+                    label: const Text('چات'),
+                  ),
+                  const SizedBox(width: 12),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final phone = (data['phone'] ?? '').toString().trim();
+                      if (data['showProfilePhone'] == true && phone.isNotEmpty) {
+                        showDialog<void>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: const Text('ژمارەی تەلەفۆن'),
+                            content: SelectableText(phone, style: const TextStyle(fontSize: 20)),
+                            actions: [
+                              TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('داخستن')),
+                            ],
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('ژمارەی تەلەفۆن دانەنراوە یان خاوەن پرۆفایل ڕێگەی بە پیشاندانی نەداوە.')),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.phone),
+                    label: const Text('تەلەفۆن'),
+                  ),
+                ],
               ),
             ],
             const SizedBox(height: 22),
-            if (data['showProfilePhone'] == true && (data['phone'] ?? '').toString().trim().isNotEmpty)
-              Card(color: const Color(0xFF172B40), child: ListTile(
-                leading: const Icon(Icons.phone, color: Color(0xFFFFA12B)),
-                title: const Text('ژمارەی مۆبایل', style: TextStyle(color: Color(0xFFFFA12B))),
-                subtitle: Text(data['phone'].toString(), style: const TextStyle(color: Colors.white, fontSize: 16)),
-              )),
             Card(color: const Color(0xFF172B40), child: ListTile(
               leading: const Icon(Icons.business, color: Color(0xFFFFA12B)),
               title: const Text('کۆمپانیا / کارگە / عەلوە', style: TextStyle(color: Color(0xFFFFA12B))),
