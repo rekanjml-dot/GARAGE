@@ -964,7 +964,7 @@ class _MarketScreenState extends State<MarketScreen> {
                 title: tr('بار زیاد بکە', 'أضف حمولة'),
                 subtitle: tr('وەک خاوەن بار', 'بصفتك صاحب الحمولة'),
                 orange: true,
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => AddRoleChoiceScreen(user: widget.user))),
               )),
               const SizedBox(width: 12),
               Expanded(child: _roleActionCard(
