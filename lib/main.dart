@@ -2245,17 +2245,22 @@ class _DriverListingDetailsScreenState extends State<DriverListingDetailsScreen>
           child: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 20), children: [
             Center(child: Container(width: 48, height: 5, decoration: BoxDecoration(color: Colors.white30, borderRadius: BorderRadius.circular(8)))),
             const SizedBox(height: 14),
-            Row(children: [
-              CircleAvatar(radius: 38, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo),
-                child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70, size: 38) : null),
-              const SizedBox(width: 14),
-              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(name, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 5),
-                Text(vehicle, style: const TextStyle(color: Colors.white70, fontSize: 15)),
-              ])),
-              const Icon(Icons.local_shipping, color: Color(0xFFFF8500), size: 32),
-            ]),
+            InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => PublicUserProfileScreen(userId: widget.driverId, currentUser: widget.currentUser))),
+              child: Row(children: [
+                CircleAvatar(radius: 38, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo),
+                  child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70, size: 38) : null),
+                const SizedBox(width: 14),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(name, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 5),
+                  Text(vehicle, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+                ])),
+                const Icon(Icons.open_in_new, color: Color(0xFFFF8500), size: 22),
+              ]),
+            ),
             const SizedBox(height: 14),
             Card(color: const Color(0xFF172638), child: Column(children: [
               ListTile(leading: const Icon(Icons.my_location, color: Colors.blueAccent),
