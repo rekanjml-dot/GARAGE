@@ -3498,6 +3498,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   Future<Map<String, dynamic>?> _askDriverDetails() async {
     IraqPlace? currentPlace;
     IraqPlace? destinationPlace;
+    bool useGpsLocation = false;
     final phone = TextEditingController();
     String vehicle = 'بارهەڵگری ١٨ تۆن';
     try {
@@ -3544,6 +3545,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             return da <= db ? a : b;
           });
           currentPlace = IraqPlace(nearest.governorate, nearest.city, position.latitude, position.longitude);
+          useGpsLocation = true;
         } catch (e) {
           if (!mounted) return null;
           final useManual = await showDialog<bool>(
@@ -3640,7 +3642,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                 'destinationCity': destinationPlace!.city,
                 'phone': phone.text.trim(),
                 'vehicle': vehicle,
-                'useGps': locationMethod == 'gps' && currentPlace!.lat != 0 && currentPlace!.lng != 0,
+                'useGps': useGpsLocation,
               });
             }, child: const Text('تۆمارکردن')),
           ],
