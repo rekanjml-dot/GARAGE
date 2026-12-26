@@ -1902,7 +1902,7 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
             itemBuilder: (context, i) {
               final doc = docs[i]; final d = doc.data(); final photo = (d['photoUrl'] ?? '').toString();
               return Card(color: const Color(0xFF142338), child: ListTile(
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: doc.id, currentUser: widget.currentUser))),
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverListingDetailsScreen(driverId: doc.id, driverData: d, currentUser: widget.currentUser))),
                 leading: CircleAvatar(backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo), child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null),
                 title: Text((d['name'] ?? 'شۆفێر').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                 subtitle: Text('${d['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە'}\nمەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}', style: const TextStyle(color: Colors.white70)),
@@ -1915,6 +1915,106 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
     ]),
   );
 }
+class DriverListingDetailsScreen extends StatelessWidget {
+  const DriverListingDetailsScreen({super.key, required this.driverId, required this.driverData, required this.currentUser});
+  final String driverId;
+  final Map<String, dynamic> driverData;
+  final User currentUser;
+
+  @override
+  Widget build(BuildContext context) {
+    final current = LatLng(
+      (driverData['latitude'] as num?)?.toDouble() ?? 35.56,
+      (driverData['longitude'] as num?)?.toDouble() ?? 45.43,
+    );
+    final destination = LatLng(
+      (driverData['destinationLatitude'] as num?)?.toDouble() ?? current.latitude,
+      (driverData['destinationLongitude'] as num?)?.toDouble() ?? current.longitude,
+    );
+    final name = (driverData['name'] ?? 'شۆفێر').toString();
+    final vehicle = (driverData['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە').toString();
+    final phone = (driverData['phone'] ?? '').toString();
+    final from = (driverData['currentCity'] ?? driverData['currentGovernorate'] ?? 'شوێنی ئێستا').toString();
+    final to = (driverData['destination'] ?? 'مەبەست دیاری نەکراوە').toString();
+    final photo = (driverData['photoUrl'] ?? '').toString();
+    final center = LatLng((current.latitude + destination.latitude) / 2, (current.longitude + destination.longitude) / 2);
+    return Scaffold(
+      backgroundColor: const Color(0xFF071321),
+      appBar: AppBar(title: const Text('وردەکاری بارهەڵگر')),
+      body: Column(children: [
+        Expanded(flex: 5, child: FlutterMap(
+          options: MapOptions(initialCenter: center, initialZoom: 7),
+          children: [
+            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
+            MarkerLayer(markers: [
+              Marker(point: current, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Colors.blue, size: 44)),
+              Marker(point: destination, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44)),
+            ]),
+            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+          ],
+        )),
+        Expanded(flex: 6, child: Container(
+          width: double.infinity,
+          decoration: const BoxDecoration(color: Color(0xFF080D15), borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          child: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 20), children: [
+            Center(child: Container(width: 48, height: 5, decoration: BoxDecoration(color: Colors.white30, borderRadius: BorderRadius.circular(8)))),
+            const SizedBox(height: 14),
+            Row(children: [
+              CircleAvatar(radius: 38, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo),
+                child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70, size: 38) : null),
+              const SizedBox(width: 14),
+              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(name, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 5),
+                Text(vehicle, style: const TextStyle(color: Colors.white70, fontSize: 15)),
+              ])),
+              const Icon(Icons.local_shipping, color: Color(0xFFFF8500), size: 32),
+            ]),
+            const SizedBox(height: 14),
+            Card(color: const Color(0xFF172638), child: Column(children: [
+              ListTile(leading: const Icon(Icons.my_location, color: Colors.blueAccent),
+                title: const Text('شوێنی ئێستا', style: TextStyle(color: Colors.white70)),
+                subtitle: Text(from, style: const TextStyle(color: Colors.white, fontSize: 16))),
+              const Divider(height: 1, color: Colors.white12),
+              ListTile(leading: const Icon(Icons.location_on, color: Color(0xFFFF8500)),
+                title: const Text('مەبەست', style: TextStyle(color: Colors.white70)),
+                subtitle: Text(to, style: const TextStyle(color: Colors.white, fontSize: 16))),
+              if (phone.isNotEmpty) const Divider(height: 1, color: Colors.white12),
+              if (phone.isNotEmpty) ListTile(leading: const Icon(Icons.phone, color: Color(0xFFFF8500)),
+                title: const Text('ژمارەی تەلەفۆن', style: TextStyle(color: Colors.white70)),
+                subtitle: Text(phone, style: const TextStyle(color: Colors.white, fontSize: 16))),
+            ])),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: OutlinedButton.icon(
+                onPressed: () async {
+                  final ids = [currentUser.uid, driverId]..sort();
+                  final chatId = ids.join('_');
+                  await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                    'participants': ids, 'type': 'direct', 'updatedAt': FieldValue.serverTimestamp(),
+                  }, SetOptions(merge: true));
+                  if (!context.mounted) return;
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                    user: currentUser, chatId: chatId, title: 'چات لەگەڵ $name',
+                  )));
+                },
+                icon: const Icon(Icons.chat_bubble_outline), label: const Text('چات'),
+              )),
+              const SizedBox(width: 10),
+              Expanded(child: FilledButton.icon(
+                onPressed: phone.isEmpty ? null : () => ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('ژمارەی شۆفێر: $phone')),
+                ),
+                icon: const Icon(Icons.phone), label: const Text('پەیوەندی'),
+              )),
+            ]),
+          ]),
+        )),
+      ]),
+    );
+  }
+}
+
 class CargoDetailsScreen extends StatelessWidget {
   const CargoDetailsScreen({super.key, required this.user, required this.cargoId, required this.cargo});
   final User user;
