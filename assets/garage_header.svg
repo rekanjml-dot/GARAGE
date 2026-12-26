@@ -1,14 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180">
-<rect width="640" height="180" fill="#050607"/>
-<g fill="none" stroke="#ff8500" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
-<path d="M22 115 L55 90 L82 72 L150 42 L225 42 L246 58 L246 126 L22 126 Z"/>
-<path d="M246 58 L285 58 L324 86 L324 126 L246 126 Z"/>
-<path d="M285 66 L285 91 L314 91"/>
-<path d="M45 100 L148 55 L148 119 L45 119"/>
-<path d="M160 52 L160 125 M183 51 L183 125"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="190" viewBox="0 0 760 190">
+<defs>
+ <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb02e"/><stop offset=".48" stop-color="#ff8500"/><stop offset="1" stop-color="#e65a00"/></linearGradient>
+ <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#293c50"/><stop offset="1" stop-color="#07111c"/></linearGradient>
+ <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="760" height="190" rx="8" fill="#050607"/>
+<!-- motion streaks -->
+<g stroke="url(#orange)" stroke-linecap="round" fill="none" opacity=".9">
+ <path d="M16 105 H88 M30 119 H104 M50 132 H115" stroke-width="5"/>
+ <path d="M25 91 H92" stroke-width="3" opacity=".65"/>
 </g>
-<g fill="#050607" stroke="#ff8500" stroke-width="8"><circle cx="92" cy="137" r="18"/><circle cx="276" cy="137" r="18"/></g>
-<g fill="#ff8500"><circle cx="92" cy="137" r="7"/><circle cx="276" cy="137" r="7"/></g>
-<text x="365" y="83" fill="#ffffff" font-family="Noto Sans Arabic, Arial, sans-serif" font-size="56" font-weight="700">گەراج</text>
-<text x="365" y="140" fill="#ffffff" font-family="Arial, sans-serif" font-size="46" font-weight="700" letter-spacing="2">GARAGE</text>
+<!-- detailed cargo truck -->
+<g filter="url(#glow)" stroke="url(#orange)" stroke-linejoin="round" stroke-linecap="round">
+ <!-- chassis and cargo body -->
+ <path d="M95 55 L229 31 Q244 29 252 43 L252 116 L96 116 Z" fill="url(#orange)" stroke-width="3"/>
+ <path d="M109 62 L226 41 L238 48 L238 105 L109 105 Z" fill="#171d25" stroke-width="2"/>
+ <path d="M122 59 L122 105 M154 53 L154 105 M187 47 L187 105 M218 42 L218 105" fill="none" stroke="#ff9a16" stroke-width="2" opacity=".8"/>
+ <!-- cab -->
+ <path d="M252 70 L282 70 Q292 70 300 80 L328 111 L328 130 L241 130 L241 83 Q241 73 252 70Z" fill="url(#orange)" stroke-width="3"/>
+ <path d="M264 79 L282 79 Q288 79 293 86 L311 108 L264 108Z" fill="url(#glass)" stroke="#ffbd56" stroke-width="2"/>
+ <path d="M247 83 L258 79 L258 109 L247 109Z" fill="#f7a32c" stroke-width="1.5"/>
+ <!-- bumper, grille, lights -->
+ <path d="M243 115 L326 115 L332 126 L323 135 L245 135 L237 128Z" fill="#202a35" stroke-width="2.5"/>
+ <path d="M273 119 H315 M270 124 H316 M274 129 H312" fill="none" stroke="#ff9c20" stroke-width="2"/>
+ <path d="M245 114 L259 114 L257 121 L242 121Z" fill="#fff1bd" stroke="#ffbd56" stroke-width="1.5"/>
+ <path d="M317 113 L328 116 L330 123 L316 121Z" fill="#fff1bd" stroke="#ffbd56" stroke-width="1.5"/>
+ <path d="M300 88 L309 96" fill="none" stroke="#ffd08a" stroke-width="2"/>
+ <!-- side detail -->
+ <path d="M253 112 V130 M261 111 V130" fill="none" stroke="#713600" stroke-width="2"/>
+ <path d="M99 116 H332" stroke="#ffbd56" stroke-width="3"/>
+ <!-- wheels -->
+ <g fill="#080b10" stroke="#ff9b1b" stroke-width="4">
+  <circle cx="145" cy="137" r="20"/><circle cx="145" cy="137" r="8" fill="#aeb9c4" stroke-width="3"/>
+  <circle cx="287" cy="137" r="20"/><circle cx="287" cy="137" r="8" fill="#aeb9c4" stroke-width="3"/>
+ </g>
+ <g stroke="#f9b34b" stroke-width="2"><path d="M145 121 V153 M129 137 H161 M287 121 V153 M271 137 H303"/></g>
+</g>
+<!-- road sweep underline -->
+<path d="M35 162 Q165 177 335 153" fill="none" stroke="#ff8500" stroke-width="3" opacity=".8"/>
+<!-- brand -->
+<text x="370" y="91" fill="#ffffff" font-family="Noto Sans Arabic, Arial, sans-serif" font-size="65" font-weight="800">گەراج</text>
+<text x="375" y="148" fill="#ffffff" font-family="Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="3">GARAGE</text>
+<path d="M375 161 H625" stroke="#ff8500" stroke-width="4" stroke-linecap="round"/>
 </svg>
