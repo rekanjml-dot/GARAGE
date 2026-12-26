@@ -42,7 +42,7 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
       - name: Build web preview
-        run: flutter build web --release --base-href "/${{ github.event.repository.name }}/"
+        run: flutter build web --release --pwa-strategy=none --base-href "/${{ github.event.repository.name }}/"
       - name: Install GARAGE website icon
         run: |
           cp assets/garage-icon-128.jpg build/web/garage-icon.jpg
