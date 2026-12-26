@@ -21,7 +21,7 @@ jobs:
         with:
           channel: stable
       - name: Generate Android project
-        run: flutter create --platforms=android --org com.garage .
+        run: flutter create --platforms=android --org com.garage --project-name app .
       - name: Add location permissions and app label
         run: |
           python3 - <<'PY'
@@ -39,24 +39,6 @@ jobs:
           s = s.replace('android:label="Flutter Demo"', 'android:label="GARAGE"')
           p.write_text(s)
           PY
-      - name: Align Android entrypoint package
-        run: |
-          ACTIVITY=$(find android/app/src/main/kotlin -name MainActivity.kt -print -quit)
-          test -n "$ACTIVITY"
-          python3 - "$ACTIVITY" <<'PY'
-          from pathlib import Path
-          import sys
-          p = Path(sys.argv[1])
-          lines = p.read_text().splitlines()
-          for i, line in enumerate(lines):
-              if line.startswith("package "):
-                  lines[i] = "package com.garage.app"
-                  break
-          else:
-              raise SystemExit("MainActivity package declaration not found")
-          p.write_text("\\n".join(lines) + "\\n")
-          PY
-          grep -q '^package com.garage.app$' "$ACTIVITY"
       - name: Install dependencies
         run: flutter pub get
       - name: Generate GARAGE launcher icons
