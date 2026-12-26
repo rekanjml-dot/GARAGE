@@ -849,7 +849,7 @@ class _MarketScreenState extends State<MarketScreen> {
             fit: StackFit.passthrough,
             children: [
               SvgPicture.asset(
-                'assets/garage_header.svg',
+                'assets/garage_header_transparent.svg',
                 fit: BoxFit.contain,
                 alignment: Alignment.centerLeft,
               ),
