@@ -746,8 +746,19 @@ class _MarketScreenState extends State<MarketScreen> {
         appBar: _garageTopBar(),
         body: SafeArea(
           child: tab == 0
-              ? SingleChildScrollView(
-                  child: Column(children: [_marketHeader(isOwner), cargoFeed()]),
+              ? RefreshIndicator(
+                  color: const Color(0xFFFF8500),
+                  backgroundColor: const Color(0xFF142338),
+                  onRefresh: () async {
+                    if (mounted) setState(() {});
+                    await Future<void>.delayed(const Duration(milliseconds: 500));
+                  },
+                  child: SingleChildScrollView(
+                    physics: const AlwaysScrollableScrollPhysics(
+                      parent: ClampingScrollPhysics(),
+                    ),
+                    child: Column(children: [_marketHeader(isOwner), cargoFeed()]),
+                  ),
                 )
               : tab == 1
                   ? LocationInfoScreen(user: widget.user)
