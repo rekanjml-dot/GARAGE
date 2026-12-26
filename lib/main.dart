@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -2197,6 +2198,33 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
   bool arrivalSaving = false;
   String? error;
   final MapController mapController = MapController();
+  StreamSubscription<Position>? _positionSubscription;
+  Timer? _routeRefreshTimer;
+  bool _routeRequestInProgress = false;
+
+  Future<void> _startLiveTracking() async {
+    if (_positionSubscription != null) return;
+    const settings = LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 20,
+    );
+    _positionSubscription = Geolocator.getPositionStream(locationSettings: settings).listen(
+      (position) {
+        if (!mounted) return;
+        final current = LatLng(position.latitude, position.longitude);
+        setState(() => origin = current);
+        mapController.move(current, mapController.camera.zoom < 10 ? 10 : mapController.camera.zoom);
+        // Recalculate the road route periodically as the driver moves.
+        _routeRefreshTimer?.cancel();
+        _routeRefreshTimer = Timer(const Duration(seconds: 8), () {
+          if (mounted && !_routeRequestInProgress) _refreshRoute(currentPosition: position);
+        });
+      },
+      onError: (_) {
+        if (mounted) setState(() => error = 'نوێکردنەوەی شوێنی GPS سەرکەوتوو نەبوو.');
+      },
+    );
+  }
 
   Future<void> _markArrived() async {
     if (arrivalSaving) return;
@@ -2250,7 +2278,9 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
     _refreshRoute();
   }
 
-  Future<void> _refreshRoute() async {
+  Future<void> _refreshRoute({Position? currentPosition}) async {
+    if (_routeRequestInProgress) return;
+    _routeRequestInProgress = true;
     if (mounted) setState(() { loading = true; error = null; });
     try {
       var permission = await Geolocator.checkPermission();
@@ -2260,7 +2290,8 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         throw Exception('مۆڵەتی GPS پێویستە بۆ دیاریکردنی شوێنی شۆفێر.');
       }
-      final position = await Geolocator.getCurrentPosition();
+      final position = currentPosition ?? await Geolocator.getCurrentPosition();
+      await _startLiveTracking();
       final start = LatLng(position.latitude, position.longitude);
       final uri = Uri.https('router.project-osrm.org',
         '/route/v1/driving/${start.longitude},${start.latitude};${widget.destination.longitude},${widget.destination.latitude}',
@@ -2320,7 +2351,16 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
       }
     } catch (e) {
       if (mounted) setState(() { loading = false; error = e.toString().replaceFirst('Exception: ', ''); });
+    } finally {
+      _routeRequestInProgress = false;
     }
+  }
+
+  @override
+  void dispose() {
+    _routeRefreshTimer?.cancel();
+    _positionSubscription?.cancel();
+    super.dispose();
   }
 
   @override
