@@ -715,7 +715,9 @@ class _MarketScreenState extends State<MarketScreen> {
       final driver = await FirebaseFirestore.instance
           .collection('driver_locations').doc(widget.user.uid).get();
       if (!mounted || driver.exists) return;
-      setState(() => tab = 1);
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => DriverSetupScreen(user: widget.user),
+      ));
     } catch (e) {
       debugPrint('GARAGE driver setup routing failed: $e');
     }
@@ -1660,7 +1662,7 @@ class _AddRoleChoiceScreenState extends State<AddRoleChoiceScreen> {
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(
         builder: (_) => role == 'driver'
-            ? LocationInfoScreen(user: widget.user)
+            ? DriverSetupScreen(user: widget.user)
             : const AddCargoScreen(),
       ));
     } on FirebaseException catch (e) {
@@ -3407,6 +3409,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ],
         ),
       );
+}
+
+class DriverSetupScreen extends StatelessWidget {
+  const DriverSetupScreen({super.key, required this.user});
+  final User user;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('زانیاری شۆفێر')),
+    body: SafeArea(child: LocationInfoScreen(user: user)),
+  );
 }
 
 class LocationInfoScreen extends StatefulWidget {
