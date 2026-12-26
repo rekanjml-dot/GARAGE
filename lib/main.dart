@@ -1754,8 +1754,6 @@ class AddCargoScreen extends StatefulWidget {
 class _AddCargoScreenState extends State<AddCargoScreen> {
   final from = TextEditingController();
   final to = TextEditingController();
-  final kind = TextEditingController();
-  final weight = TextEditingController();
   final notes = TextEditingController();
   final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
   String vehicle = 'بارهەڵگری ١٠ تەن';
@@ -1772,8 +1770,8 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
   ];
 
   Future<void> save() async {
-    if ([from, to, kind, weight, phone].any((c) => c.text.trim().isEmpty)) {
-      setState(() => error = 'هەموو خانە پێویستەکان، لەوانە ژمارەی تەلەفۆن، پڕ بکەرەوە');
+    if ([from, to, phone].any((c) => c.text.trim().isEmpty)) {
+      setState(() => error = 'شوێنی بار، شوێنی گەیشتن و ژمارەی تەلەفۆن پڕ بکەرەوە');
       return;
     }
     setState(() { saving = true; error = null; });
@@ -1790,8 +1788,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
         'to': toPlace == null ? to.text.trim() : '${toPlace!.governorate} - ${toPlace!.city}',
         if (fromPlace != null) 'fromLocation': {'governorate': fromPlace!.governorate, 'city': fromPlace!.city, 'latitude': fromPlace!.lat, 'longitude': fromPlace!.lng},
         if (toPlace != null) 'toLocation': {'governorate': toPlace!.governorate, 'city': toPlace!.city, 'latitude': toPlace!.lat, 'longitude': toPlace!.lng},
-        'kind': kind.text.trim(),
-        'weight': weight.text.trim(),
+        'kind': vehicle,
         'vehicle': vehicle,
         'notes': notes.text.trim(),
         'status': 'بەردەست',
@@ -1818,7 +1815,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
 
   @override
   void dispose() {
-    for (final c in [from, to, kind, weight, notes, phone]) { c.dispose(); }
+    for (final c in [from, to, notes, phone]) { c.dispose(); }
     super.dispose();
   }
 
@@ -1832,9 +1829,19 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             const SizedBox(height: 12),
             _locationField(title: 'شوێنی گەیشتن (بۆ)', controller: to, selected: toPlace, onSelect: (v) => setState(() { toPlace = v; to.text = '${v.governorate} - ${v.city}'; })),
             const SizedBox(height: 12),
-            TextField(controller: kind, decoration: const InputDecoration(labelText: 'جۆری بار', border: OutlineInputBorder())),
-            const SizedBox(height: 12),
-            TextField(controller: weight, decoration: const InputDecoration(labelText: 'کێشی بار', border: OutlineInputBorder())),
+            DropdownButtonFormField<String>(
+              value: vehicle,
+              decoration: const InputDecoration(labelText: 'جۆری بارهەڵگر', border: OutlineInputBorder()),
+              items: vehicles.map((v) => DropdownMenuItem(
+                value: v,
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(_vehicleIcon(v), size: 22, color: const Color(0xFFFFA12B)),
+                  const SizedBox(width: 10),
+                  Flexible(child: Text(v)),
+                ]),
+              )).toList(),
+              onChanged: (v) => setState(() => vehicle = v ?? vehicle),
+            ),
             const SizedBox(height: 12),
             TextField(
               controller: phone,
@@ -1845,23 +1852,6 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
                 prefixIcon: Icon(Icons.phone_outlined),
                 border: OutlineInputBorder(),
               ),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              value: vehicle,
-              decoration: const InputDecoration(labelText: 'جۆری بارهەڵگر', border: OutlineInputBorder()),
-              items: vehicles.map((v) => DropdownMenuItem(
-                value: v,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(_vehicleIcon(v), size: 22, color: const Color(0xFFFFA12B)),
-                    const SizedBox(width: 10),
-                    Flexible(child: Text(v)),
-                  ],
-                ),
-              )).toList(),
-              onChanged: (v) => setState(() => vehicle = v ?? vehicle),
             ),
             const SizedBox(height: 12),
             TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)', border: OutlineInputBorder())),
