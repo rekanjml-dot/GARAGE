@@ -3794,6 +3794,7 @@ class DriverRegistrationScreen extends StatefulWidget {
 }
 class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
   IraqPlace? currentPlace;
+  IraqPlace? destinationPlace;
   final phone = TextEditingController();
   String vehicle = 'بارهەڵگری ١٨ تەن';
   bool saving = false;
@@ -3814,19 +3815,19 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
   Future<void> _pickLocation({required bool current}) async {
     final picked = await Navigator.push<IraqPlace>(context, MaterialPageRoute(
       builder: (_) => CargoLocationPicker(
-        initial: currentPlace,
-        title: 'شوێنی ئێستات دیاری بکە',
+        initial: current ? currentPlace : destinationPlace,
+        title: current ? 'شوێنی ئێستا' : 'شوێنی مەبەست',
       ),
     ));
     if (picked == null || !mounted) return;
     setState(() {
-      currentPlace = picked;
+      if (current) { currentPlace = picked; } else { destinationPlace = picked; }
       error = null;
     });
   }
   Future<void> _save() async {
-    if (currentPlace == null || phone.text.trim().isEmpty) {
-      setState(() => error = 'شوێنی ئێستا و ژمارەی تەلەفۆن دیاری بکە.');
+    if (currentPlace == null || destinationPlace == null || phone.text.trim().isEmpty) {
+      setState(() => error = 'شوێنی ئێستا، شوێنی مەبەست و ژمارەی تەلەفۆن دیاری بکە.');
       return;
     }
     setState(() { saving = true; error = null; });
@@ -3838,9 +3839,9 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
         'photoUrl': profile['photoUrl'] ?? '',
         'latitude': currentPlace!.lat, 'longitude': currentPlace!.lng,
         'currentGovernorate': currentPlace!.governorate, 'currentCity': currentPlace!.city,
-        'destination': '',
-        'destinationLatitude': null, 'destinationLongitude': null,
-        'destinationGovernorate': '', 'destinationCity': '',
+        'destination': destinationPlace!.governorate + ' - ' + destinationPlace!.city,
+        'destinationLatitude': destinationPlace!.lat, 'destinationLongitude': destinationPlace!.lng,
+        'destinationGovernorate': destinationPlace!.governorate, 'destinationCity': destinationPlace!.city,
         'phone': phone.text.trim(), 'vehicle': vehicle, 'useGps': false,
         'availableForCargo': true, 'updatedAt': FieldValue.serverTimestamp(),
       };
@@ -3878,10 +3879,12 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const Text('زانیاری شۆفێر', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: Colors.white)),
       const SizedBox(height: 6),
-      const Text('شوێنی ئێستات دیاری بکە و زانیارییەکانی شۆفێر تەواو بکە.', style: TextStyle(color: Colors.white70)),
+      const Text('شوێنی ئێستا و شوێنی مەبەست دیاری بکە، پاشان زانیارییەکانی شۆفێر تەواو بکە.', style: TextStyle(color: Colors.white70)),
       const SizedBox(height: 14),
-      _locationTile(title: 'شوێنی ئێستام', hint: 'کرتە بکە بۆ نەخشە؛ GPS یان دیاریکردنی دەستی',
+      _locationTile(title: 'شوێنی ئێستا', hint: 'GPS یان دیاریکردنی دەستی لە نەخشە',
         place: currentPlace, icon: Icons.my_location, onTap: () => _pickLocation(current: true)),
+      _locationTile(title: 'شوێنی مەبەست', hint: 'شوێنی گەیشتن لە نەخشە دیاری بکە',
+        place: destinationPlace, icon: Icons.flag_outlined, onTap: () => _pickLocation(current: false)),
       const SizedBox(height: 12),
       TextField(controller: phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white),
         decoration: const InputDecoration(labelText: 'ژمارەی تەلەفۆن', prefixIcon: Icon(Icons.phone_outlined))),
