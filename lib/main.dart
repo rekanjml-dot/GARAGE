@@ -2861,26 +2861,44 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
     await shareLocation();
   }
 
-  Future<Map<String, String>?> _askDriverDetails() async {
-    final destination = TextEditingController();
+  Future<Map<String, dynamic>?> _askDriverDetails() async {
+    IraqPlace? currentPlace;
+    IraqPlace? destinationPlace;
     final phone = TextEditingController();
     String vehicle = 'بارهەڵگری ١٨ تۆن';
     try {
       final profile = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
       phone.text = (profile.data()?['phone'] ?? '').toString();
       if (!mounted) return null;
-      return await showDialog<Map<String, String>>(
+
+      currentPlace = await Navigator.push<IraqPlace>(context,
+        MaterialPageRoute(builder: (_) => const CargoLocationPicker()));
+      if (currentPlace == null || !mounted) return null;
+
+      destinationPlace = await Navigator.push<IraqPlace>(context,
+        MaterialPageRoute(builder: (_) => const CargoLocationPicker()));
+      if (destinationPlace == null || !mounted) return null;
+
+      return await showDialog<Map<String, dynamic>>(
         context: context,
         barrierDismissible: false,
         builder: (dialogContext) => StatefulBuilder(builder: (context, refresh) => AlertDialog(
           backgroundColor: const Color(0xFF102238),
           title: const Text('زانیاری شۆفێر', style: TextStyle(color: Colors.white)),
           content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Align(alignment: Alignment.centerRight, child: Text('شوێنی ئێستات بە GPS دیاری کراوە.', style: TextStyle(color: Colors.white70))),
-            const SizedBox(height: 12),
-            TextField(controller: destination, style: const TextStyle(color: Colors.white),
-              decoration: const InputDecoration(labelText: 'بۆ کوێ دەچیت؟', hintText: 'ناوی شار یان شوێن')),
-            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.my_location, color: Color(0xFFFFA12B)),
+              title: const Text('شوێنی ئێستا', style: TextStyle(color: Colors.white)),
+              subtitle: Text('${currentPlace!.governorate} - ${currentPlace.city}', style: const TextStyle(color: Colors.white70)),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.flag, color: Color(0xFFFFA12B)),
+              title: const Text('شوێنی مەبەست', style: TextStyle(color: Colors.white)),
+              subtitle: Text('${destinationPlace!.governorate} - ${destinationPlace.city}', style: const TextStyle(color: Colors.white70)),
+            ),
+            const SizedBox(height: 8),
             TextField(controller: phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white),
               decoration: const InputDecoration(labelText: 'ژمارەی تەلەفۆن')),
             const SizedBox(height: 12),
@@ -2899,12 +2917,20 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('پاشگەزبوونەوە')),
             FilledButton(onPressed: () {
-              if (destination.text.trim().isEmpty || phone.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی مەبەست و ژمارەی تەلەفۆن پڕ بکەرەوە.')));
+              if (phone.text.trim().isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ژمارەی تەلەفۆن پڕ بکەرەوە.')));
                 return;
               }
               Navigator.pop(dialogContext, {
-                'destination': destination.text.trim(),
+                'currentLatitude': currentPlace!.lat,
+                'currentLongitude': currentPlace!.lng,
+                'currentGovernorate': currentPlace!.governorate,
+                'currentCity': currentPlace!.city,
+                'destination': '${destinationPlace!.governorate} - ${destinationPlace.city}',
+                'destinationLatitude': destinationPlace.lat,
+                'destinationLongitude': destinationPlace.lng,
+                'destinationGovernorate': destinationPlace.governorate,
+                'destinationCity': destinationPlace.city,
                 'phone': phone.text.trim(),
                 'vehicle': vehicle,
               });
@@ -2913,7 +2939,6 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
         )),
       );
     } finally {
-      destination.dispose();
       phone.dispose();
     }
   }
@@ -2921,27 +2946,43 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   Future<void> shareLocation() async {
     setState(() { loading = true; error = null; });
     try {
-      if (!await Geolocator.isLocationServiceEnabled()) throw Exception('تکایە GPS ـی مۆبایل چالاک بکە.');
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) throw Exception('مۆڵەتی شوێنپێدان لە ڕێکخستنەکانی مۆبایل ڕێگەپێبدە.');
-      final position = await Geolocator.getCurrentPosition();
       final details = await _askDriverDetails();
       if (details == null) return;
+      final lat = (details['currentLatitude'] as num).toDouble();
+      final lng = (details['currentLongitude'] as num).toDouble();
       await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
-        'userId': widget.user.uid, 'latitude': position.latitude, 'longitude': position.longitude,
-        'destination': details['destination'], 'phone': details['phone'], 'vehicle': details['vehicle'],
-        'availableForCargo': true, 'updatedAt': FieldValue.serverTimestamp(),
+        'userId': widget.user.uid,
+        'latitude': lat,
+        'longitude': lng,
+        'currentGovernorate': details['currentGovernorate'],
+        'currentCity': details['currentCity'],
+        'destination': details['destination'],
+        'destinationLatitude': details['destinationLatitude'],
+        'destinationLongitude': details['destinationLongitude'],
+        'destinationGovernorate': details['destinationGovernorate'],
+        'destinationCity': details['destinationCity'],
+        'phone': details['phone'],
+        'vehicle': details['vehicle'],
+        'availableForCargo': true,
+        'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       if (!mounted) return;
-      setState(() { currentPosition = position; availableForCargo = true; });
-      mapController.move(LatLng(position.latitude, position.longitude), 12);
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێن و زانیارییەکانت تۆمار کران.')));
+      setState(() {
+        currentPosition = Position(
+          latitude: lat, longitude: lng, timestamp: DateTime.now(),
+          accuracy: 0, altitude: 0, heading: 0, speed: 0, speedAccuracy: 0,
+          altitudeAccuracy: 0, headingAccuracy: 0, speedAccuracyMps: 0,
+        );
+        availableForCargo = true;
+      });
+      mapController.move(LatLng(lat, lng), 12);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی ئێستا و مەبەستت تۆمار کران.')));
     } catch (e) {
       if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
-    } finally { if (mounted) setState(() => loading = false); }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
   }
-
 
   Future<void> _showDriverOfferForm(String driverId, Map<String, dynamic> driverData) async {
     final description = TextEditingController();
