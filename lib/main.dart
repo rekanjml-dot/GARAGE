@@ -1011,7 +1011,8 @@ class _MarketScreenState extends State<MarketScreen> {
                   child: _homeShortcutCard(
                     icon: Icons.inventory_2_rounded,
                     label: tr('بارەکان', 'الحمولات'),
-                    onTap: () => setState(() => search = ''),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => CargoDirectoryScreen(currentUser: widget.user))),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -1869,6 +1870,120 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
       );
 }
 
+
+class CargoDirectoryScreen extends StatefulWidget {
+  const CargoDirectoryScreen({super.key, required this.currentUser});
+  final User currentUser;
+  @override
+  State<CargoDirectoryScreen> createState() => _CargoDirectoryScreenState();
+}
+
+class _CargoDirectoryScreenState extends State<CargoDirectoryScreen> {
+  String search = '';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF071321),
+    appBar: AppBar(title: const Text('بارە بەردەستەکان')),
+    body: Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+        child: TextField(
+          onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: 'گەڕان بە شوێن، جۆری بار یان بارهەڵگر...',
+          ),
+        ),
+      ),
+      Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('cargo')
+          .where('status', isEqualTo: 'بەردەست')
+          .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) return const Center(
+            child: Text('نەتوانرا بارە بەردەستەکان بخوێندرێنەوە.', style: TextStyle(color: Colors.white70)),
+          );
+          if (!snapshot.hasData) return const Center(
+            child: CircularProgressIndicator(color: Color(0xFFFF8500)),
+          );
+          final docs = snapshot.data!.docs.where((doc) {
+            final d = doc.data();
+            final text = '${d['from'] ?? ''} ${d['to'] ?? ''} ${d['kind'] ?? ''} ${d['vehicle'] ?? ''} ${d['weight'] ?? ''} ${d['ownerName'] ?? ''}'.toLowerCase();
+            return text.contains(search);
+          }).toList();
+          docs.sort((a, b) {
+            final av = a.data()['createdAt'];
+            final bv = b.data()['createdAt'];
+            final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+            final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+            return bt.compareTo(at);
+          });
+          if (docs.isEmpty) return const Center(
+            child: Text('هیچ باری بەردەست نییە.', style: TextStyle(color: Colors.white70)),
+          );
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+            itemCount: docs.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final doc = docs[index];
+              final d = doc.data();
+              return Card(
+                color: const Color(0xFF142338),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => CargoDetailsScreen(user: widget.currentUser, cargoId: doc.id, cargo: d),
+                  )),
+                  child: Padding(
+                    padding: const EdgeInsets.all(15),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        const Icon(Icons.inventory_2, color: Color(0xFFFF8500)),
+                        const SizedBox(width: 9),
+                        Expanded(child: Text((d['kind'] ?? 'بار').toString(),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 17))),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(color: const Color(0xFF087F55), borderRadius: BorderRadius.circular(8)),
+                          child: const Text('بەردەست', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                        ),
+                      ]),
+                      const SizedBox(height: 12),
+                      Row(children: [
+                        const Icon(Icons.trip_origin, color: Color(0xFFFFA12B), size: 18),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text('${d['from'] ?? ''}  ←  ${d['to'] ?? ''}',
+                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600))),
+                      ]),
+                      const SizedBox(height: 10),
+                      Wrap(spacing: 14, runSpacing: 7, children: [
+                        _cargoMeta(Icons.scale_outlined, (d['weight'] ?? '').toString()),
+                        _cargoMeta(Icons.local_shipping_outlined, (d['vehicle'] ?? '').toString()),
+                      ]),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        CircleAvatar(radius: 14, backgroundColor: const Color(0xFF263B55),
+                          backgroundImage: garageProfileImage((d['ownerPhotoUrl'] ?? '').toString()),
+                          child: (d['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 16, color: Colors.white70) : null),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text((d['ownerName'] ?? 'خاوەن بار').toString(),
+                          style: const TextStyle(color: Colors.white70))),
+                        const Icon(Icons.chevron_right, color: Color(0xFFFFA12B)),
+                      ]),
+                    ]),
+                  ),
+                ),
+              );
+            },
+          );
+        },
+      )),
+    ]),
+  );
+}
 
 class DriverDirectoryScreen extends StatefulWidget {
   const DriverDirectoryScreen({super.key, required this.currentUser});
