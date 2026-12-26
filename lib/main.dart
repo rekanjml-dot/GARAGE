@@ -1353,92 +1353,97 @@ class _MarketScreenState extends State<MarketScreen> {
                         ),
                       );
                     }
-                    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                      const Padding(
-                        padding: EdgeInsets.only(bottom: 10),
-                        child: Text('پۆستەکانی من', style: TextStyle(color: Color(0xFFFFA52F), fontSize: 18, fontWeight: FontWeight.bold)),
-                      ),
-                      ...posts.map((post) {
-                        final cargo = post.data();
-                        return Card(
-                          color: const Color(0xFF172B40),
-                          margin: const EdgeInsets.only(bottom: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(color: Color(0xFF30445D)),
-                          ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                              Row(children: [
-                                const Icon(Icons.inventory_2_rounded, color: Color(0xFFFFA52F)),
-                                const SizedBox(width: 8),
-                                Expanded(child: Text((cargo['kind'] ?? 'بار').toString(),
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                                  decoration: BoxDecoration(color: const Color(0xFF263B55), borderRadius: BorderRadius.circular(20)),
-                                  child: Text((cargo['status'] ?? 'بەردەست').toString(),
-                                    style: const TextStyle(color: Color(0xFFFFB45C), fontSize: 11, fontWeight: FontWeight.bold)),
-                                ),
-                              ]),
-                              const SizedBox(height: 10),
-                              Row(children: [
-                                const Icon(Icons.route_rounded, color: Color(0xFFFFA52F), size: 18),
-                                const SizedBox(width: 7),
-                                Expanded(child: Text(
-                                  '${(cargo['from'] ?? '').toString()}  ←  ${(cargo['to'] ?? '').toString()}',
-                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                                )),
-                              ]),
-                              const SizedBox(height: 8),
-                              Wrap(spacing: 14, runSpacing: 6, children: [
-                                _compactProfileMeta(Icons.scale_outlined, (cargo['weight'] ?? '').toString()),
-                                _compactProfileMeta(Icons.local_shipping_outlined, (cargo['vehicle'] ?? '').toString()),
-                              ]),
-                              if ((cargo['notes'] ?? '').toString().trim().isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: Text((cargo['notes']).toString(), style: const TextStyle(color: Colors.white70)),
-                                ),
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: AlignmentDirectional.centerEnd,
-                                child: TextButton.icon(
-                                  onPressed: () async {
-                                    final ok = await showDialog<bool>(
-                                      context: context,
-                                      builder: (dialogContext) => AlertDialog(
-                                        title: const Text('سڕینەوەی پۆست'),
-                                        content: const Text('دڵنیایت دەتەوێت ئەم پۆستە بسڕیتەوە؟'),
-                                        actions: [
-                                          TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
-                                          FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
-                                        ],
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 6, top: 2),
+                          child: Text('پۆستەکانی من', style: TextStyle(color: Color(0xFFFFA52F), fontSize: 16, fontWeight: FontWeight.bold)),
+                        ),
+                        ...posts.asMap().entries.map((entry) {
+                          final post = entry.value;
+                          final cargo = post.data();
+                          final kind = (cargo['kind'] ?? 'بار').toString();
+                          final from = (cargo['from'] ?? '').toString();
+                          final to = (cargo['to'] ?? '').toString();
+                          final status = (cargo['status'] ?? 'بەردەست').toString();
+                          final weight = (cargo['weight'] ?? '').toString().trim();
+                          final vehicle = (cargo['vehicle'] ?? '').toString().trim();
+                          final meta = [weight, vehicle].where((v) => v.isNotEmpty).join(' · ');
+                          return Column(
+                            children: [
+                              InkWell(
+                                onTap: () => Navigator.push(context, MaterialPageRoute(
+                                  builder: (_) => CargoDetailsScreen(user: widget.user, cargoId: post.id, cargo: cargo))),
+                                borderRadius: BorderRadius.circular(9),
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                                  child: Row(
+                                    children: [
+                                      const Icon(Icons.inventory_2_outlined, color: Color(0xFFFFA52F), size: 20),
+                                      const SizedBox(width: 9),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(children: [
+                                              Expanded(child: Text(kind, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13))),
+                                              const SizedBox(width: 6),
+                                              Text(status, style: const TextStyle(color: Color(0xFFFFB45C), fontSize: 10)),
+                                            ]),
+                                            const SizedBox(height: 2),
+                                            Text('$from ← $to', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                                            if (meta.isNotEmpty)
+                                              Text(meta, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                                          ],
+                                        ),
                                       ),
-                                    );
-                                    if (ok == true) {
-                                      try {
-                                        await FirebaseFirestore.instance.collection('cargo').doc(post.id).delete();
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
-                                        }
-                                      } on FirebaseException catch (e) {
-                                        if (context.mounted) {
-                                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
-                                        }
-                                      }
-                                    }
-                                  },
-                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                                  label: const Text('سڕینەوەی پۆست'),
+                                      const SizedBox(width: 5),
+                                      const Icon(Icons.chevron_right, color: Color(0xFFFFA52F), size: 19),
+                                      IconButton(
+                                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                        padding: EdgeInsets.zero,
+                                        tooltip: 'سڕینەوەی پۆست',
+                                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
+                                        onPressed: () async {
+                                          final ok = await showDialog<bool>(
+                                            context: context,
+                                            builder: (dialogContext) => AlertDialog(
+                                              title: const Text('سڕینەوەی پۆست'),
+                                              content: const Text('دڵنیایت دەتەوێت ئەم پۆستە بسڕیتەوە؟'),
+                                              actions: [
+                                                TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
+                                                FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
+                                              ],
+                                            ),
+                                          );
+                                          if (ok == true) {
+                                            try {
+                                              await FirebaseFirestore.instance.collection('cargo').doc(post.id).delete();
+                                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                                const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
+                                            } on FirebaseException catch (e) {
+                                              if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                                SnackBar(content: Text(e.message ?? e.code)));
+                                            }
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ]),
-                          ),
-                        );
-                      }),
-                    ]);
+                              if (entry.key != posts.length - 1)
+                                const Divider(height: 1, color: Color(0xFF263B55)),
+                            ],
+                          );
+                        }),
+                      ],
+                    );
                   },
                 ),
                 const SizedBox(height: 14),
