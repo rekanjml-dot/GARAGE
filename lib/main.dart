@@ -849,7 +849,7 @@ class _MarketScreenState extends State<MarketScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Image.asset(
-              'assets/garage_header.webp',
+              'assets/garage-logo.png',
               width: 202,
               height: 54,
               fit: BoxFit.contain,
