@@ -2671,6 +2671,46 @@ class NotificationsScreen extends StatelessWidget {
             ListTile(title: const Text('مەبەست', style: TextStyle(color: Colors.white70)),
               subtitle: Text((offer['destination'] ?? '—').toString(), style: const TextStyle(color: Colors.white))),
             Text('دۆخ: ${offer['status'] ?? 'pending'}', style: const TextStyle(color: Colors.white70)),
+            if (offer['status'] == 'accepted') ...[
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: const Text('چات لەگەڵ خاوەن بار'),
+                onPressed: () {
+                  final ownerId = (offer['ownerId'] ?? '').toString();
+                  final ids = [user.uid, ownerId]..sort();
+                  final chatId = ids.join('_');
+                  Navigator.pop(sheetContext);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                    user: user, chatId: chatId,
+                    title: 'چات لەگەڵ ${offer['ownerName'] ?? 'خاوەن بار'}',
+                  )));
+                },
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                icon: const Icon(Icons.map_outlined),
+                label: const Text('کردنەوەی نەخشە و GPS'),
+                onPressed: () {
+                  final pickup = offer['pickupLocation'];
+                  if (pickup is! Map || pickup['latitude'] is! num || pickup['longitude'] is! num) {
+                    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی بار لە نەخشەدا دیاری نەکراوە.')));
+                    return;
+                  }
+                  final ownerId = (offer['ownerId'] ?? '').toString();
+                  final destination = LatLng((pickup['latitude'] as num).toDouble(), (pickup['longitude'] as num).toDouble());
+                  Navigator.pop(sheetContext);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => CargoRouteScreen(
+                    destination: destination,
+                    cargoName: (offer['cargoKind'] ?? 'بار').toString(),
+                    cargoId: offerId,
+                    driverId: user.uid,
+                    ownerId: ownerId,
+                    offerId: offerId,
+                  )));
+                },
+              ),
+            ],
             if (offer['status'] == 'pending') ...[
               const SizedBox(height: 12),
               Row(children: [
