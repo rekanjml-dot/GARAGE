@@ -49,8 +49,110 @@ jobs:
         run: |
           ACTIVITY=$(find android/app/src/main/kotlin -name MainActivity.kt -print -quit)
           test -n "$ACTIVITY"
-          sed -i 's/^package com\\.garage\\.garage$/package com.garage.app/' "$ACTIVITY"
-          grep -q '^package com.garage.app$' "$ACTIVITY"
+          python3 - "$ACTIVITY" <<'PY'
+          from pathlib import Path
+          import sys
+          p = Path(sys.argv[1])
+          s = p.read_text()
+          lines = s.splitlines()
+          for i, line in enumerate(lines):
+              if line.startswith("package "):
+                  lines[i] = "package com.garage.app"
+                  break
+          else:
+              raise SystemExit("MainActivity package declaration not found")
+          p.write_text("\\n".join(lines) + "\\n")
+          PY
+          grep -q '^package com.garage.app
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate GARAGE launcher icons
+        run: dart run flutter_launcher_icons
+
+      - name: Generate GARAGE launcher icons
+        run: dart run flutter_launcher_icons
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK for parallel tests
+        uses: actions/upload-artifact@v4
+        with:
+          name: GARAGE-APK-candidate
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 2
+
+  smoke-test:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download APK candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: GARAGE-APK-candidate
+          path: candidate
+
+      - name: Launch GARAGE on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: 'yes'
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install candidate/app-release.apk
+            adb shell monkey -p com.garage.app 1
+            sleep 10
+            adb shell pidof com.garage.app
+
+  validate-apk:
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download APK candidate
+        uses: actions/download-artifact@v4
+        with:
+          name: GARAGE-APK-candidate
+          path: candidate
+
+      - name: Validate APK package and signature
+        run: |
+          APK="candidate/app-release.apk"
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          test -s "$APK"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.garage.app'"
+          "$APKSIGNER" verify --verbose "$APK"
+
+  publish:
+    needs: [build, validate-apk, smoke-test]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Download tested APK
+        uses: actions/download-artifact@v4
+        with:
+          name: GARAGE-APK-candidate
+          path: candidate
+
+      - name: Verify APK signature
+        run: |
+          APK="candidate/app-release.apk"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          test -f "$APK"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+
+      - name: Upload verified GARAGE APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GARAGE-APK
+          path: candidate/app-release.apk
+          retention-days: 14
+ "$ACTIVITY"
 
       - name: Install dependencies
         run: flutter pub get
