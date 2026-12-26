@@ -1299,8 +1299,9 @@ const iraqPlaces = <IraqPlace>[
 ];
 
 class CargoLocationPicker extends StatefulWidget {
-  const CargoLocationPicker({super.key, this.initial});
+  const CargoLocationPicker({super.key, this.initial, this.title = 'دیاریکردنی شوێن'});
   final IraqPlace? initial;
+  final String title;
   @override
   State<CargoLocationPicker> createState() => _CargoLocationPickerState();
 }
@@ -1369,7 +1370,7 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
     final point = tapped ?? LatLng(selected.lat, selected.lng);
     return Scaffold(
       backgroundColor: const Color(0xFF071321),
-      appBar: AppBar(title: const Text('دیاریکردنی شوێن')),
+      appBar: AppBar(title: Text(widget.title)),
       body: Column(children: [
         Padding(padding: const EdgeInsets.all(12), child: Column(children: [
           DropdownButtonFormField<String>(
@@ -1404,7 +1405,7 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
             padding: const EdgeInsets.only(top: 6),
             child: Text(locationError!, style: const TextStyle(color: Colors.redAccent)),
           ),
-          const Text('یان لەسەر نەخشە کلیک بکە بۆ دیاریکردنی وردی شوێنی بار.', style: TextStyle(color: Colors.white70)),
+          const Text('یان لەسەر نەخشە کلیک بکە بۆ دیاریکردنی وردی شوێن.', style: TextStyle(color: Colors.white70)),
         ])),
         Expanded(child: FlutterMap(
           mapController: controller,
@@ -2872,11 +2873,11 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       if (!mounted) return null;
 
       currentPlace = await Navigator.push<IraqPlace>(context,
-        MaterialPageRoute(builder: (_) => const CargoLocationPicker()));
+        MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'دیاریکردنی شوێنی ئێستا')));
       if (currentPlace == null || !mounted) return null;
 
       destinationPlace = await Navigator.push<IraqPlace>(context,
-        MaterialPageRoute(builder: (_) => const CargoLocationPicker()));
+        MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'دیاریکردنی شوێنی مەبەست')));
       if (destinationPlace == null || !mounted) return null;
 
       return await showDialog<Map<String, dynamic>>(
