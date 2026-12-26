@@ -779,9 +779,15 @@ class _MarketScreenState extends State<MarketScreen> {
                       builder: (_) => NotificationsScreen(user: widget.user))),
                     icon: Stack(clipBehavior: Clip.none, children: [
                       const Icon(Icons.notifications_none_rounded, color: Colors.white70, size: 27),
-                      if (count > 0) Positioned(right: -7, top: -6, child: Container(
+                      if (count > 0) Positioned(right: -9, top: -7, child: Container(
+                        constraints: const BoxConstraints(minWidth: 19, minHeight: 19),
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                        decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF8500),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF071321), width: 1.5),
+                        ),
                         child: Text(count > 99 ? '99+' : '$count',
                           style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
                       )),
