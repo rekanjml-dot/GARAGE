@@ -1670,7 +1670,7 @@ class _AddRoleChoiceScreenState extends State<AddRoleChoiceScreen> {
       if (!mounted) return;
       Navigator.pushReplacement(context, MaterialPageRoute(
         builder: (_) => role == 'driver'
-            ? DriverSetupScreen(user: widget.user)
+            ? DriverRegistrationScreen(user: widget.user)
             : const AddCargoScreen(),
       ));
     } on FirebaseException catch (e) {
@@ -3462,6 +3462,125 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ],
         ),
       );
+}
+
+class DriverRegistrationScreen extends StatefulWidget {
+  const DriverRegistrationScreen({super.key, required this.user});
+  final User user;
+  @override
+  State<DriverRegistrationScreen> createState() => _DriverRegistrationScreenState();
+}
+class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
+  IraqPlace? currentPlace;
+  IraqPlace? destinationPlace;
+  final phone = TextEditingController();
+  String vehicle = 'بارهەڵگری ١٨ تەن';
+  bool saving = false;
+  String? error;
+  static const vehicles = [
+    'پیکاپ', 'تریلەی تەخت', 'تریلەی بارە قورسەکان', 'تریلەی ساردکەرەوە',
+    'تریلەی چادر', 'بارهەڵگری ١٨ تەن', 'بارهەڵگری ١٠ تەن',
+    'بارهەڵگری ٦ تەن', 'بارهەڵگری ٢ تەن',
+  ];
+  @override
+  void initState() { super.initState(); _loadPhone(); }
+  Future<void> _loadPhone() async {
+    try {
+      final profile = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
+      if (mounted) phone.text = (profile.data()?['phone'] ?? widget.user.phoneNumber ?? '').toString();
+    } catch (_) {}
+  }
+  Future<void> _pickLocation({required bool current}) async {
+    final picked = await Navigator.push<IraqPlace>(context, MaterialPageRoute(
+      builder: (_) => CargoLocationPicker(
+        initial: current ? currentPlace : destinationPlace,
+        title: current ? 'شوێنی ئێستات دیاری بکە' : 'شوێنی مەبەستت دیاری بکە',
+      ),
+    ));
+    if (picked == null || !mounted) return;
+    setState(() {
+      if (current) { currentPlace = picked; } else { destinationPlace = picked; }
+      error = null;
+    });
+  }
+  Future<void> _save() async {
+    if (currentPlace == null || destinationPlace == null || phone.text.trim().isEmpty) {
+      setState(() => error = 'شوێنی ئێستا، شوێنی مەبەست و ژمارەی تەلەفۆن دیاری بکە.');
+      return;
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      final profileSnap = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
+      final profile = profileSnap.data() ?? <String, dynamic>{};
+      final locationData = <String, dynamic>{
+        'userId': widget.user.uid, 'name': profile['name'] ?? 'شۆفێر',
+        'photoUrl': profile['photoUrl'] ?? '',
+        'latitude': currentPlace!.lat, 'longitude': currentPlace!.lng,
+        'currentGovernorate': currentPlace!.governorate, 'currentCity': currentPlace!.city,
+        'destination': destinationPlace!.governorate + ' - ' + destinationPlace!.city,
+        'destinationLatitude': destinationPlace!.lat, 'destinationLongitude': destinationPlace!.lng,
+        'destinationGovernorate': destinationPlace!.governorate, 'destinationCity': destinationPlace!.city,
+        'phone': phone.text.trim(), 'vehicle': vehicle, 'useGps': false,
+        'availableForCargo': true, 'updatedAt': FieldValue.serverTimestamp(),
+      };
+      await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+        'phone': phone.text.trim(), 'role': 'driver',
+      }, SetOptions(merge: true));
+      await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid)
+        .set(locationData, SetOptions(merge: true));
+      if (!mounted) return;
+      Navigator.pushReplacement(context, MaterialPageRoute(
+        builder: (_) => DriverSetupScreen(user: widget.user),
+      ));
+    } on FirebaseException catch (e) {
+      if (mounted) setState(() => error = e.message ?? e.code);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString());
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+  Widget _locationTile({required String title, required String hint, required IraqPlace? place, required VoidCallback onTap, required IconData icon}) {
+    return Card(color: const Color(0xFF111F31), child: ListTile(
+      onTap: saving ? null : onTap,
+      leading: Icon(icon, color: const Color(0xFFFFA12B), size: 28),
+      title: Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      subtitle: Text(place == null ? hint : place.governorate + ' - ' + place.city, style: const TextStyle(color: Colors.white70)),
+      trailing: const Icon(Icons.map_outlined, color: Color(0xFFFFA12B)),
+    ));
+  }
+  @override
+  void dispose() { phone.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('تۆمارکردنی شۆفێر')),
+    body: ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('زانیاری شۆفێر', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: Colors.white)),
+      const SizedBox(height: 6),
+      const Text('سەرەتا شوێنی ئێستا و مەبەستت لەسەر نەخشە دیاری بکە، پاشان زانیارییەکان تەواو بکە.', style: TextStyle(color: Colors.white70)),
+      const SizedBox(height: 14),
+      _locationTile(title: 'شوێنی ئێستام', hint: 'کرتە بکە بۆ نەخشە؛ GPS یان دیاریکردنی دەستی',
+        place: currentPlace, icon: Icons.my_location, onTap: () => _pickLocation(current: true)),
+      _locationTile(title: 'شوێنی مەبەستم (بۆ کوێ دەچم)', hint: 'کرتە بکە بۆ هەڵبژاردنی شوێنی مەبەست',
+        place: destinationPlace, icon: Icons.flag_outlined, onTap: () => _pickLocation(current: false)),
+      const SizedBox(height: 12),
+      TextField(controller: phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white),
+        decoration: const InputDecoration(labelText: 'ژمارەی تەلەفۆن', prefixIcon: Icon(Icons.phone_outlined))),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        value: vehicle, isExpanded: true, dropdownColor: const Color(0xFF17283B),
+        decoration: const InputDecoration(labelText: 'جۆری ئۆتۆمبێل', prefixIcon: Icon(Icons.local_shipping_outlined)),
+        items: vehicles.map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.white)))).toList(),
+        onChanged: saving ? null : (v) => setState(() => vehicle = v ?? vehicle),
+      ),
+      if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
+        child: Text(error!, style: const TextStyle(color: Colors.redAccent))),
+      const SizedBox(height: 18),
+      FilledButton.icon(onPressed: saving ? null : _save,
+        icon: saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.check_circle_outline),
+        label: Text(saving ? 'تۆمار دەکرێت...' : 'تۆمارکردن و چوونە سەر نەخشە')),
+    ]),
+  );
 }
 
 class DriverSetupScreen extends StatelessWidget {
