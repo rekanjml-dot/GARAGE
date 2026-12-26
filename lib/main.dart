@@ -758,7 +758,7 @@ class _MarketScreenState extends State<MarketScreen> {
                       parent: ClampingScrollPhysics(),
                     ),
                     child: Column(children: [
-                       SizedBox(height: 88, child: _garageTopBar()),
+                       _garageScrollingHeader(),
                        _marketHeader(isOwner),
                        cargoFeed(),
                      ]),
@@ -858,6 +858,32 @@ class _MarketScreenState extends State<MarketScreen> {
       );
     },
   );
+
+  Widget _garageScrollingHeader() {
+    final bar = _garageTopBar() as AppBar;
+    return Container(
+      height: 88,
+      padding: const EdgeInsets.only(left: 8, right: 4),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF020611),
+            Color(0xFF12345A),
+            Color(0xFF0A1B30),
+            Color(0xFF03070D),
+          ],
+        ),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: bar.title ?? const SizedBox.shrink()),
+          ...(bar.actions ?? const <Widget>[]),
+        ],
+      ),
+    );
+  }
 
   PreferredSizeWidget _garageTopBar() => AppBar(
         primary: false,
