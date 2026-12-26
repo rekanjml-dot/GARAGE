@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
@@ -814,19 +815,13 @@ class _MarketScreenState extends State<MarketScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 14,
-        title: Row(
-          children: [
-            const Icon(Icons.local_shipping_rounded, color: Color(0xFFFF8500), size: 48),
-            const SizedBox(width: 9),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                Text('گەراج', style: TextStyle(color: Colors.white, fontSize: 21, height: 1.05, fontWeight: FontWeight.w900)),
-                Text('GARAGE', style: TextStyle(color: Colors.white, fontSize: 17, height: 1.1, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-              ],
-            ),
-          ],
+        title: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 7),
+          child: SvgPicture.asset(
+            'assets/garage_header.svg',
+            fit: BoxFit.contain,
+            alignment: Alignment.centerLeft,
+          ),
         ),
         actions: [
           StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
