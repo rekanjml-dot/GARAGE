@@ -3467,34 +3467,72 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       phone.text = (profile.data()?['phone'] ?? '').toString();
       if (!mounted) return null;
 
-      if (!await Geolocator.isLocationServiceEnabled()) {
-        throw Exception('GPS ـی مۆبایل چالاک بکە.');
-      }
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-        throw Exception('مۆڵەتی GPS بۆ ئەپی GARAGE ڕێگەپێبدە.');
-      }
-      final gpsPosition = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 20),
+      // Let the driver choose GPS or manual location; GPS failure never blocks manual entry.
+      final locationMethod = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          backgroundColor: const Color(0xFF102238),
+          title: const Text('شوێنی ئێستات چۆن دیاری دەکەیت؟', style: TextStyle(color: Colors.white)),
+          content: const Text('دەتوانیت شوێنی ئێستا بە GPS وەربگریت یان شار و قەزاکە بە دەست هەڵبژێریت.',
+            style: TextStyle(color: Colors.white70)),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, 'manual'), child: const Text('بە دەستی دیاری بکەم')),
+            FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, 'gps'),
+              icon: const Icon(Icons.my_location), label: const Text('شوێنی ئێستا بە GPS')),
+          ],
         ),
       );
-      final nearest = iraqPlaces.reduce((a, b) {
-        final distance = Distance();
-        final point = LatLng(gpsPosition.latitude, gpsPosition.longitude);
-        final da = distance.as(LengthUnit.Kilometer, point, LatLng(a.lat, a.lng));
-        final db = distance.as(LengthUnit.Kilometer, point, LatLng(b.lat, b.lng));
-        return da <= db ? a : b;
-      });
-      currentPlace = IraqPlace(nearest.governorate, nearest.city,
-        gpsPosition.latitude, gpsPosition.longitude);
+      if (locationMethod == null || !mounted) return null;
+
+      if (locationMethod == 'gps') {
+        try {
+          if (!await Geolocator.isLocationServiceEnabled()) {
+            throw Exception('GPS ـی مۆبایل چالاک نییە.');
+          }
+          var permission = await Geolocator.checkPermission();
+          if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
+          if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+            throw Exception('مۆڵەتی شوێنپێدان ڕێگەپێدراو نییە.');
+          }
+          final position = await Geolocator.getCurrentPosition(
+            locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
+          );
+          final nearest = iraqPlaces.reduce((a, b) {
+            final distance = Distance();
+            final point = LatLng(position.latitude, position.longitude);
+            final da = distance.as(LengthUnit.Kilometer, point, LatLng(a.lat, a.lng));
+            final db = distance.as(LengthUnit.Kilometer, point, LatLng(b.lat, b.lng));
+            return da <= db ? a : b;
+          });
+          currentPlace = IraqPlace(nearest.governorate, nearest.city, position.latitude, position.longitude);
+        } catch (e) {
+          if (!mounted) return null;
+          final useManual = await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              backgroundColor: const Color(0xFF102238),
+              title: const Text('GPS بەردەست نییە', style: TextStyle(color: Colors.white)),
+              content: Text('${e.toString().replaceFirst('Exception: ', '')}\nدەتەوێت شوێنەکەت بە دەستی دیاری بکەیت؟',
+                style: const TextStyle(color: Colors.white70)),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('پاشگەزبوونەوە')),
+                FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بە دەستی دیاری بکە')),
+              ],
+            ),
+          );
+          if (useManual != true || !mounted) return null;
+        }
+      }
+
+      if (currentPlace == null) {
+        currentPlace = await Navigator.push<IraqPlace>(context,
+          MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'شوێنی ئێستات دیاری بکە')));
+        if (currentPlace == null || !mounted) return null;
+      }
 
       destinationPlace = await Navigator.push<IraqPlace>(context,
-        MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'دیاریکردنی شوێنی مەبەست')));
+        MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'بۆ کوێ دەچیت؟')));
       if (destinationPlace == null || !mounted) return null;
 
       return await showDialog<Map<String, dynamic>>(
@@ -3509,12 +3547,24 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
               leading: const Icon(Icons.my_location, color: Color(0xFFFFA12B)),
               title: const Text('شوێنی ئێستا', style: TextStyle(color: Colors.white)),
               subtitle: Text('${currentPlace!.governorate} - ${currentPlace.city}', style: const TextStyle(color: Colors.white70)),
+              trailing: IconButton(icon: const Icon(Icons.edit_location_alt, color: Color(0xFFFFA12B)),
+                onPressed: () async {
+                  final picked = await Navigator.push<IraqPlace>(context,
+                    MaterialPageRoute(builder: (_) => CargoLocationPicker(initial: currentPlace, title: 'گۆڕینی شوێنی ئێستا')));
+                  if (picked != null) refresh(() => currentPlace = picked);
+                }),
             ),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.flag, color: Color(0xFFFFA12B)),
               title: const Text('شوێنی مەبەست', style: TextStyle(color: Colors.white)),
               subtitle: Text('${destinationPlace!.governorate} - ${destinationPlace.city}', style: const TextStyle(color: Colors.white70)),
+              trailing: IconButton(icon: const Icon(Icons.edit_location_alt, color: Color(0xFFFFA12B)),
+                onPressed: () async {
+                  final picked = await Navigator.push<IraqPlace>(context,
+                    MaterialPageRoute(builder: (_) => CargoLocationPicker(initial: destinationPlace, title: 'گۆڕینی شوێنی مەبەست')));
+                  if (picked != null) refresh(() => destinationPlace = picked);
+                }),
             ),
             const SizedBox(height: 8),
             TextField(controller: phone, keyboardType: TextInputType.phone, style: const TextStyle(color: Colors.white),
@@ -3522,10 +3572,11 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: vehicle,
+              isExpanded: true,
               dropdownColor: const Color(0xFF17283B),
               decoration: const InputDecoration(labelText: 'جۆری ئۆتۆمبێل'),
               items: const [
-                'Pickup', 'ترێلەی تەخت', 'ترێلەی گەلابەتر', 'ترێلەی ساردکەرەوە',
+                'Pickup', 'ترێلەی تەخت', 'ترێلەی بارە قورسەکان', 'ترێلەی ساردکەرەوە',
                 'ترێلەی چادر', 'بارهەڵگری ١٨ تۆن', 'بارهەڵگری ١٠ تۆن',
                 'بارهەڵگری ٦ تۆن', 'بارهەڵگری ٢ تۆن'
               ].map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.white)))).toList(),
