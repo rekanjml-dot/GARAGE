@@ -3010,35 +3010,81 @@ class PublicUserProfileScreen extends StatelessWidget {
                     ...posts.map((post) {
                       final cargo = post.data();
                       final canDelete = currentUser.uid == userId;
+                      final from = (cargo['from'] ?? 'شوێنی بار').toString();
+                      final to = (cargo['to'] ?? 'شوێنی گەیاندن').toString();
+                      final vehicle = (cargo['vehicle'] ?? '').toString().trim();
+                      final status = (cargo['status'] ?? '').toString().trim();
                       return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(color: const Color(0xFF20364D), borderRadius: BorderRadius.circular(12)),
+                        margin: const EdgeInsets.only(bottom: 7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF20364D),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(color: const Color(0xFF344B63)),
+                        ),
                         child: ListTile(
-                          title: Text((cargo['kind'] ?? 'بار').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                          subtitle: Text((cargo['from'] ?? '').toString() + ' ← ' + (cargo['to'] ?? '').toString() + '\n' + (cargo['vehicle'] ?? '').toString() + ' · ' + (cargo['status'] ?? '').toString(), style: const TextStyle(color: Colors.white70)),
-                          isThreeLine: true,
-                          trailing: canDelete ? IconButton(
-                            tooltip: 'سڕینەوەی پۆست',
-                            icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
-                            onPressed: () async {
-                              final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
-                                title: const Text('سڕینەوەی پۆست'),
-                                content: const Text('دڵنیایت دەتەوێت ئەم پۆستە بسڕیتەوە؟'),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
-                                  FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
-                                ],
-                              ));
-                              if (ok == true) {
-                                try {
-                                  await FirebaseFirestore.instance.collection('cargo').doc(post.id).delete();
-                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
-                                } on FirebaseException catch (e) {
-                                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('نەتوانرا پۆستەکە بسڕدرێتەوە: ' + (e.message ?? e.code))));
-                                }
-                              }
-                            },
-                          ) : null,
+                          dense: true,
+                          visualDensity: const VisualDensity(horizontal: 0, vertical: -2),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 1),
+                          minVerticalPadding: 4,
+                          leading: const CircleAvatar(
+                            radius: 17,
+                            backgroundColor: Color(0x33FFFF8500),
+                            child: Icon(Icons.inventory_2_outlined, color: Color(0xFFFFA12B), size: 18),
+                          ),
+                          title: Text(
+                            (cargo['kind'] ?? 'بار').toString(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14),
+                          ),
+                          subtitle: Padding(
+                            padding: const EdgeInsets.only(top: 3),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text('$from ← $to', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                                if (vehicle.isNotEmpty || status.isNotEmpty)
+                                  Text([vehicle, status].where((v) => v.isNotEmpty).join(' · '),
+                                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.chevron_right, color: Color(0xFFFFA12B), size: 19),
+                              if (canDelete)
+                                IconButton(
+                                  constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                                  padding: EdgeInsets.zero,
+                                  tooltip: 'سڕینەوەی پۆست',
+                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 19),
+                                  onPressed: () async {
+                                    final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                                      title: const Text('سڕینەوەی پۆست'),
+                                      content: const Text('دڵنیایت دەتەوێت ئەم پۆستە بسڕیتەوە؟'),
+                                      actions: [
+                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
+                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
+                                      ],
+                                    ));
+                                    if (ok == true) {
+                                      try {
+                                        await FirebaseFirestore.instance.collection('cargo').doc(post.id).delete();
+                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('پۆستەکە سڕایەوە.')));
+                                      } on FirebaseException catch (e) {
+                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('نەتوانرا پۆستەکە بسڕدرێتەوە: ' + (e.message ?? e.code))));
+                                      }
+                                    }
+                                  },
+                                ),
+                            ],
+                          ),
+                          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                            CargoDetailsScreen(user: currentUser, cargoId: post.id, cargo: cargo))),
                         ),
                       );
                     }),
