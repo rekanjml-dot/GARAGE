@@ -31,6 +31,29 @@ service cloud.firestore {
     match /users/{userId}/notifications/{notificationId} {
       allow read, update, delete: if signedIn() && request.auth.uid == userId;
 
+      // Owner sends a private offer notification to the selected driver.
+      allow create: if signedIn()
+        && request.resource.data.read == false
+        && request.resource.data.type == 'driver_offer'
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.driverId == userId
+        && request.resource.data.offerId is string
+        && exists(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId))
+        && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.ownerId == request.auth.uid
+        && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.driverId == userId;
+
+      // Driver sends the offer response notification to its owner.
+      allow create: if signedIn()
+        && request.resource.data.read == false
+        && request.resource.data.type == 'driver_offer_response'
+        && request.resource.data.ownerId == userId
+        && request.resource.data.driverId == request.auth.uid
+        && request.resource.data.offerId is string
+        && exists(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId))
+        && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.ownerId == userId
+        && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.driverId == request.auth.uid
+        && get(/databases/$(database)/documents/driver_offers/$(request.resource.data.offerId)).data.status == 'accepted';
+
       // A driver may notify the cargo owner only after creating their own pending request.
       allow create: if signedIn()
         && request.resource.data.read == false
