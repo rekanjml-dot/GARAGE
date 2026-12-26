@@ -743,7 +743,7 @@ class _MarketScreenState extends State<MarketScreen> {
       final isOwner = role != 'driver';
       return Scaffold(
         backgroundColor: const Color(0xFF071321),
-        appBar: _garageTopBar(),
+        appBar: tab == 0 ? null : _garageTopBar(),
         body: SafeArea(
           child: tab == 0
               ? RefreshIndicator(
@@ -757,7 +757,11 @@ class _MarketScreenState extends State<MarketScreen> {
                     physics: const AlwaysScrollableScrollPhysics(
                       parent: ClampingScrollPhysics(),
                     ),
-                    child: Column(children: [_marketHeader(isOwner), cargoFeed()]),
+                    child: Column(children: [
+                       SizedBox(height: 88, child: _garageTopBar()),
+                       _marketHeader(isOwner),
+                       cargoFeed(),
+                     ]),
                   ),
                 )
               : tab == 1
@@ -856,6 +860,7 @@ class _MarketScreenState extends State<MarketScreen> {
   );
 
   PreferredSizeWidget _garageTopBar() => AppBar(
+        primary: false,
         automaticallyImplyLeading: false,
         toolbarHeight: 88,
         backgroundColor: Colors.transparent,
