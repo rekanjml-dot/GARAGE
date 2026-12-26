@@ -732,27 +732,62 @@ class _MarketScreenState extends State<MarketScreen> {
                       ? ChatListScreen(user: widget.user)
                       : profile(),
         ),
-        floatingActionButton: tab == 0
-            ? FloatingActionButton.extended(
-                backgroundColor: const Color(0xFFFF8500),
-                foregroundColor: Colors.white,
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
-                icon: const Icon(Icons.add_box_rounded),
-                label: Text(tr('زیادکردنی بار', 'إضافة حمولة')),
-              )
-            : null,
         bottomNavigationBar: NavigationBar(
-          backgroundColor: const Color(0xFF0B1B2D),
-          indicatorColor: const Color(0x33FF8500),
-          selectedIndex: tab,
-          onDestinationSelected: (v) => setState(() => tab = v),
+          height: 78,
+          backgroundColor: const Color(0xFF050607),
+          indicatorColor: Colors.transparent,
+          selectedIndex: tab == 3 ? 0 : tab == 2 ? 1 : tab == 1 ? 3 : 4,
+          onDestinationSelected: (v) {
+            if (v == 2) {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen()));
+              return;
+            }
+            setState(() => tab = v == 0 ? 3 : v == 1 ? 2 : v == 3 ? 1 : 0);
+          },
           destinations: [
-            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home_rounded, color: Color(0xFFFF8500)), label: tr('سەرەکی', 'الرئيسية')),
-            NavigationDestination(icon: const Icon(Icons.location_on_outlined), label: tr('نەخشە', 'الخريطة')),
-            NavigationDestination(icon: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: widget.user.uid).snapshots(), builder: (context, snap) { final count=(snap.data?.docs ?? []).fold<int>(0,(sum,d)=>sum+((d.data()['unreadCounts'] is Map ? (d.data()['unreadCounts'][widget.user.uid] as num? ?? 0).toInt() : 0))); return Stack(clipBehavior: Clip.none, children:[const Icon(Icons.chat_bubble_outline), if(count>0) Positioned(right:-10,top:-8,child:Container(padding:const EdgeInsets.symmetric(horizontal:5,vertical:2),decoration:const BoxDecoration(color:Color(0xFFFF8500),shape:BoxShape.circle),child:Text(count>99?'99+':'$count',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.bold))))]);}), selectedIcon: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: widget.user.uid).snapshots(), builder: (context, snap) { final count=(snap.data?.docs ?? []).fold<int>(0,(sum,d)=>sum+((d.data()['unreadCounts'] is Map ? (d.data()['unreadCounts'][widget.user.uid] as num? ?? 0).toInt() : 0))); return Stack(clipBehavior: Clip.none,children:[const Icon(Icons.chat_bubble,color:Color(0xFFFF8500)),if(count>0) Positioned(right:-10,top:-8,child:Container(padding:const EdgeInsets.symmetric(horizontal:5,vertical:2),decoration:const BoxDecoration(color:Color(0xFFFF8500),shape:BoxShape.circle),child:Text(count>99?'99+':'$count',style:const TextStyle(color:Colors.white,fontSize:10,fontWeight:FontWeight.bold))))]);}), label: tr('چات', 'المحادثات')),
-            NavigationDestination(icon: const Icon(Icons.person_outline), label: tr('هەژمار', 'الحساب')),
+            NavigationDestination(
+              icon: const Icon(Icons.person_outline_rounded, color: Colors.white70, size: 27),
+              selectedIcon: const Icon(Icons.person_rounded, color: Color(0xFFFF8500), size: 27),
+              label: tr('پرۆفایل', 'الملف الشخصي'),
+            ),
+            NavigationDestination(
+              icon: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance.collection('chats').where('participants', arrayContains: widget.user.uid).snapshots(),
+                builder: (context, snap) {
+                  final count = (snap.data?.docs ?? []).fold<int>(0, (sum, d) => sum + ((d.data()['unreadCounts'] is Map ? (d.data()['unreadCounts'][widget.user.uid] as num? ?? 0).toInt() : 0)));
+                  return Stack(clipBehavior: Clip.none, children: [
+                    const Icon(Icons.chat_bubble_outline_rounded, color: Colors.white70, size: 27),
+                    if (count > 0) Positioned(right: -9, top: -8, child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
+                      child: Text(count > 99 ? '99+' : '$count', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                    )),
+                  ]);
+                },
+              ),
+              selectedIcon: const Icon(Icons.chat_bubble_rounded, color: Color(0xFFFF8500), size: 27),
+              label: tr('چات', 'المحادثات'),
+            ),
+            NavigationDestination(
+              icon: Container(
+                width: 54, height: 54,
+                decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
+                child: const Icon(Icons.add_rounded, color: Colors.white, size: 36),
+              ),
+              label: tr('بار زیاد بکە', 'إضافة حمولة'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.map_outlined, color: Colors.white70, size: 28),
+              selectedIcon: const Icon(Icons.map_rounded, color: Color(0xFFFF8500), size: 28),
+              label: tr('خەریتە', 'الخريطة'),
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.home_outlined, color: Colors.white70, size: 28),
+              selectedIcon: const Icon(Icons.home_rounded, color: Color(0xFFFF8500), size: 28),
+              label: tr('سەرەکی', 'الرئيسية'),
+            ),
           ],
-        ),
+        )
       );
     },
   );
