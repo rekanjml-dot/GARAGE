@@ -811,16 +811,40 @@ class _MarketScreenState extends State<MarketScreen> {
   PreferredSizeWidget _garageTopBar() => AppBar(
         automaticallyImplyLeading: false,
         toolbarHeight: 76,
-        backgroundColor: const Color(0xFF050607),
+        backgroundColor: const Color(0xFF071426),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         titleSpacing: 14,
         title: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
-          child: Image.asset(
-            'assets/garage_header.webp',
-            fit: BoxFit.contain,
-            alignment: Alignment.centerLeft,
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              Image.asset(
+                'assets/garage_header.webp',
+                fit: BoxFit.contain,
+                alignment: Alignment.centerLeft,
+              ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          const Color(0x880A3158),
+                          const Color(0x000A3158),
+                          const Color(0x000A3158),
+                          const Color(0x880A3158),
+                        ],
+                        stops: const [0.0, 0.24, 0.76, 1.0],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
         actions: [
