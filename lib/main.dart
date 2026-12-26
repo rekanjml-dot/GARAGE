@@ -3410,7 +3410,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                       refresh(() => sending = false);
                     }
                   },
-                  child: sending ? const CircularProgressIndicator() : const Text('ناردنی پێشنیار و نۆتفیکەیشن'),
+                  child: sending ? const CircularProgressIndicator() : const Text('ناردنی پێشنیار'),
                 ),
               ],
             )),
