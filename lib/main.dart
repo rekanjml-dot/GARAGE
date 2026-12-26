@@ -743,7 +743,7 @@ class _MarketScreenState extends State<MarketScreen> {
       final isOwner = role != 'driver';
       return Scaffold(
         backgroundColor: const Color(0xFF071321),
-        appBar: tab == 0 ? null : _garageTopBar(),
+        appBar: tab == 0 || tab == 1 ? null : _garageTopBar(),
         body: SafeArea(
           child: tab == 0
               ? RefreshIndicator(
@@ -4458,7 +4458,9 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Column(children: [
+  Widget build(BuildContext context) => SingleChildScrollView(
+    physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
+    child: Column(children: [
     Padding(padding: const EdgeInsets.all(12), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const Text('شوێنی شۆفێران و بارە بەردەستەکان لەسەر نەخشە', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
       const SizedBox(height: 6),
@@ -4479,7 +4481,9 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
           label: Text(loading ? 'چاوەڕێ بکە...' : 'نوێکردنەوەی شوێنی ئێستا')),
       if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
     ])),
-    Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    SizedBox(
+      height: MediaQuery.of(context).size.height * 1.18,
+      child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('cargo').snapshots(),
       builder: (context, cargoSnapshot) {
         final grouped = <String, List<QueryDocumentSnapshot<Map<String, dynamic>>>>{};
@@ -4611,5 +4615,6 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
           });
       },
     )),
+    ),
   ]);
 }
