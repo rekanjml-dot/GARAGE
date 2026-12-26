@@ -1918,11 +1918,7 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
           mapController: controller,
           options: MapOptions(initialCenter: point, initialZoom: 7, onTap: (tap, latlng) => _selectMapPoint(latlng)),
           children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app',
-              tileBuilder: (context, tileWidget, tile) => ColorFiltered(
-                colorFilter: const ColorFilter.mode(Color(0xFF7185A0), BlendMode.multiply),
-                child: tileWidget,
-              )),
+            garageMapTileLayer(),
             MarkerLayer(markers: [Marker(point: point, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44))]),
             const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
           ],
@@ -2450,9 +2446,7 @@ class _DriverListingDetailsScreenState extends State<DriverListingDetailsScreen>
           FlutterMap(
             options: MapOptions(initialCenter: center, initialZoom: 7),
             children: [
-              TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
-              if (routePoints.length > 1) PolylineLayer(polylines: [
-                Polyline(points: routePoints, strokeWidth: 7, color: const Color(0xFFFF8500)),
+              garageMapTileLayer(),
               ]),
               MarkerLayer(markers: [
                 Marker(point: current, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Colors.blue, size: 44)),
@@ -3502,16 +3496,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
       final position = currentPosition ?? await Geolocator.getCurrentPosition();
       await _startLiveTracking();
       final start = LatLng(position.latitude, position.longitude);
-      final uri = Uri.https('router.project-osrm.org',
-        '/route/v1/driving/${start.longitude},${start.latitude};${widget.destination.longitude},${widget.destination.latitude}',
-        {'overview': 'full', 'geometries': 'geojson', 'steps': 'true'});
-      final response = await http.get(uri).timeout(const Duration(seconds: 25));
-      if (response.statusCode != 200) throw Exception('سێرڤەری ڕێگا وەڵامی دروستی نەدا.');
-      final result = jsonDecode(response.body) as Map<String, dynamic>;
-      if (result['code'] != 'Ok' || (result['routes'] as List).isEmpty) {
-        throw Exception('ڕێگای ئۆتۆمبێل بۆ ئەم شوێنە نەدۆزرایەوە.');
-      }
-      final route = (result['routes'] as List).first as Map<String, dynamic>;
+      final route = await _garageGetDrivingRoute(start, widget.destination);
       final coordinates = (route['geometry']['coordinates'] as List)
           .map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList();
       final steps = <String>[];
@@ -3582,12 +3567,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
           mapController: mapController,
           options: MapOptions(initialCenter: center, initialZoom: 9),
           children: [
-            TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-              userAgentPackageName: 'com.garage.app',
-              tileBuilder: (context, tileWidget, tile) => ColorFiltered(
-                colorFilter: const ColorFilter.mode(Color(0xFF7185A0), BlendMode.multiply),
-                child: tileWidget,
-              )),
+            garageMapTileLayer(),
             if (routePoints.isNotEmpty)
               PolylineLayer(polylines: [Polyline(points: routePoints, strokeWidth: 5, color: const Color(0xFFFF8500))]),
             MarkerLayer(markers: [
@@ -3657,14 +3637,8 @@ class OfferTrackingMapScreen extends StatelessWidget {
   final String cargoName;
 
   Future<List<LatLng>> _roadRoute(LatLng start) async {
-    final uri = Uri.https('router.project-osrm.org',
-      '/route/v1/driving/${start.longitude},${start.latitude};${destination.longitude},${destination.latitude}',
-      {'overview': 'full', 'geometries': 'geojson'});
-    final response = await http.get(uri).timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) throw Exception('نەتوانرا ڕێڕەوی ئۆتۆمبێل باربکرێت.');
-    final body = jsonDecode(response.body) as Map<String, dynamic>;
-    if (body['code'] != 'Ok' || (body['routes'] as List).isEmpty) throw Exception('ڕێڕەو نەدۆزرایەوە.');
-    final coords = ((body['routes'] as List).first as Map)['geometry']['coordinates'] as List;
+    final route = await _garageGetDrivingRoute(start, destination);
+    final coords = (route['geometry']['coordinates'] as List);
     return coords.map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList();
   }
 
@@ -3687,11 +3661,7 @@ class OfferTrackingMapScreen extends StatelessWidget {
             FlutterMap(
               options: MapOptions(initialCenter: driverPoint, initialZoom: 14, minZoom: 4, maxZoom: 19),
               children: [
-                TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app',
-              tileBuilder: (context, tileWidget, tile) => ColorFiltered(
-                colorFilter: const ColorFilter.mode(Color(0xFF7185A0), BlendMode.multiply),
-                child: tileWidget,
-              )),
+                garageMapTileLayer(),
                 if (routeSnapshot.hasData && routeSnapshot.data!.isNotEmpty)
                   PolylineLayer(polylines: [Polyline(points: routeSnapshot.data!, strokeWidth: 6, color: const Color(0xFFFF8500))]),
                 MarkerLayer(markers: [
@@ -5013,11 +4983,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             return Stack(children: [
               FlutterMap(mapController: mapController, options: MapOptions(initialCenter: center, initialZoom: 7),
                 children: [
-                  TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app',
-              tileBuilder: (context, tileWidget, tile) => ColorFiltered(
-                colorFilter: const ColorFilter.mode(Color(0xFF7185A0), BlendMode.multiply),
-                child: tileWidget,
-              )),
+                  garageMapTileLayer(),
                   MarkerLayer(markers: allMarkers),
                   const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
                 ]),
