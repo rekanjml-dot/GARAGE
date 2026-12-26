@@ -43,6 +43,24 @@ jobs:
         run: flutter pub get
       - name: Build web preview
         run: flutter build web --release --pwa-strategy=none --base-href "/${{ github.event.repository.name }}/"
+      - name: Force fresh web assets
+        env:
+          BUILD_VERSION: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          version = os.environ["BUILD_VERSION"]
+          index = Path("build/web/index.html")
+          html = index.read_text()
+          html = html.replace('flutter_bootstrap.js', f'flutter_bootstrap.js?v={version}')
+          index.write_text(html)
+          bootstrap = Path("build/web/flutter_bootstrap.js")
+          js = bootstrap.read_text()
+          js = js.replace('"main.dart.js"', f'"main.dart.js?v={version}"')
+          js = js.replace("'main.dart.js'", f"'main.dart.js?v={version}'")
+          bootstrap.write_text(js)
+          PY
       - name: Install GARAGE website icon
         run: |
           cp assets/garage-icon-128.jpg build/web/garage-icon.jpg
