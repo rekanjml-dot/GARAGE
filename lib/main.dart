@@ -1543,7 +1543,7 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
           mapController: controller,
           options: MapOptions(initialCenter: point, initialZoom: 7, onTap: (tap, latlng) => _selectMapPoint(latlng)),
           children: [
-            TileLayer(urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', userAgentPackageName: 'com.garage.app'),
+            TileLayer(urlTemplate: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', userAgentPackageName: 'com.garage.app'),
             MarkerLayer(markers: [Marker(point: point, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44))]),
             const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
           ],
@@ -2521,7 +2521,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
           mapController: mapController,
           options: MapOptions(initialCenter: center, initialZoom: 9),
           children: [
-            TileLayer(urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+            TileLayer(urlTemplate: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
               userAgentPackageName: 'com.garage.app'),
             if (routePoints.isNotEmpty)
               PolylineLayer(polylines: [Polyline(points: routePoints, strokeWidth: 5, color: const Color(0xFFFF8500))]),
@@ -2622,7 +2622,7 @@ class OfferTrackingMapScreen extends StatelessWidget {
             FlutterMap(
               options: MapOptions(initialCenter: driverPoint, initialZoom: 14, minZoom: 4, maxZoom: 19),
               children: [
-                TileLayer(urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', userAgentPackageName: 'com.garage.app'),
+                TileLayer(urlTemplate: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', userAgentPackageName: 'com.garage.app'),
                 if (routeSnapshot.hasData && routeSnapshot.data!.isNotEmpty)
                   PolylineLayer(polylines: [Polyline(points: routeSnapshot.data!, strokeWidth: 6, color: const Color(0xFFFF8500))]),
                 MarkerLayer(markers: [
@@ -3716,7 +3716,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             return Stack(children: [
               FlutterMap(mapController: mapController, options: MapOptions(initialCenter: center, initialZoom: 7),
                 children: [
-                  TileLayer(urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', userAgentPackageName: 'com.garage.app'),
+                  TileLayer(urlTemplate: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', userAgentPackageName: 'com.garage.app'),
                   MarkerLayer(markers: allMarkers),
                   const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
                 ]),
