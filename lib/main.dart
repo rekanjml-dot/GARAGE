@@ -3070,9 +3070,48 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   bool loading = false;
   bool availableForCargo = false;
   String? error;
+  StreamSubscription<Position>? _driverLocationSubscription;
+
+  @override
+  void dispose() {
+    _driverLocationSubscription?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _startDriverLocationTracking(Map<String, dynamic> locationData) async {
+    await _driverLocationSubscription?.cancel();
+    const settings = LocationSettings(
+      accuracy: LocationAccuracy.high,
+      distanceFilter: 15,
+    );
+    _driverLocationSubscription = Geolocator.getPositionStream(locationSettings: settings).listen(
+      (position) async {
+        if (!mounted || !availableForCargo) return;
+        final point = LatLng(position.latitude, position.longitude);
+        setState(() => currentPosition = point);
+        try {
+          await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
+            ...locationData,
+            'userId': widget.user.uid,
+            'latitude': position.latitude,
+            'longitude': position.longitude,
+            'availableForCargo': true,
+            'updatedAt': FieldValue.serverTimestamp(),
+          }, SetOptions(merge: true));
+        } catch (e) {
+          debugPrint('GARAGE driver GPS update failed: $e');
+        }
+      },
+      onError: (e) {
+        if (mounted) setState(() => error = 'نوێکردنەوەی GPS ـی شۆفێر سەرکەوتوو نەبوو: $e');
+      },
+    );
+  }
 
   Future<void> setCargoAvailability(bool value) async {
     if (!value) {
+      await _driverLocationSubscription?.cancel();
+      _driverLocationSubscription = null;
       setState(() { availableForCargo = false; error = null; });
       try {
         await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).delete();
@@ -3097,9 +3136,31 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       phone.text = (profile.data()?['phone'] ?? '').toString();
       if (!mounted) return null;
 
-      currentPlace = await Navigator.push<IraqPlace>(context,
-        MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'دیاریکردنی شوێنی ئێستا')));
-      if (currentPlace == null || !mounted) return null;
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('GPS ـی مۆبایل چالاک بکە.');
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+        throw Exception('مۆڵەتی GPS بۆ ئەپی GARAGE ڕێگەپێبدە.');
+      }
+      final gpsPosition = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 20),
+        ),
+      );
+      final nearest = iraqPlaces.reduce((a, b) {
+        final distance = Distance();
+        final point = LatLng(gpsPosition.latitude, gpsPosition.longitude);
+        final da = distance.as(LengthUnit.Kilometer, point, LatLng(a.lat, a.lng));
+        final db = distance.as(LengthUnit.Kilometer, point, LatLng(b.lat, b.lng));
+        return da <= db ? a : b;
+      });
+      currentPlace = IraqPlace(nearest.governorate, nearest.city,
+        gpsPosition.latitude, gpsPosition.longitude);
 
       destinationPlace = await Navigator.push<IraqPlace>(context,
         MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'دیاریکردنی شوێنی مەبەست')));
@@ -3178,7 +3239,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       final lng = (details['currentLongitude'] as num).toDouble();
       final driverProfile = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
       final driverProfileData = driverProfile.data() ?? <String, dynamic>{};
-      await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid).set({
+      final locationData = <String, dynamic>{
         'userId': widget.user.uid,
         'name': driverProfileData['name'] ?? 'شۆفێر',
         'photoUrl': driverProfileData['photoUrl'] ?? '',
@@ -3195,13 +3256,16 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
         'vehicle': details['vehicle'],
         'availableForCargo': true,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      };
+      await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid)
+        .set(locationData, SetOptions(merge: true));
       if (!mounted) return;
       setState(() {
         currentPosition = LatLng(lat, lng);
         availableForCargo = true;
       });
-      mapController.move(LatLng(lat, lng), 12);
+      mapController.move(LatLng(lat, lng), 15);
+      await _startDriverLocationTracking(locationData);
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی ئێستا و مەبەستت تۆمار کران.')));
     } catch (e) {
       if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
