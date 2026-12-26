@@ -15,6 +15,58 @@ import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
 
+
+
+// Mapbox configuration. Pass secrets at build time with --dart-define.
+// Example: --dart-define=MAPBOX_ACCESS_TOKEN=YOUR_TOKEN
+const String MAPBOX_ACCESS_TOKEN = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
+const String MAPBOX_STYLE_URL = String.fromEnvironment(
+  'MAPBOX_STYLE_URL',
+  defaultValue: 'mapbox://styles/mapbox/dark-v11',
+);
+
+String _garageMapTilesUrl() {
+  if (MAPBOX_ACCESS_TOKEN.isEmpty || MAPBOX_STYLE_URL.trim().isEmpty) {
+    return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  }
+  final match = RegExp(r'^mapbox://styles/([^/]+)/([^/]+)$').firstMatch(MAPBOX_STYLE_URL.trim());
+  if (match == null) return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  final owner = match.group(1)!;
+  final styleId = match.group(2)!;
+  return 'https://api.mapbox.com/styles/v1/$owner/$styleId/tiles/256/{z}/{x}/{y}@2x?access_token=$MAPBOX_ACCESS_TOKEN';
+}
+
+TileLayer garageMapTileLayer() => TileLayer(
+  urlTemplate: _garageMapTilesUrl(),
+  userAgentPackageName: 'com.garage.app',
+  maxZoom: 19,
+  tileProvider: NetworkTileProvider(),
+);
+
+Future<Map<String, dynamic>> _garageGetDrivingRoute(LatLng start, LatLng end) async {
+  final useMapbox = MAPBOX_ACCESS_TOKEN.isNotEmpty;
+  final Uri uri = useMapbox
+    ? Uri.https('api.mapbox.com',
+        '/directions/v5/mapbox/driving/${start.longitude},${start.latitude};${end.longitude},${end.latitude}',
+        {'alternatives': 'false', 'geometries': 'geojson', 'overview': 'full',
+         'steps': 'true', 'access_token': MAPBOX_ACCESS_TOKEN})
+    : Uri.https('router.project-osrm.org',
+        '/route/v1/driving/${start.longitude},${start.latitude};${end.longitude},${end.latitude}',
+        {'overview': 'full', 'geometries': 'geojson', 'steps': 'true'});
+  final response = await http.get(uri).timeout(const Duration(seconds: 25));
+  if (response.statusCode != 200) throw Exception('سێرڤەری ڕێگا وەڵامی دروستی نەدا.');
+  final body = jsonDecode(response.body) as Map<String, dynamic>;
+  final routes = body['routes'] as List? ?? const [];
+  if (routes.isEmpty || (useMapbox ? body['code'] != 'Ok' : body['code'] != 'Ok')) {
+    throw Exception('ڕێگای ئۆتۆمبێل بۆ ئەم شوێنە نەدۆزرایەوە.');
+  }
+  final raw = Map<String, dynamic>.from(routes.first as Map);
+  if (useMapbox) {
+    raw['geometry'] = raw['geometry'];
+    raw['legs'] = raw['legs'] ?? const [];
+  }
+  return raw;
+}
 ImageProvider? garageProfileImage(String value) {
   if (value.startsWith('data:image/')) {
     try { return MemoryImage(base64Decode(value.substring(value.indexOf(',') + 1))); } catch (_) { return null; }
