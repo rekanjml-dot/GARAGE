@@ -732,8 +732,22 @@ class _MarketScreenState extends State<MarketScreen> {
                       ? ChatListScreen(user: widget.user)
                       : profile(),
         ),
-        bottomNavigationBar: NavigationBar(
-          height: 78,
+        bottomNavigationBar: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+            labelTextStyle: MaterialStateProperty.resolveWith<TextStyle?>((states) {
+              final selected = states.contains(MaterialState.selected);
+              return TextStyle(
+                color: selected ? const Color(0xFFFF8500) : const Color(0xFFE2E5E9),
+                fontSize: 11.5,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                letterSpacing: 0.15,
+                height: 1.15,
+              );
+            }),
+          ),
+          child: NavigationBar(
+          height: 82,
           backgroundColor: const Color(0xFF050607),
           indicatorColor: Colors.transparent,
           selectedIndex: tab == 3 ? 0 : tab == 2 ? 1 : tab == 1 ? 3 : 4,
@@ -787,6 +801,7 @@ class _MarketScreenState extends State<MarketScreen> {
               label: tr('سەرەکی', 'الرئيسية'),
             ),
           ],
+          ),
         ),
       );
     },
