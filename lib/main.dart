@@ -1012,7 +1012,8 @@ class _MarketScreenState extends State<MarketScreen> {
                   child: _homeShortcutCard(
                     icon: Icons.local_shipping_rounded,
                     label: tr('بارهەڵگرەکان', 'الشاحنات'),
-                    onTap: () => setState(() => tab = 1),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => DriverDirectoryScreen(currentUser: widget.user))),
                   ),
                 ),
               ],
@@ -1865,12 +1866,116 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             ),
             if (error != null) Text(error!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 12),
-            FilledButton(onPressed: saving ? null : save, child: saving ? const CircularProgressIndicator() : const Text('تۆمارکردنی بار')),
-          ],
-        ),
-      );
+            FilledButton(onPressed: saving ? null : save, child: savingclass DriverDirectoryScreen extends StatefulWidget {
+  const DriverDirectoryScreen({super.key, required this.currentUser});
+  final User currentUser;
+
+  @override
+  State<DriverDirectoryScreen> createState() => _DriverDirectoryScreenState();
 }
 
+class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
+  String search = '';
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('بارهەڵگرە بەردەستەکان')),
+    body: Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+        child: TextField(
+          onChanged: (value) => setState(() => search = value.trim().toLowerCase()),
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search),
+            hintText: 'گەڕان بە ناو، جۆری ئۆتۆمبێل یان مەبەست...',
+          ),
+        ),
+      ),
+      Expanded(
+        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance.collection('driver_locations')
+            .where('availableForCargo', isEqualTo: true).snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return const Center(child: Text('نەتوانرا زانیاری بارهەڵگرەکان بخوێندرێتەوە.'));
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
+            }
+            final drivers = snapshot.data!.docs.where((doc) {
+              final d = doc.data();
+              final text = '${d['name'] ?? ''} ${d['vehicle'] ?? ''} ${d['destination'] ?? ''} ${d['phone'] ?? ''}'.toLowerCase();
+              return text.contains(search);
+            }).toList();
+            if (drivers.isEmpty) {
+              return const Center(child: Text('هیچ بارهەڵگرێکی بەردەست نییە.', style: TextStyle(color: Colors.white70)));
+            }
+            return ListView.separated(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+              itemCount: drivers.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, index) {
+                final doc = drivers[index];
+                final d = doc.data();
+                final photo = (d['photoUrl'] ?? '').toString();
+                return Card(
+                  color: const Color(0xFF142338),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => PublicUserProfileScreen(userId: doc.id, currentUser: widget.currentUser))),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Row(children: [
+                          CircleAvatar(
+                            radius: 25,
+                            backgroundColor: const Color(0xFF263B55),
+                            backgroundImage: garageProfileImage(photo),
+                            child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                          ),
+                          const SizedBox(width: 11),
+                          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text((d['name'] ?? 'شۆفێر').toString(),
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                            const SizedBox(height: 4),
+                            Text((d['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە').toString(),
+                              style: const TextStyle(color: Color(0xFFFFA12B))),
+                          ])),
+                          const Icon(Icons.chevron_right, color: Color(0xFFFFA12B)),
+                        ]),
+                        const Divider(color: Colors.white12, height: 22),
+                        _driverDirectoryInfo(Icons.flag_outlined, 'مەبەست', (d['destination'] ?? 'دیاری نەکراوە').toString()),
+                        if ((d['phone'] ?? '').toString().isNotEmpty)
+                          _driverDirectoryInfo(Icons.phone_outlined, 'مۆبایل', d['phone'].toString()),
+                        if (d['latitude'] is num && d['longitude'] is num)
+                          _driverDirectoryInfo(Icons.location_on_outlined, 'شوێنی ئێستا',
+                            '${(d['latitude'] as num).toStringAsFixed(4)}, ${(d['longitude'] as num).toStringAsFixed(4)}'),
+                        const SizedBox(height: 8),
+                        const Text('بینینی پرۆفایلی بارهەڵگر', textAlign: TextAlign.center,
+                          style: TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold)),
+                      ]),
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        ),
+      ),
+    ]),
+  );
+
+  Widget _driverDirectoryInfo(IconData icon, String label, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 7),
+    child: Row(children: [
+      Icon(icon, size: 18, color: const Color(0xFFFFA12B)),
+      const SizedBox(width: 8),
+      Text('$label: ', style: const TextStyle(color: Colors.white70)),
+      Expanded(child: Text(value, textAlign: TextAlign.right, style: const TextStyle(color: Colors.white))),
+    ]),
+  );
+}
 
 class CargoDetailsScreen extends StatelessWidget {
   const CargoDetailsScreen({super.key, required this.user, required this.cargoId, required this.cargo});
