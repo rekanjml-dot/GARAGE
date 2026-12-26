@@ -2013,12 +2013,20 @@ class _CargoDirectoryScreenState extends State<CargoDirectoryScreen> {
                       ]),
                       const SizedBox(height: 10),
                       Row(children: [
-                        CircleAvatar(radius: 14, backgroundColor: const Color(0xFF263B55),
-                          backgroundImage: garageProfileImage((d['ownerPhotoUrl'] ?? '').toString()),
-                          child: (d['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 16, color: Colors.white70) : null),
-                        const SizedBox(width: 8),
-                        Expanded(child: Text((d['ownerName'] ?? 'خاوەن بار').toString(),
-                          style: const TextStyle(color: Colors.white70))),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: (d['ownerId'] ?? '').toString().isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(
+                            builder: (_) => PublicUserProfileScreen(userId: d['ownerId'].toString(), currentUser: widget.currentUser))),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            CircleAvatar(radius: 14, backgroundColor: const Color(0xFF263B55),
+                              backgroundImage: garageProfileImage((d['ownerPhotoUrl'] ?? '').toString()),
+                              child: (d['ownerPhotoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, size: 16, color: Colors.white70) : null),
+                            const SizedBox(width: 8),
+                            Text((d['ownerName'] ?? 'خاوەن بار').toString(),
+                              style: const TextStyle(color: Colors.white70)),
+                          ]),
+                        ),
+                        const Spacer(),
                         const Icon(Icons.chevron_right, color: Color(0xFFFFA12B)),
                       ]),
                     ]),
@@ -2066,8 +2074,13 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
               final doc = docs[i]; final d = doc.data(); final photo = (d['photoUrl'] ?? '').toString();
               return Card(color: const Color(0xFF142338), child: ListTile(
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => DriverListingDetailsScreen(driverId: doc.id, driverData: d, currentUser: widget.currentUser))),
-                leading: CircleAvatar(backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo), child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null),
-                title: Text((d['name'] ?? 'شۆفێر').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                leading: InkWell(
+                  borderRadius: BorderRadius.circular(30),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: doc.id, currentUser: widget.currentUser))),
+                  child: CircleAvatar(backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage(photo), child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null)),
+                title: InkWell(
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: doc.id, currentUser: widget.currentUser))),
+                  child: Text((d['name'] ?? 'شۆفێر').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
                 subtitle: Text('${d['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە'}\nمەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}', style: const TextStyle(color: Colors.white70)),
                 trailing: const Icon(Icons.chevron_right, color: Color(0xFFFFA12B)),
               ));
@@ -2819,13 +2832,19 @@ class ChatListScreen extends StatelessWidget {
                       border: Border.all(color: unread > 0 ? const Color(0xFFFF8500) : const Color(0xFF26364A), width: unread > 0 ? 1.5 : 1),
                     ),
                     child: ListTile(
-                      leading: CircleAvatar(
-                        radius: 25,
-                        backgroundColor: const Color(0xFF26364A),
-                        backgroundImage: garageProfileImage(peerPhoto),
-                        child: peerPhoto.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                      leading: InkWell(
+                        borderRadius: BorderRadius.circular(28),
+                        onTap: peerId.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: peerId, currentUser: user))),
+                        child: CircleAvatar(
+                          radius: 25,
+                          backgroundColor: const Color(0xFF26364A),
+                          backgroundImage: garageProfileImage(peerPhoto),
+                          child: peerPhoto.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null,
+                        ),
                       ),
-                      title: Text(peerName, style: TextStyle(fontWeight: unread > 0 ? FontWeight.w900 : FontWeight.w600, color: Colors.white)),
+                      title: InkWell(
+                        onTap: peerId.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: peerId, currentUser: user))),
+                        child: Text(peerName, style: TextStyle(fontWeight: unread > 0 ? FontWeight.w900 : FontWeight.w600, color: Colors.white))),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
@@ -3664,9 +3683,14 @@ class NotificationsScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if ((data['ownerName'] ?? data['senderName'] ?? data['driverName'] ?? '').toString().trim().isNotEmpty)
-                    Text((data['ownerName'] ?? data['senderName'] ?? data['driverName']).toString(),
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Color(0xFFFFB15C), fontSize: 15, fontWeight: FontWeight.w900)),
+                    InkWell(
+                      onTap: () {
+                        final profileId = (data['senderId'] ?? data['driverId'] ?? data['ownerId'] ?? '').toString();
+                        if (profileId.isNotEmpty) Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: profileId, currentUser: user)));
+                      },
+                      child: Text((data['ownerName'] ?? data['senderName'] ?? data['driverName']).toString(),
+                        maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xFFFFB15C), fontSize: 15, fontWeight: FontWeight.w900))),
                   Text((data['title'] ?? 'ئاگادارکردنەوە').toString(),
                     maxLines: 2, overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: unread ? FontWeight.w900 : FontWeight.w600)),
@@ -3748,16 +3772,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                   final photo = (profile['photoUrl'] ?? '').toString();
                   return Row(
                     children: [
-                      CircleAvatar(
-                        radius: 19,
-                        backgroundColor: const Color(0xFF263B55),
-                        backgroundImage: garageProfileImage(photo),
-                        child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70, size: 21) : null,
-                      ),
-                      const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(peerName, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: peerId, currentUser: widget.user))),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          CircleAvatar(
+                            radius: 19,
+                            backgroundColor: const Color(0xFF263B55),
+                            backgroundImage: garageProfileImage(photo),
+                            child: photo.isEmpty ? const Icon(Icons.person, color: Colors.white70, size: 21) : null,
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(peerName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+                          ),
+                        ]),
                       ),
                     ],
                   );
