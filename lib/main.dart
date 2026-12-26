@@ -767,7 +767,7 @@ class _MarketScreenState extends State<MarketScreen> {
           selectedIndex: tab == 3 ? 0 : tab == 2 ? 1 : tab == 1 ? 3 : 4,
           onDestinationSelected: (v) {
             if (v == 2) {
-              Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen()));
+              Navigator.push(context, MaterialPageRoute(builder: (_) => AddRoleChoiceScreen(user: widget.user)));
               return;
             }
             setState(() => tab = v == 0 ? 3 : v == 1 ? 2 : v == 3 ? 1 : 0);
@@ -1624,6 +1624,103 @@ IconData _vehicleIcon(String vehicle) {
   if (vehicle.contains('٦')) return Icons.directions_bus;
   if (vehicle.contains('٢')) return Icons.airport_shuttle;
   return Icons.local_shipping;
+}
+
+class AddRoleChoiceScreen extends StatefulWidget {
+  const AddRoleChoiceScreen({super.key, required this.user});
+  final User user;
+
+  @override
+  State<AddRoleChoiceScreen> createState() => _AddRoleChoiceScreenState();
+}
+
+class _AddRoleChoiceScreenState extends State<AddRoleChoiceScreen> {
+  bool saving = false;
+  String? error;
+
+  Future<void> chooseRole(String role) async {
+    if (saving) return;
+    setState(() { saving = true; error = null; });
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
+        'role': role,
+        'roleSelectedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+      if (!mounted) return;
+      Navigator.pushReplacement(context, MaterialPageRoute(
+        builder: (_) => role == 'driver'
+            ? LocationInfoScreen(user: widget.user)
+            : const AddCargoScreen(),
+      ));
+    } on FirebaseException catch (e) {
+      if (mounted) setState(() { error = e.message ?? e.code; saving = false; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('زیادکردن')),
+    body: Padding(
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text('تۆ کێیت؟', textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 8),
+          const Text('تکایە جۆری بەکارهێنانت هەڵبژێرە.',
+            textAlign: TextAlign.center, style: TextStyle(color: Colors.white70)),
+          const SizedBox(height: 28),
+          _choiceCard(
+            icon: Icons.inventory_2_rounded,
+            title: 'خاوەنی بارم',
+            subtitle: 'دەمەوێت بار زیاد بکەم',
+            onTap: () => chooseRole('owner'),
+          ),
+          const SizedBox(height: 14),
+          _choiceCard(
+            icon: Icons.local_shipping_rounded,
+            title: 'شۆفێرم',
+            subtitle: 'دەمەوێت وەک شۆفێر تۆمار بم و شوێنم دیاری بکەم',
+            onTap: () => chooseRole('driver'),
+          ),
+          if (saving) ...[
+            const SizedBox(height: 18),
+            const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500))),
+          ],
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            Text(error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  Widget _choiceCard({required IconData icon, required String title,
+    required String subtitle, required VoidCallback onTap}) => InkWell(
+      onTap: saving ? null : onTap,
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xFF1B2A3D),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: const Color(0xFFFF8500), width: 1.2),
+        ),
+        child: Row(children: [
+          Icon(icon, color: const Color(0xFFFF9500), size: 34),
+          const SizedBox(width: 16),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(title, style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(subtitle, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+          ])),
+          const Icon(Icons.chevron_right, color: Colors.white70),
+        ]),
+      ),
+    );
 }
 
 class AddCargoScreen extends StatefulWidget {
