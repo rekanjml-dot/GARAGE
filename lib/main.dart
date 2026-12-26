@@ -943,27 +943,15 @@ class _MarketScreenState extends State<MarketScreen> {
             const SizedBox(height: 16),
             Row(children: [
               Expanded(child: _homeShortcutCard(
-                icon: Icons.location_on_rounded,
-                label: tr('خەریتە', 'الخريطة'),
-                onTap: () => setState(() => tab = 1),
-              )),
-              const SizedBox(width: 9),
-              Expanded(child: _homeShortcutCard(
-                icon: Icons.local_shipping_rounded,
-                label: tr('بارهەڵگرەکان', 'الشاحنات'),
-                onTap: () => setState(() => tab = 1),
-              )),
-              const SizedBox(width: 9),
-              Expanded(child: _homeShortcutCard(
                 icon: Icons.inventory_2_rounded,
                 label: tr('بارەکان', 'الحمولات'),
                 onTap: () => setState(() => search = ''),
               )),
-              const SizedBox(width: 9),
+              const SizedBox(width: 12),
               Expanded(child: _homeShortcutCard(
-                icon: Icons.grid_view_rounded,
-                label: tr('بەشەکان', 'الأقسام'),
-                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddCargoScreen())),
+                icon: Icons.local_shipping_rounded,
+                label: tr('بارهەڵگرەکان', 'الشاحنات'),
+                onTap: () => setState(() => tab = 1),
               )),
             ]),
             const SizedBox(height: 18),
