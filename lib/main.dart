@@ -3406,11 +3406,38 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   @override
   void initState() {
     super.initState();
-    // Start the driver setup immediately after choosing "I'm a driver".
-    // The first prompt lets the driver choose GPS or manual location.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) shareLocation();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _restoreDriverSession());
+  }
+
+  Future<void> _restoreDriverSession() async {
+    try {
+      final saved = await FirebaseFirestore.instance
+          .collection('driver_locations').doc(widget.user.uid).get();
+      if (!mounted) return;
+      final data = saved.data();
+      if (saved.exists && data != null &&
+          data['availableForCargo'] == true &&
+          data['latitude'] is num && data['longitude'] is num) {
+        final point = LatLng(
+          (data['latitude'] as num).toDouble(),
+          (data['longitude'] as num).toDouble(),
+        );
+        setState(() {
+          currentPosition = point;
+          availableForCargo = true;
+        });
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) mapController.move(point, 13);
+        });
+        if (data['useGps'] == true) {
+          await _startDriverLocationTracking(data);
+        }
+        return;
+      }
+      if (mounted) await shareLocation();
+    } catch (e) {
+      if (mounted) setState(() => error = 'زانیاری شۆفێر نەخوێندرایەوە: $e');
+    }
   }
 
   @override
@@ -3421,6 +3448,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
 
   Future<void> _startDriverLocationTracking(Map<String, dynamic> locationData) async {
     await _driverLocationSubscription?.cancel();
+    if (locationData['useGps'] != true) return;
     const settings = LocationSettings(
       accuracy: LocationAccuracy.high,
       distanceFilter: 15,
@@ -3612,6 +3640,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                 'destinationCity': destinationPlace!.city,
                 'phone': phone.text.trim(),
                 'vehicle': vehicle,
+                'useGps': locationMethod == 'gps' && currentPlace!.lat != 0 && currentPlace!.lng != 0,
               });
             }, child: const Text('تۆمارکردن')),
           ],
@@ -3646,6 +3675,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
         'destinationCity': details['destinationCity'],
         'phone': details['phone'],
         'vehicle': details['vehicle'],
+        'useGps': details['useGps'] == true,
         'availableForCargo': true,
         'updatedAt': FieldValue.serverTimestamp(),
       };
@@ -3657,7 +3687,12 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
         availableForCargo = true;
       });
       mapController.move(LatLng(lat, lng), 15);
-      await _startDriverLocationTracking(locationData);
+      if (details['useGps'] == true) {
+        await _startDriverLocationTracking(locationData);
+      } else {
+        await _driverLocationSubscription?.cancel();
+        _driverLocationSubscription = null;
+      }
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی ئێستا و مەبەستت تۆمار کران.')));
     } catch (e) {
       if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
