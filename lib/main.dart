@@ -977,7 +977,6 @@ class _MarketScreenState extends State<MarketScreen> {
             ]),
             const SizedBox(height: 16),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: _homeShortcutCard(
@@ -986,22 +985,12 @@ class _MarketScreenState extends State<MarketScreen> {
                     onTap: () => setState(() => search = ''),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: _homeShortcutCard(
                     icon: Icons.local_shipping_rounded,
                     label: tr('بارهەڵگرەکان', 'الشاحنات'),
                     onTap: () => setState(() => tab = 1),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 104,
-                  height: 60,
-                  child: Image.asset(
-                    'assets/garage-logo.png',
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.high,
                   ),
                 ),
               ],
@@ -1021,10 +1010,10 @@ class _MarketScreenState extends State<MarketScreen> {
   Widget _homeShortcutCard({required IconData icon, required String label, required VoidCallback onTap}) =>
     InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(14),
       child: Container(
-        height: 60,
-        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 5),
+        height: 48,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
@@ -1035,14 +1024,16 @@ class _MarketScreenState extends State<MarketScreen> {
           border: Border.all(color: const Color(0xFF30445D), width: 1),
           boxShadow: const [BoxShadow(color: Color(0x22000000), blurRadius: 6, offset: Offset(0, 2))],
         ),
-        child: Column(
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: const Color(0xFFFF900A), size: 22),
-            const SizedBox(height: 4),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700)),
+            Icon(icon, color: const Color(0xFFFF900A), size: 21),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+            ),
           ],
         ),
       ),
