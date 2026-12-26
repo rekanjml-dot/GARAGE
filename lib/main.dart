@@ -1239,16 +1239,6 @@ class _MarketScreenState extends State<MarketScreen> {
         padding: const EdgeInsets.all(22),
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton.filled(
-                tooltip: 'ڕێکخستنەکانی پرۆفایل',
-                onPressed: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => ProfileSettingsScreen(user: widget.user))),
-                icon: const Icon(Icons.settings_rounded),
-                style: IconButton.styleFrom(backgroundColor: const Color(0xFFFF8500), foregroundColor: Colors.white),
-              ),
-            ),
             const SizedBox(height: 8),
             GestureDetector(
               onTap: () async {
@@ -1286,14 +1276,6 @@ class _MarketScreenState extends State<MarketScreen> {
                 ]),
               ),
             ),
-            const SizedBox(height: 14),
-            SizedBox(width: double.infinity, child: FilledButton.icon(
-              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ProfileSettingsScreen(user: widget.user))),
-              icon: const Icon(Icons.edit_rounded),
-              label: const Text('ڕێکخستن و دەستکاریکردنی پرۆفایل'),
-            )),
-            const SizedBox(height: 12),
-            OutlinedButton(onPressed: () => FirebaseAuth.instance.signOut(), child: const Text('چوونەدەرەوە')),
           ],
         ),
       );
