@@ -994,7 +994,14 @@ class _MarketScreenState extends State<MarketScreen> {
                 title: owner ? tr('بار هەڵگر زیاد بکە', 'أضف ناقلاً') : tr('شوێنی خۆت دیاری بکە', 'حدد موقعك'),
                 subtitle: owner ? tr('شۆفێر بدۆزەرەوە', 'ابحث عن سائق') : tr('وەک شۆفێر', 'بصفتك سائقاً'),
                 orange: false,
-                onTap: () => setState(() => tab = 1),
+                onTap: () {
+                  if (owner) {
+                    Navigator.push(context, MaterialPageRoute(
+                      builder: (_) => DriverDirectoryScreen(currentUser: widget.user)));
+                  } else {
+                    setState(() => tab = 1);
+                  }
+                },
               )),
             ]),
             const SizedBox(height: 16),
