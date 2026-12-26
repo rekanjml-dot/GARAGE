@@ -2176,13 +2176,14 @@ class ChatListScreen extends StatelessWidget {
 
 
 class CargoRouteScreen extends StatefulWidget {
-  const CargoRouteScreen({super.key, required this.destination, required this.cargoName, required this.cargoId, required this.driverId, required this.ownerId, this.isDeliveryRoute = false});
+  const CargoRouteScreen({super.key, required this.destination, required this.cargoName, required this.cargoId, required this.driverId, required this.ownerId, this.isDeliveryRoute = false, this.offerId});
   final LatLng destination;
   final String cargoName;
   final String cargoId;
   final String driverId;
   final String ownerId;
   final bool isDeliveryRoute;
+  final String? offerId;
 
   @override
   State<CargoRouteScreen> createState() => _CargoRouteScreenState();
