@@ -2447,7 +2447,6 @@ class _DriverListingDetailsScreenState extends State<DriverListingDetailsScreen>
             options: MapOptions(initialCenter: center, initialZoom: 7),
             children: [
               garageMapTileLayer(),
-              ]),
               MarkerLayer(markers: [
                 Marker(point: current, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Colors.blue, size: 44)),
                 Marker(point: destination, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44)),
