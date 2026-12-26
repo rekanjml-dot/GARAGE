@@ -733,7 +733,19 @@ class _MarketScreenState extends State<MarketScreen> {
                       ? ChatListScreen(user: widget.user)
                       : profile(),
         ),
-        bottomNavigationBar: NavigationBarTheme(
+        bottomNavigationBar: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF071522),
+                Color(0xFF0B2943),
+                Color(0xFF050B14),
+              ],
+            ),
+          ),
+          child: NavigationBarTheme(
           data: NavigationBarThemeData(
             labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
             labelTextStyle: MaterialStateProperty.resolveWith<TextStyle?>((states) {
@@ -749,7 +761,7 @@ class _MarketScreenState extends State<MarketScreen> {
           ),
           child: NavigationBar(
           height: 82,
-          backgroundColor: const Color(0xFF050607),
+          backgroundColor: Colors.transparent,
           indicatorColor: Colors.transparent,
           selectedIndex: tab == 3 ? 0 : tab == 2 ? 1 : tab == 1 ? 3 : 4,
           onDestinationSelected: (v) {
@@ -803,6 +815,7 @@ class _MarketScreenState extends State<MarketScreen> {
             ),
           ],
           ),
+          ),
         ),
       );
     },
@@ -811,9 +824,22 @@ class _MarketScreenState extends State<MarketScreen> {
   PreferredSizeWidget _garageTopBar() => AppBar(
         automaticallyImplyLeading: false,
         toolbarHeight: 76,
-        backgroundColor: const Color(0xFF071426),
+        backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
+        flexibleSpace: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF050B14),
+                Color(0xFF0A2945),
+                Color(0xFF071522),
+              ],
+            ),
+          ),
+        ),
         titleSpacing: 14,
         title: Padding(
           padding: const EdgeInsets.symmetric(vertical: 7),
