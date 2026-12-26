@@ -2436,6 +2436,67 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
   }
 }
 
+class OfferTrackingMapScreen extends StatelessWidget {
+  const OfferTrackingMapScreen({super.key, required this.offerId, required this.driverId, required this.destination, required this.cargoName});
+  final String offerId;
+  final String driverId;
+  final LatLng destination;
+  final String cargoName;
+
+  Future<List<LatLng>> _roadRoute(LatLng start) async {
+    final uri = Uri.https('router.project-osrm.org',
+      '/route/v1/driving/${start.longitude},${start.latitude};${destination.longitude},${destination.latitude}',
+      {'overview': 'full', 'geometries': 'geojson'});
+    final response = await http.get(uri).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) throw Exception('نەتوانرا ڕێڕەوی ئۆتۆمبێل باربکرێت.');
+    final body = jsonDecode(response.body) as Map<String, dynamic>;
+    if (body['code'] != 'Ok' || (body['routes'] as List).isEmpty) throw Exception('ڕێڕەو نەدۆزرایەوە.');
+    final coords = ((body['routes'] as List).first as Map)['geometry']['coordinates'] as List;
+    return coords.map((p) => LatLng((p[1] as num).toDouble(), (p[0] as num).toDouble())).toList();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('شوێنی شۆفێر — $cargoName')),
+    body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('driver_locations').doc(driverId).snapshots(),
+      builder: (context, snapshot) {
+        final d = snapshot.data?.data();
+        final lat = (d?['latitude'] as num?)?.toDouble();
+        final lng = (d?['longitude'] as num?)?.toDouble();
+        if (lat == null || lng == null) {
+          return const Center(child: Text('چاوەڕێی ناردنی شوێنی شۆفێر بە GPS...'));
+        }
+        final driverPoint = LatLng(lat, lng);
+        return FutureBuilder<List<LatLng>>(
+          future: _roadRoute(driverPoint),
+          builder: (context, routeSnapshot) => Stack(children: [
+            FlutterMap(
+              options: MapOptions(initialCenter: driverPoint, initialZoom: 12),
+              children: [
+                TileLayer(urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', userAgentPackageName: 'com.garage.app'),
+                if (routeSnapshot.hasData && routeSnapshot.data!.isNotEmpty)
+                  PolylineLayer(polylines: [Polyline(points: routeSnapshot.data!, strokeWidth: 6, color: const Color(0xFFFF8500))]),
+                MarkerLayer(markers: [
+                  Marker(point: driverPoint, width: 54, height: 58, child: const Icon(Icons.local_shipping, color: Color(0xFF20C997), size: 42)),
+                  Marker(point: destination, width: 50, height: 54, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 46)),
+                ]),
+                const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+              ],
+            ),
+            if (routeSnapshot.connectionState == ConnectionState.waiting)
+              const Positioned(top: 12, left: 12, child: Card(child: Padding(padding: EdgeInsets.all(8), child: Text('ڕێڕەو بار دەکرێت...')))),
+            Positioned(left: 12, right: 12, bottom: 12,
+              child: Card(color: const Color(0xFF102238), child: Padding(padding: const EdgeInsets.all(12),
+                child: Text('شوێنی شۆفێر بە نوێبوونەوەی GPS پیشان دەدرێت. هێڵی نارنجی ڕێگای بۆ شوێنی بارەکەیە.',
+                  style: const TextStyle(color: Colors.white), textAlign: TextAlign.center)))),
+          ]),
+        );
+      },
+    ),
+  );
+}
+
 class ReportScreen extends StatefulWidget {
   const ReportScreen({super.key, required this.user, required this.arabic});
   final User user;
@@ -2513,17 +2574,54 @@ class NotificationsScreen extends StatelessWidget {
   Future<void> _open(BuildContext context, QueryDocumentSnapshot<Map<String, dynamic>> doc) async {
     final data = doc.data();
     await doc.reference.update({'read': true});
-    if (data['type'] == 'driver_offer_response') {
-      if (!context.mounted) return;
+    if (data['type'] == 'driver_offer_response' || data['type'] == 'driver_offer_accepted') {
+      final offerId = (data['offerId'] ?? '').toString();
+      if (offerId.isEmpty || !context.mounted) return;
+      final snap = await FirebaseFirestore.instance.collection('driver_offers').doc(offerId).get();
+      if (!snap.exists || !context.mounted) return;
+      final offer = snap.data() ?? <String, dynamic>{};
+      final driverId = (offer['driverId'] ?? data['driverId'] ?? '').toString();
+      final ownerId = (offer['ownerId'] ?? data['ownerId'] ?? '').toString();
+      final ids = [driverId, ownerId]..sort();
+      final chatId = ids.join('_');
+      final isDriver = user.uid == driverId;
       showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238),
-        builder: (_) => SafeArea(child: Padding(padding: const EdgeInsets.all(20),
+        builder: (sheetContext) => SafeArea(child: Padding(padding: const EdgeInsets.all(20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            const Text('وەڵامی شۆفێر', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 10),
-            Text((data['message'] ?? 'شۆفێر وەڵامی پێشنیارەکەت داوەتەوە.').toString(),
-              style: const TextStyle(color: Colors.white, fontSize: 16)),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: () => Navigator.pop(context), child: const Text('باشە')),
+            Text('پێشنیاری باری ${offer['cargoKind'] ?? 'بار'}', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+            Text((data['message'] ?? 'پێشنیاری بار قبوڵ کراوە.').toString(), style: const TextStyle(color: Colors.white70)),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: const Text('چات'),
+              onPressed: () {
+                Navigator.pop(sheetContext);
+                Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                  user: user, chatId: chatId,
+                  title: 'چات لەگەڵ ${isDriver ? (offer['ownerName'] ?? 'خاوەن بار') : (data['driverName'] ?? 'شۆفێر')}')));
+              }),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              icon: const Icon(Icons.map_outlined),
+              label: const Text('نەخشە و ڕێڕەوی GPS'),
+              onPressed: () {
+                final pickup = offer['pickupLocation'];
+                if (pickup is! Map || pickup['latitude'] is! num || pickup['longitude'] is! num) {
+                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی بار لە نەخشەدا دیاری نەکراوە.')));
+                  return;
+                }
+                Navigator.pop(sheetContext);
+                final destination = LatLng((pickup['latitude'] as num).toDouble(), (pickup['longitude'] as num).toDouble());
+                if (isDriver) {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => CargoRouteScreen(
+                    destination: destination, cargoName: (offer['cargoKind'] ?? 'بار').toString(),
+                    cargoId: offerId, driverId: driverId, ownerId: ownerId, offerId: offerId)));
+                } else {
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => OfferTrackingMapScreen(
+                    offerId: offerId, driverId: driverId, destination: destination,
+                    cargoName: (offer['cargoKind'] ?? 'بار').toString())));
+                }
+              }),
           ]),
         )));
       return;
@@ -2563,35 +2661,47 @@ class NotificationsScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(child: FilledButton(
                   onPressed: () async {
+                    final ownerId = (offer['ownerId'] ?? '').toString();
+                    final pickup = offer['pickupLocation'];
+                    if (pickup is! Map || pickup['latitude'] is! num || pickup['longitude'] is! num) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('شوێنی بار لە نەخشەدا دیاری نەکراوە.')));
+                      return;
+                    }
                     await FirebaseFirestore.instance.collection('driver_offers').doc(offerId).update({
                       'status': 'accepted', 'respondedAt': FieldValue.serverTimestamp(),
                     });
-                    final ownerId = (offer['ownerId'] ?? '').toString();
-                   final ids = [user.uid, ownerId]..sort();
-                   final chatId = ids.join('_');
-                   final driverProfileSnap = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
-                   final driverProfile = driverProfileSnap.data() ?? <String, dynamic>{};
-                   await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
-                     'participants': ids, 'type': 'direct', 'offerId': offerId,
-                     'cargoTitle': offer['cargoKind'] ?? 'بار', 'cargoFrom': offer['pickupAddress'] ?? '',
-                     'cargoTo': offer['destination'] ?? '', 'cargoOwnerId': ownerId,
-                     'cargoOwnerName': offer['ownerName'] ?? '', 'cargoOwnerPhotoUrl': offer['ownerPhotoUrl'] ?? '',
-                     'driverName': driverProfile['name'] ?? 'شۆفێر', 'driverPhotoUrl': driverProfile['photoUrl'] ?? '',
-                     'updatedAt': FieldValue.serverTimestamp(),
-                   }, SetOptions(merge: true));
-                   await FirebaseFirestore.instance.collection('users').doc(ownerId)
-                      .collection('notifications').add({
-                        'type': 'driver_offer_response', 'title': 'وەڵامی پێشنیاری بار',
-                        'message': '${offer['ownerName'] ?? 'خاوەن بار'}، شۆفێر پێشنیاری بارەکەی قبوڵ کرد.',
-                        'offerId': offerId, 'driverId': user.uid, 'ownerId': offer['ownerId'],
-                        'driverName': driverProfile['name'] ?? 'شۆفێر', 'driverPhotoUrl': driverProfile['photoUrl'] ?? '',
-                        'senderName': driverProfile['name'] ?? 'شۆفێر', 'senderPhotoUrl': driverProfile['photoUrl'] ?? '',
-                        'read': false, 'createdAt': FieldValue.serverTimestamp(),
-                      });
-                    if (sheetContext.mounted) {
-                       Navigator.pop(sheetContext);
-                       if (context.mounted) Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(user: user, chatId: chatId, title: 'چات لەگەڵ ${offer['ownerName'] ?? 'خاوەن بار'}')));
-                     }
+                    final ids = [user.uid, ownerId]..sort();
+                    final chatId = ids.join('_');
+                    final driverProfileSnap = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+                    final driverProfile = driverProfileSnap.data() ?? <String, dynamic>{};
+                    await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                      'participants': ids, 'type': 'direct', 'offerId': offerId,
+                      'cargoTitle': offer['cargoKind'] ?? 'بار', 'cargoFrom': offer['pickupAddress'] ?? '',
+                      'cargoTo': offer['destination'] ?? '', 'cargoOwnerId': ownerId,
+                      'cargoOwnerName': offer['ownerName'] ?? '', 'cargoOwnerPhotoUrl': offer['ownerPhotoUrl'] ?? '',
+                      'driverName': driverProfile['name'] ?? 'شۆفێر', 'driverPhotoUrl': driverProfile['photoUrl'] ?? '',
+                      'updatedAt': FieldValue.serverTimestamp(),
+                    }, SetOptions(merge: true));
+                    final notice = {
+                      'type': 'driver_offer_response', 'title': 'شۆفێر پێشنیاری بارەکەی قبوڵ کرد',
+                      'message': '${driverProfile['name'] ?? 'شۆفێر'} پێشنیاری بارەکەت قبوڵ کرد. چات یان نەخشە هەڵبژێرە.',
+                      'offerId': offerId, 'driverId': user.uid, 'ownerId': ownerId,
+                      'driverName': driverProfile['name'] ?? 'شۆفێر', 'driverPhotoUrl': driverProfile['photoUrl'] ?? '',
+                      'senderName': driverProfile['name'] ?? 'شۆفێر', 'senderPhotoUrl': driverProfile['photoUrl'] ?? '',
+                      'read': false, 'createdAt': FieldValue.serverTimestamp(),
+                    };
+                    await FirebaseFirestore.instance.collection('users').doc(ownerId).collection('notifications').add(notice);
+                    await FirebaseFirestore.instance.collection('users').doc(user.uid).collection('notifications').add({
+                      ...notice,
+                      'type': 'driver_offer_accepted',
+                      'title': 'پێشنیاری بارەکەت قبوڵ کرا',
+                      'message': 'پێشنیاری بارەکەت قبوڵ کرا. بۆ چات یان بینینی نەخشە کلیک بکە.',
+                      'ownerId': ownerId, 'driverId': user.uid,
+                      'senderName': offer['ownerName'] ?? 'خاوەن بار',
+                      'senderPhotoUrl': offer['ownerPhotoUrl'] ?? '',
+                      'read': false, 'createdAt': FieldValue.serverTimestamp(),
+                    });
+                    if (sheetContext.mounted) Navigator.pop(sheetContext);
                    }, child: const Text('قبوڵکردن'))),
               ]),
             ],
