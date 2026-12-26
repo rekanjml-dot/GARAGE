@@ -40,6 +40,8 @@ jobs:
           if "android.permission.ACCESS_FINE_LOCATION" not in s:
               i = s.find(">", s.find("<manifest "))
               s = s[:i + 1] + "\\n" + permissions + s[i + 1:]
+          s = s.replace('android:label="garage"', 'android:label="GARAGE"')
+          s = s.replace('android:label="Flutter Demo"', 'android:label="GARAGE"')
           p.write_text(s)
           PY
 
@@ -47,11 +49,14 @@ jobs:
         run: |
           ACTIVITY=$(find android/app/src/main/kotlin -name MainActivity.kt -print -quit)
           test -n "$ACTIVITY"
-          sed -i 's/^package com\.garage\.garage$/package com.garage.app/' "$ACTIVITY"
-          grep -q '^package com\.garage\.app$' "$ACTIVITY"
+          sed -i 's/^package com\\.garage\\.garage$/package com.garage.app/' "$ACTIVITY"
+          grep -q '^package com.garage.app$' "$ACTIVITY"
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Generate GARAGE launcher icons
+        run: dart run flutter_launcher_icons
 
       - name: Build APK
         run: flutter build apk --release
@@ -62,7 +67,6 @@ jobs:
           name: GARAGE-APK-candidate
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 2
-
 
   smoke-test:
     needs: build
