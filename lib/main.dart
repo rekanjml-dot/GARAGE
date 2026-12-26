@@ -3028,7 +3028,7 @@ class PublicUserProfileScreen extends StatelessWidget {
                           minVerticalPadding: 4,
                           leading: const CircleAvatar(
                             radius: 17,
-                            backgroundColor: Color(0x33FFFF8500),
+                            backgroundColor: Color(0x33FF8500),
                             child: Icon(Icons.inventory_2_outlined, color: Color(0xFFFFA12B), size: 18),
                           ),
                           title: Text(
