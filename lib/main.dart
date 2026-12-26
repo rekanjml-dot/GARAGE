@@ -2804,6 +2804,43 @@ class PublicUserProfileScreen extends StatelessWidget {
                 ));
               },
             ),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collectionGroup('requests')
+                  .where('driverId', isEqualTo: userId).snapshots(),
+              builder: (context, requestSnapshot) {
+                if (requestSnapshot.hasError || !requestSnapshot.hasData || requestSnapshot.data!.docs.isEmpty) return const SizedBox.shrink();
+                final requests = requestSnapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final av = a.data()['createdAt']; final bv = b.data()['createdAt'];
+                    final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+                    final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+                    return bt.compareTo(at);
+                  });
+                return Card(color: const Color(0xFF172B40), child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text('داواکارییەکانی ' + (currentUser.uid == userId ? 'من' : 'ئەم بەکارهێنەرە'), style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold, fontSize: 17)),
+                    const SizedBox(height: 8),
+                    ...requests.map((request) {
+                      final item = request.data();
+                      final cargoId = request.reference.parent.parent?.id ?? (item['cargoId'] ?? '').toString();
+                      return Container(margin: const EdgeInsets.only(bottom: 8), decoration: BoxDecoration(color: const Color(0xFF20364D), borderRadius: BorderRadius.circular(12)),
+                        child: ListTile(
+                          leading: const CircleAvatar(backgroundColor: Color(0xFFFF8500), child: Icon(Icons.local_shipping_outlined, color: Colors.white)),
+                          title: Text((item['cargoTitle'] ?? 'داواکاریی بار').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                          subtitle: Text((item['cargoFrom'] ?? '').toString() + ' ← ' + (item['cargoTo'] ?? '').toString() + '\n' + 'دۆخ: ' + (item['status'] ?? 'pending').toString(), style: const TextStyle(color: Colors.white70)),
+                          isThreeLine: true,
+                          trailing: currentUser.uid == userId ? IconButton(tooltip: 'سڕینەوەی داواکاری', icon: const Icon(Icons.delete_outline, color: Colors.redAccent), onPressed: () async {
+                            final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(title: const Text('سڕینەوەی داواکاری'), content: const Text('دڵنیایت دەتەوێت ئەم داواکارییە بسڕیتەوە؟'), actions: [TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')), FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە'))]));
+                            if (ok == true) { try { await request.reference.delete(); if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('داواکارییەکە سڕایەوە.'))); } on FirebaseException catch (e) { if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code))); } }
+                          }) : null,
+                          onTap: cargoId.isEmpty ? null : () async { final cargoDoc = await FirebaseFirestore.instance.collection('cargo').doc(cargoId).get(); if (!cargoDoc.exists || !context.mounted) return; Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDetailsScreen(user: currentUser, cargoId: cargoId, cargo: cargoDoc.data() ?? {}))); },
+                        ));
+                    }),
+                  ]),
+                ));
+              },
+            ),
             Card(color: const Color(0xFF172B40), child: ListTile(
               leading: const Icon(Icons.business, color: Color(0xFFFFA12B)),
               title: const Text('کۆمپانیا / کارگە / عەلوە', style: TextStyle(color: Color(0xFFFFA12B))),
