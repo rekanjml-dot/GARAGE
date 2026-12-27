@@ -35,8 +35,10 @@ jobs:
           if "android.permission.ACCESS_FINE_LOCATION" not in s:
               i = s.find(">", s.find("<manifest "))
               s = s[:i + 1] + "\\n" + permissions + s[i + 1:]
-          s = s.replace('android:label="garage"', 'android:label="GARAGE"')
-          s = s.replace('android:label="Flutter Demo"', 'android:label="GARAGE"')
+          s = s.replace('android:label="garage"', 'android:label="گەراج"')
+          s = s.replace('android:label="GARAGE"', 'android:label="گەراج"')
+          s = s.replace('android:label="Flutter Demo"', 'android:label="گەراج"')
+          s = s.replace('android:label="app"', 'android:label="گەراج"')
           p.write_text(s)
           PY
       - name: Install dependencies
