@@ -41,8 +41,15 @@ jobs:
         run: flutter create --platforms=web --org com.garage .
       - name: Install dependencies
         run: flutter pub get
-      - name: Build web preview
-        run: flutter build web --release --pwa-strategy=none --base-href "/${{ github.event.repository.name }}/"
+      - name: Build web preview with Mapbox Dark
+        env:
+          MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+          MAPBOX_STYLE_URL: ${{ vars.MAPBOX_STYLE_URL }}
+        run: |
+          flutter build web --release --pwa-strategy=none \\
+            --base-href "/${{ github.event.repository.name }}/" \\
+            --dart-define=MAPBOX_ACCESS_TOKEN="$MAPBOX_ACCESS_TOKEN" \\
+            --dart-define=MAPBOX_STYLE_URL="${MAPBOX_STYLE_URL:-mapbox://styles/mapbox/navigation-night-v1}"
       - name: Force fresh web assets
         env:
           BUILD_VERSION: ${{ github.sha }}
