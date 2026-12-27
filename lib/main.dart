@@ -22,7 +22,7 @@ import 'package:http/http.dart' as http;
 const String MAPBOX_ACCESS_TOKEN = String.fromEnvironment('MAPBOX_ACCESS_TOKEN');
 const String MAPBOX_STYLE_URL = String.fromEnvironment(
   'MAPBOX_STYLE_URL',
-  defaultValue: 'mapbox://styles/mapbox/dark-v11',
+  defaultValue: 'mapbox://styles/mapbox/navigation-night-v1',
 );
 
 String _garageMapTilesUrl() {
