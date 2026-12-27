@@ -764,6 +764,49 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   }
 }
 
+class _LoaderIconPainter extends CustomPainter {
+  const _LoaderIconPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = const Color(0xFFFF900A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    // Loader wheels and chassis
+    canvas.drawLine(Offset(3, 19), Offset(19, 19), p);
+    canvas.drawCircle(Offset(7, 20), 2.5, p);
+    canvas.drawCircle(Offset(16, 20), 2.5, p);
+    // Cabin and engine body
+    final body = Path()
+      ..moveTo(5, 17)
+      ..lineTo(5, 11)
+      ..lineTo(9, 8)
+      ..lineTo(14, 8)
+      ..lineTo(16, 13)
+      ..lineTo(20, 13)
+      ..lineTo(20, 18);
+    canvas.drawPath(body, p);
+    canvas.drawLine(Offset(10, 9), Offset(10, 14), p);
+    canvas.drawLine(Offset(10, 14), Offset(15, 14), p);
+    // Raised loader arms and front bucket
+    canvas.drawLine(Offset(17, 12), Offset(21, 5), p);
+    canvas.drawLine(Offset(21, 5), Offset(24, 8), p);
+    final bucket = Path()
+      ..moveTo(23, 7)
+      ..lineTo(26, 8)
+      ..lineTo(24, 12)
+      ..lineTo(21, 11);
+    canvas.drawPath(bucket, p);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class HeavyEquipmentScreen extends StatelessWidget {
   const HeavyEquipmentScreen({super.key, required this.arabic});
   final bool arabic;
@@ -1174,6 +1217,7 @@ class _MarketScreenState extends State<MarketScreen> {
             const SizedBox(height: 9),
             _homeShortcutCard(
               icon: Icons.agriculture_rounded,
+              customIcon: const CustomPaint(size: Size(27, 24), painter: _LoaderIconPainter()),
               label: tr('ئامێرە قورسەکان', 'المعدات الثقيلة'),
               onTap: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => HeavyEquipmentScreen(arabic: arabic))),
@@ -1190,7 +1234,7 @@ class _MarketScreenState extends State<MarketScreen> {
         ),
       );
 
-  Widget _homeShortcutCard({required IconData icon, required String label, required VoidCallback onTap}) =>
+  Widget _homeShortcutCard({required IconData icon, Widget? customIcon, required String label, required VoidCallback onTap}) =>
     InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
@@ -1210,7 +1254,7 @@ class _MarketScreenState extends State<MarketScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: const Color(0xFFFF900A), size: 21),
+            customIcon ?? Icon(icon, color: const Color(0xFFFF900A), size: 21),
             const SizedBox(width: 8),
             Flexible(
               child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
