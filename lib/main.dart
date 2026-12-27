@@ -1173,7 +1173,7 @@ class _MarketScreenState extends State<MarketScreen> {
             ),
             const SizedBox(height: 9),
             _homeShortcutCard(
-              icon: Icons.agriculture_rounded,
+              icon: Icons.precision_manufacturing_rounded,
               label: tr('ئامێرە قورسەکان', 'المعدات الثقيلة'),
               onTap: () => Navigator.push(context, MaterialPageRoute(
                 builder: (_) => HeavyEquipmentScreen(arabic: arabic))),
