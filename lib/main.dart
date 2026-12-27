@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -781,7 +782,7 @@ class _LoaderIconPainter extends CustomPainter {
     canvas.drawCircle(Offset(7, 20), 2.5, p);
     canvas.drawCircle(Offset(16, 20), 2.5, p);
     // Cabin and engine body
-    final body = Path()
+    final body = ui.Path()
       ..moveTo(5, 17)
       ..lineTo(5, 11)
       ..lineTo(9, 8)
@@ -795,7 +796,7 @@ class _LoaderIconPainter extends CustomPainter {
     // Raised loader arms and front bucket
     canvas.drawLine(Offset(17, 12), Offset(21, 5), p);
     canvas.drawLine(Offset(21, 5), Offset(24, 8), p);
-    final bucket = Path()
+    final bucket = ui.Path()
       ..moveTo(23, 7)
       ..lineTo(26, 8)
       ..lineTo(24, 12)
