@@ -44,28 +44,52 @@ TileLayer garageMapTileLayer() => TileLayer(
 );
 
 Future<Map<String, dynamic>> _garageGetDrivingRoute(LatLng start, LatLng end) async {
-  final useMapbox = MAPBOX_ACCESS_TOKEN.isNotEmpty;
-  final Uri uri = useMapbox
-    ? Uri.https('api.mapbox.com',
-        '/directions/v5/mapbox/driving/${start.longitude},${start.latitude};${end.longitude},${end.latitude}',
-        {'alternatives': 'false', 'geometries': 'geojson', 'overview': 'full',
-         'steps': 'true', 'access_token': MAPBOX_ACCESS_TOKEN})
-    : Uri.https('router.project-osrm.org',
-        '/route/v1/driving/${start.longitude},${start.latitude};${end.longitude},${end.latitude}',
-        {'overview': 'full', 'geometries': 'geojson', 'steps': 'true'});
-  final response = await http.get(uri).timeout(const Duration(seconds: 25));
-  if (response.statusCode != 200) throw Exception('سێرڤەری ڕێگا وەڵامی دروستی نەدا.');
-  final body = jsonDecode(response.body) as Map<String, dynamic>;
-  final routes = body['routes'] as List? ?? const [];
-  if (routes.isEmpty || (useMapbox ? body['code'] != 'Ok' : body['code'] != 'Ok')) {
-    throw Exception('ڕێگای ئۆتۆمبێل بۆ ئەم شوێنە نەدۆزرایەوە.');
+  Future<Map<String, dynamic>> requestRoute({required bool mapbox}) async {
+    final coordinates = '${start.longitude},${start.latitude};${end.longitude},${end.latitude}';
+    final uri = mapbox
+        ? Uri.https('api.mapbox.com', '/directions/v5/mapbox/driving/$coordinates', {
+            'alternatives': 'false',
+            'geometries': 'geojson',
+            'overview': 'full',
+            'steps': 'true',
+            'access_token': MAPBOX_ACCESS_TOKEN,
+          })
+        : Uri.https('router.project-osrm.org', '/route/v1/driving/$coordinates', {
+            'overview': 'full',
+            'geometries': 'geojson',
+            'steps': 'true',
+          });
+    final response = await http.get(uri).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw Exception('HTTP ${response.statusCode}: ${response.body}');
+    }
+    final decoded = jsonDecode(response.body);
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid directions response');
+    }
+    final routes = decoded['routes'];
+    if (decoded['code'] != 'Ok' || routes is! List || routes.isEmpty) {
+      throw Exception((decoded['message'] ?? 'No driving route found').toString());
+    }
+    final route = Map<String, dynamic>.from(routes.first as Map);
+    final geometry = route['geometry'];
+    if (geometry is! Map || geometry['coordinates'] is! List ||
+        (geometry['coordinates'] as List).length < 2) {
+      throw const FormatException('Directions response has no usable route geometry');
+    }
+    route['legs'] = route['legs'] is List ? route['legs'] : const [];
+    return route;
   }
-  final raw = Map<String, dynamic>.from(routes.first as Map);
-  if (useMapbox) {
-    raw['geometry'] = raw['geometry'];
-    raw['legs'] = raw['legs'] ?? const [];
+
+  if (MAPBOX_ACCESS_TOKEN.isNotEmpty) {
+    try {
+      return await requestRoute(mapbox: true);
+    } catch (_) {
+      // Keep navigation available if the Mapbox token, quota, or endpoint is unavailable.
+      return requestRoute(mapbox: false);
+    }
   }
-  return raw;
+  return requestRoute(mapbox: false);
 }
 ImageProvider? garageProfileImage(String value) {
   if (value.startsWith('data:image/')) {
@@ -1920,7 +1944,7 @@ class _CargoLocationPickerState extends State<CargoLocationPicker> {
           children: [
             garageMapTileLayer(),
             MarkerLayer(markers: [Marker(point: point, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44))]),
-            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+            const RichAttributionWidget(attributions: [TextSourceAttribution('© Mapbox'), TextSourceAttribution('© OpenStreetMap contributors')]),
           ],
         )),
         Padding(padding: const EdgeInsets.all(14), child: SizedBox(width: double.infinity, child: FilledButton.icon(
@@ -2451,7 +2475,7 @@ class _DriverListingDetailsScreenState extends State<DriverListingDetailsScreen>
                 Marker(point: current, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Colors.blue, size: 44)),
                 Marker(point: destination, width: 48, height: 52, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44)),
               ]),
-              const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+              const RichAttributionWidget(attributions: [TextSourceAttribution('© Mapbox'), TextSourceAttribution('© OpenStreetMap contributors')]),
             ],
           ),
           Positioned(left: 14, right: 14, top: 14, child: Card(
@@ -3485,14 +3509,25 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
     _routeRequestInProgress = true;
     if (mounted) setState(() { loading = true; error = null; });
     try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        throw Exception('GPS ـی مۆبایل چالاک نییە؛ تکایە لە ڕێکخستنەکانی مۆبایل چالاکی بکە.');
+      }
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
         permission = await Geolocator.requestPermission();
       }
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      if (permission == LocationPermission.deniedForever) {
+        throw Exception('مۆڵەتی GPS بە تەواوی ڕەتکرایەوە؛ لە ڕێکخستنەکانی ئەپ مۆڵەتی شوێن چالاک بکە.');
+      }
+      if (permission == LocationPermission.denied) {
         throw Exception('مۆڵەتی GPS پێویستە بۆ دیاریکردنی شوێنی شۆفێر.');
       }
-      final position = currentPosition ?? await Geolocator.getCurrentPosition();
+      final position = currentPosition ?? await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 25),
+        ),
+      );
       await _startLiveTracking();
       final start = LatLng(position.latitude, position.longitude);
       final route = await _garageGetDrivingRoute(start, widget.destination);
@@ -3575,7 +3610,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
               Marker(point: widget.destination, width: 46, height: 50,
                 child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 44)),
             ]),
-            const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+            const RichAttributionWidget(attributions: [TextSourceAttribution('© Mapbox'), TextSourceAttribution('© OpenStreetMap contributors')]),
           ],
         ),
         Positioned(left: 14, right: 14, bottom: 14,
@@ -3667,7 +3702,7 @@ class OfferTrackingMapScreen extends StatelessWidget {
                   Marker(point: driverPoint, width: 54, height: 58, child: const Icon(Icons.local_shipping, color: Color(0xFF20C997), size: 42)),
                   Marker(point: destination, width: 50, height: 54, child: const Icon(Icons.location_pin, color: Color(0xFFFF8500), size: 46)),
                 ]),
-                const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+                const RichAttributionWidget(attributions: [TextSourceAttribution('© Mapbox'), TextSourceAttribution('© OpenStreetMap contributors')]),
               ],
             ),
             if (routeSnapshot.connectionState == ConnectionState.waiting)
@@ -4984,7 +5019,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                 children: [
                   garageMapTileLayer(),
                   MarkerLayer(markers: allMarkers),
-                  const RichAttributionWidget(attributions: [TextSourceAttribution('© OpenStreetMap contributors')]),
+                  const RichAttributionWidget(attributions: [TextSourceAttribution('© Mapbox'), TextSourceAttribution('© OpenStreetMap contributors')]),
                 ]),
               Positioned(top: 12, right: 12, child: Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
                 decoration: BoxDecoration(color: const Color(0xFF102238), borderRadius: BorderRadius.circular(12)),
