@@ -3413,6 +3413,97 @@ class PublicUserProfileScreen extends StatelessWidget {
               },
             ),
             StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('heavy_equipment')
+                  .where('ownerId', isEqualTo: userId).snapshots(),
+              builder: (context, equipmentSnapshot) {
+                if (equipmentSnapshot.hasError || !equipmentSnapshot.hasData || equipmentSnapshot.data!.docs.isEmpty) {
+                  return const SizedBox.shrink();
+                }
+                final posts = equipmentSnapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final av = a.data()['createdAt']; final bv = b.data()['createdAt'];
+                    final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+                    final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+                    return bt.compareTo(at);
+                  });
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 6, top: 2),
+                      child: Text('پۆستەکانی ئامێرە قورسەکان',
+                        style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.bold, fontSize: 16)),
+                    ),
+                    ...posts.asMap().entries.map((entry) {
+                      final post = entry.value;
+                      final equipment = post.data();
+                      final type = (equipment['equipment'] ?? 'ئامێری قورس').toString();
+                      final place = (equipment['location'] ?? 'شوێن دیاری نەکراوە').toString();
+                      final status = (equipment['status'] ?? '').toString();
+                      final notes = (equipment['notes'] ?? '').toString().trim();
+                      return Column(children: [
+                        InkWell(
+                          onTap: () => showDialog<void>(
+                            context: context,
+                            builder: (dialogContext) => AlertDialog(
+                              title: Text(type),
+                              content: Text('$place\\n$status${notes.isEmpty ? '' : '\\n$notes'}'),
+                              actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('داخستن'))],
+                            ),
+                          ),
+                          borderRadius: BorderRadius.circular(9),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+                            child: Row(children: [
+                              const Icon(Icons.construction_outlined, color: Color(0xFFFFA52F), size: 22),
+                              const SizedBox(width: 9),
+                              Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                Text(type, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                                const SizedBox(height: 2),
+                                Text(place, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                                if (status.isNotEmpty) Text(status, style: const TextStyle(color: Colors.white54, fontSize: 10)),
+                              ])),
+                              const Icon(Icons.chevron_right, color: Color(0xFFFFA52F), size: 19),
+                              if (currentUser.uid == userId)
+                                IconButton(
+                                  constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                                  padding: EdgeInsets.zero,
+                                  tooltip: 'سڕینەوەی پۆست',
+                                  icon: const Icon(Icons.delete_outline, color: Colors.redAccent, size: 18),
+                                  onPressed: () async {
+                                    final ok = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
+                                      title: const Text('سڕینەوەی پۆست'),
+                                      content: const Text('دڵنیایت دەتەوێت ئەم پۆستە بسڕیتەوە؟'),
+                                      actions: [
+                                        TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('نەخێر')),
+                                        FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بەڵێ، بیسڕەوە')),
+                                      ],
+                                    ));
+                                    if (ok == true) {
+                                      try {
+                                        await FirebaseFirestore.instance.collection('heavy_equipment').doc(post.id).delete();
+                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('پۆستی ئامێرەکە سڕایەوە.')));
+                                      } on FirebaseException catch (e) {
+                                        if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
+                                          SnackBar(content: Text('نەتوانرا پۆستەکە بسڕدرێتەوە: ' + (e.message ?? e.code))));
+                                      }
+                                    }
+                                  },
+                                ),
+                            ]),
+                          ),
+                        ),
+                        if (entry.key != posts.length - 1) const Divider(height: 1, color: Color(0xFF263B55)),
+                      ]);
+                    }),
+                  ]),
+                );
+              },
+            ),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
               stream: FirebaseFirestore.instance.collectionGroup('requests')
                   .where('driverId', isEqualTo: userId).snapshots(),
               builder: (context, requestSnapshot) {
