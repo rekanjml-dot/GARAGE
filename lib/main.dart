@@ -812,25 +812,24 @@ class HeavyEquipmentScreen extends StatelessWidget {
   final bool arabic;
 
   static const List<String> equipmentKu = [
-    'حەفارە',
-    'شۆفڵ / لۆدەر',
-    'بلدۆزەر',
-    'گریدەر',
-    'ڕۆڵەر',
-    'کرێنی بەرزکردنەوە',
-    'لیفتراک',
-    'ئامێری کۆڵان',
+    'حەفارە', 'شۆفڵ / لۆدەر', 'بلدۆزەر', 'گریدەر',
+    'ڕۆڵەر', 'کرێنی بەرزکردنەوە', 'لیفتراک', 'ئامێری کۆڵان',
   ];
 
   static const List<String> equipmentAr = [
-    'حفارة',
-    'جرافة / لودر',
-    'بلدوزر',
-    'مُمهدة طرق',
-    'مدحلة',
-    'رافعة',
-    'رافعة شوكية',
-    'معدات الطرق',
+    'حفارة', 'جرافة / لودر', 'بلدوزر', 'مُمهدة طرق',
+    'مدحلة', 'رافعة', 'رافعة شوكية', 'معدات الطرق',
+  ];
+
+  static const List<IconData> equipmentIcons = [
+    Icons.agriculture_rounded,
+    Icons.front_loader_rounded,
+    Icons.construction_rounded,
+    Icons.terrain_rounded,
+    Icons.precision_manufacturing_rounded,
+    Icons.engineering_rounded,
+    Icons.forklift_rounded,
+    Icons.handyman_rounded,
   ];
 
   @override
@@ -839,21 +838,77 @@ class HeavyEquipmentScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFF071321),
       appBar: AppBar(title: Text(arabic ? 'المعدات الثقيلة' : 'ئامێرە قورسەکان')),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: names.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 9),
-        itemBuilder: (context, index) => Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF142338),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0xFF293A50)),
-          ),
-          child: ListTile(
-            leading: const Icon(Icons.construction_rounded, color: Color(0xFFFF8500), size: 27),
-            title: Text(names[index], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          ),
-        ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = constraints.maxWidth >= 600 ? 3 : 2;
+          return GridView.builder(
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 26),
+            itemCount: names.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 0.96,
+            ),
+            itemBuilder: (context, index) => Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF1B2D43), Color(0xFF101D2D)],
+                ),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFF354960)),
+                boxShadow: const [
+                  BoxShadow(color: Color(0x33000000), blurRadius: 10, offset: Offset(0, 4)),
+                ],
+              ),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Container(
+                      margin: const EdgeInsets.fromLTRB(9, 9, 9, 5),
+                      width: double.infinity,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF263A50),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFF40566D)),
+                      ),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned(
+                            top: 9,
+                            right: 10,
+                            child: Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFF8500),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          Icon(equipmentIcons[index], size: 66, color: const Color(0xFFFFA12B)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(7, 5, 7, 13),
+                    child: Text(
+                      names[index],
+                      maxLines: 2,
+                      textAlign: TextAlign.center,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
