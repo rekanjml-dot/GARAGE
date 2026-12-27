@@ -2336,6 +2336,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   final location = TextEditingController();
   final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
   final notes = TextEditingController();
+  IraqPlace? selectedLocation;
   String equipment = 'حەفارە';
   bool saving = false;
   String? error;
@@ -2360,6 +2361,12 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'ownerPhotoUrl': profile.data()?['photoUrl'] ?? '',
         'equipment': equipment,
         'location': location.text.trim(),
+        if (selectedLocation != null) 'locationData': {
+          'governorate': selectedLocation!.governorate,
+          'city': selectedLocation!.city,
+          'latitude': selectedLocation!.lat,
+          'longitude': selectedLocation!.lng,
+        },
         'phone': phone.text.trim(),
         'notes': notes.text.trim(),
         'status': 'بەردەست',
@@ -2393,7 +2400,36 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         onChanged: (v) => setState(() => equipment = v ?? equipment),
       ),
       const SizedBox(height: 12),
-      TextField(controller: location, decoration: const InputDecoration(labelText: 'شوێنی ئامێر', prefixIcon: Icon(Icons.location_on_outlined), border: OutlineInputBorder())),
+      InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () async {
+          final place = await Navigator.push<IraqPlace>(
+            context,
+            MaterialPageRoute(builder: (_) => CargoLocationPicker(
+              initial: selectedLocation,
+              title: 'شوێنی ئامێر دیاری بکە',
+            )),
+          );
+          if (place != null && mounted) {
+            setState(() {
+              selectedLocation = place;
+              location.text = '${place.governorate} - ${place.city}';
+            });
+          }
+        },
+        child: InputDecorator(
+          decoration: const InputDecoration(
+            labelText: 'شوێنی ئامێر (شار و قەزا)',
+            prefixIcon: Icon(Icons.location_on_outlined),
+            suffixIcon: Icon(Icons.map_outlined),
+            border: OutlineInputBorder(),
+          ),
+          child: Text(
+            location.text.isEmpty ? 'بە GPS یان بە دەست شوێن هەڵبژێرە' : location.text,
+            style: TextStyle(color: location.text.isEmpty ? Colors.white54 : Colors.white),
+          ),
+        ),
+      ),
       const SizedBox(height: 12),
       TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'ژمارەی تەلەفۆن', prefixIcon: Icon(Icons.phone_outlined), border: OutlineInputBorder())),
       const SizedBox(height: 12),
