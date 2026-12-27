@@ -811,73 +811,123 @@ class HeavyEquipmentScreen extends StatelessWidget {
   const HeavyEquipmentScreen({super.key, required this.arabic});
   final bool arabic;
 
-  static const List<String> equipmentKu = [
-    'حەفارە', 'لۆدەر', 'بلدۆزەر', 'گریدەر', 'ڕۆڵەر', 'کرێن',
-  ];
-
-  static const List<String> equipmentAr = [
-    'حفارة', 'لودر', 'بلدوزر', 'جريدر', 'رولر', 'كرين',
-  ];
-
-  static const List<IconData> equipmentIcons = [
-    Icons.agriculture_rounded,
-    Icons.local_shipping_rounded,
-    Icons.construction_rounded,
-    Icons.terrain_rounded,
-    Icons.precision_manufacturing_rounded,
-    Icons.engineering_rounded,
-  ];
-
   @override
-  Widget build(BuildContext context) {
-    final names = arabic ? equipmentAr : equipmentKu;
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      body: SafeArea(
-        child: ListView.separated(
-          padding: const EdgeInsets.all(12),
-          itemCount: names.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (context, index) => Container(
-            height: 104,
-            decoration: BoxDecoration(
-              color: const Color(0xFF111820),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFF8500), width: 1),
-            ),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.horizontal(left: Radius.circular(13)),
-                  child: Container(
-                    width: 126,
-                    height: double.infinity,
-                    color: const Color(0xFF202B35),
-                    child: Icon(equipmentIcons[index], size: 54, color: const Color(0xFFFFA12B)),
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.transparent,
+    body: SafeArea(
+      child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('heavy_equipment')
+            .where('status', isEqualTo: 'بەردەست').snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(child: Text(
+              arabic ? 'تعذر تحميل المعدات.' : 'نەتوانرا پۆستەکانی ئامێرەکان باربکرێن.',
+              style: const TextStyle(color: Colors.white70),
+            ));
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
+          }
+          final posts = snapshot.data!.docs.toList()
+            ..sort((a, b) {
+              final av = a.data()['createdAt'];
+              final bv = b.data()['createdAt'];
+              final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+              final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+              return bt.compareTo(at);
+            });
+          if (posts.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.construction_outlined, size: 58, color: Color(0xFFFF8500)),
+                  const SizedBox(height: 12),
+                  Text(
+                    arabic ? 'لا توجد معدات معروضة حالياً' : 'ئێستا هیچ ئامێرێک بۆ کرێ دانەنراوە',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 16),
+                  ),
+                ]),
+              ),
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(12),
+            itemCount: posts.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final post = posts[index];
+              final data = post.data();
+              final equipment = (data['equipment'] ?? (arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
+              final location = (data['location'] ?? '').toString();
+              final notes = (data['notes'] ?? '').toString().trim();
+              final owner = (data['ownerName'] ?? (arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
+              final phone = (data['phone'] ?? '').toString();
+              return InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: const Color(0xFF102238),
+                  builder: (sheetContext) => SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text(equipment, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 14),
+                        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline, color: Color(0xFFFFA12B)),
+                          title: Text(arabic ? 'المالك' : 'خاوەن', style: const TextStyle(color: Colors.white70)),
+                          subtitle: Text(owner, style: const TextStyle(color: Colors.white))),
+                        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.location_on_outlined, color: Color(0xFFFFA12B)),
+                          title: Text(arabic ? 'الموقع' : 'شوێن', style: const TextStyle(color: Colors.white70)),
+                          subtitle: Text(location, style: const TextStyle(color: Colors.white))),
+                        if (notes.isNotEmpty)
+                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.notes, color: Color(0xFFFFA12B)),
+                            title: Text(arabic ? 'ملاحظات' : 'تێبینی', style: const TextStyle(color: Colors.white70)),
+                            subtitle: Text(notes, style: const TextStyle(color: Colors.white))),
+                        if (phone.isNotEmpty)
+                          FilledButton.icon(
+                            onPressed: () async {
+                              final uri = Uri(scheme: 'tel', path: phone);
+                              if (await canLaunchUrl(uri)) await launchUrl(uri);
+                            },
+                            icon: const Icon(Icons.phone),
+                            label: Text(arabic ? 'اتصال بالمالك' : 'پەیوەندی بە خاوەن ئامێر'),
+                          ),
+                      ]),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    names[index],
-                    textAlign: TextAlign.start,
-                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF142338),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFF314257)),
                   ),
+                  child: Row(children: [
+                    const Icon(Icons.construction_rounded, size: 38, color: Color(0xFFFF8500)),
+                    const SizedBox(width: 14),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(equipment, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 5),
+                      Text(location, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                      const SizedBox(height: 3),
+                      Text(owner, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                    ])),
+                    const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFFA12B), size: 18),
+                  ]),
                 ),
-                Container(
-                  margin: const EdgeInsetsDirectional.only(end: 12),
-                  width: 34,
-                  height: 34,
-                  decoration: const BoxDecoration(color: Color(0xFFFF8500), shape: BoxShape.circle),
-                  child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
-                ),
-              ],
-            ),
-          ),
-        ),
+              );
+            },
+          );
+        },
       ),
-    );
-  }
+    ),
+  );
 }
 
 class MarketScreen extends StatefulWidget {
