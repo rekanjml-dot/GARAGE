@@ -823,12 +823,12 @@ class HeavyEquipmentScreen extends StatelessWidget {
 
   static const List<IconData> equipmentIcons = [
     Icons.agriculture_rounded,
-    Icons.front_loader_rounded,
+    Icons.local_shipping_rounded,
     Icons.construction_rounded,
     Icons.terrain_rounded,
     Icons.precision_manufacturing_rounded,
     Icons.engineering_rounded,
-    Icons.forklift_rounded,
+    Icons.factory_rounded,
     Icons.handyman_rounded,
   ];
 
