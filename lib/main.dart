@@ -2147,6 +2147,15 @@ class _AddRoleChoiceScreenState extends State<AddRoleChoiceScreen> {
           ),
           const SizedBox(height: 14),
           _choiceCard(
+            icon: Icons.precision_manufacturing_rounded,
+            title: 'خاوەنی ئامێری قورسم',
+            subtitle: 'دەمەوێت ئامێری قورسم بۆ کرێ دابنێم',
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => const AddHeavyEquipmentScreen(),
+            )),
+          ),
+          const SizedBox(height: 14),
+          _choiceCard(
             icon: Icons.local_shipping_rounded,
             title: 'شۆفێرم',
             subtitle: 'دەمەوێت وەک شۆفێر تۆمار بم و شوێنم دیاری بکەم',
@@ -2315,6 +2324,89 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
       );
 }
 
+
+class AddHeavyEquipmentScreen extends StatefulWidget {
+  const AddHeavyEquipmentScreen({super.key});
+
+  @override
+  State<AddHeavyEquipmentScreen> createState() => _AddHeavyEquipmentScreenState();
+}
+
+class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
+  final location = TextEditingController();
+  final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
+  final notes = TextEditingController();
+  String equipment = 'حەفارە';
+  bool saving = false;
+  String? error;
+
+  static const equipmentTypes = [
+    'حەفارە', 'شۆفڵ / لۆدەر', 'بلدۆزەر', 'گریدەر',
+    'ڕۆڵەر', 'کرێنی بەرزکردنەوە', 'لیفتراک', 'ئامێری کۆڵان',
+  ];
+
+  Future<void> save() async {
+    if (location.text.trim().isEmpty || phone.text.trim().isEmpty) {
+      setState(() => error = 'شوێن و ژمارەی تەلەفۆن پڕ بکەرەوە');
+      return;
+    }
+    setState(() { saving = true; error = null; });
+    try {
+      final user = FirebaseAuth.instance.currentUser!;
+      final profile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      await FirebaseFirestore.instance.collection('heavy_equipment').add({
+        'ownerId': user.uid,
+        'ownerName': profile.data()?['name'] ?? '',
+        'ownerPhotoUrl': profile.data()?['photoUrl'] ?? '',
+        'equipment': equipment,
+        'location': location.text.trim(),
+        'phone': phone.text.trim(),
+        'notes': notes.text.trim(),
+        'status': 'بەردەست',
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      if (mounted) Navigator.pop(context);
+    } on FirebaseException catch (e) {
+      if (mounted) setState(() => error = e.message ?? e.code);
+    } finally {
+      if (mounted) setState(() => saving = false);
+    }
+  }
+
+  @override
+  void dispose() {
+    location.dispose();
+    phone.dispose();
+    notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF071321),
+    appBar: AppBar(title: const Text('زیادکردنی ئامێری قورس')),
+    body: ListView(padding: const EdgeInsets.all(18), children: [
+      DropdownButtonFormField<String>(
+        value: equipment,
+        decoration: const InputDecoration(labelText: 'جۆری ئامێر', border: OutlineInputBorder()),
+        items: equipmentTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
+        onChanged: (v) => setState(() => equipment = v ?? equipment),
+      ),
+      const SizedBox(height: 12),
+      TextField(controller: location, decoration: const InputDecoration(labelText: 'شوێنی ئامێر', prefixIcon: Icon(Icons.location_on_outlined), border: OutlineInputBorder())),
+      const SizedBox(height: 12),
+      TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'ژمارەی تەلەفۆن', prefixIcon: Icon(Icons.phone_outlined), border: OutlineInputBorder())),
+      const SizedBox(height: 12),
+      TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)', border: OutlineInputBorder())),
+      if (error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
+      const SizedBox(height: 14),
+      FilledButton(
+        onPressed: saving ? null : save,
+        child: saving ? const CircularProgressIndicator() : const Text('تۆمارکردنی ئامێر'),
+      ),
+    ]),
+  );
+}
 
 class CargoDirectoryScreen extends StatefulWidget {
   const CargoDirectoryScreen({super.key, required this.currentUser});
