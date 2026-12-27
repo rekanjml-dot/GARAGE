@@ -43,6 +43,15 @@ jobs:
         run: flutter pub get
       - name: Generate GARAGE launcher icons
         run: dart run flutter_launcher_icons
+      - name: Check Mapbox configuration
+        env:
+          MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
+        run: |
+          if [ -n "$MAPBOX_ACCESS_TOKEN" ]; then
+            echo "Mapbox access token is configured."
+          else
+            echo "::warning::Mapbox access token is missing; maps will use OpenStreetMap fallback."
+          fi
       - name: Build APK with optional Mapbox configuration
         env:
           MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
