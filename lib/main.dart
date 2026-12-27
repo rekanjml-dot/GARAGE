@@ -764,6 +764,58 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
   }
 }
 
+class HeavyEquipmentScreen extends StatelessWidget {
+  const HeavyEquipmentScreen({super.key, required this.arabic});
+  final bool arabic;
+
+  static const List<String> equipmentKu = [
+    'حەفارە',
+    'شۆفڵ / لۆدەر',
+    'بلدۆزەر',
+    'گریدەر',
+    'ڕۆڵەر',
+    'کرێنی بەرزکردنەوە',
+    'لیفتراک',
+    'ئامێری کۆڵان',
+  ];
+
+  static const List<String> equipmentAr = [
+    'حفارة',
+    'جرافة / لودر',
+    'بلدوزر',
+    'مُمهدة طرق',
+    'مدحلة',
+    'رافعة',
+    'رافعة شوكية',
+    'معدات الطرق',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final names = arabic ? equipmentAr : equipmentKu;
+    return Scaffold(
+      backgroundColor: const Color(0xFF071321),
+      appBar: AppBar(title: Text(arabic ? 'المعدات الثقيلة' : 'ئامێرە قورسەکان')),
+      body: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: names.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 9),
+        itemBuilder: (context, index) => Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFF142338),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: const Color(0xFF293A50)),
+          ),
+          child: ListTile(
+            leading: const Icon(Icons.construction_rounded, color: Color(0xFFFF8500), size: 27),
+            title: Text(names[index], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class MarketScreen extends StatefulWidget {
   const MarketScreen({super.key, required this.user});
   final User user;
@@ -1190,58 +1242,6 @@ class _MarketScreenState extends State<MarketScreen> {
         ]),
       ),
     );
-
-class HeavyEquipmentScreen extends StatelessWidget {
-  const HeavyEquipmentScreen({super.key, required this.arabic});
-  final bool arabic;
-
-  static const List<String> equipmentKu = [
-    'حەفارە',
-    'شۆفڵ / لۆدەر',
-    'بلدۆزەر',
-    'گریدەر',
-    'ڕۆڵەر',
-    'کرێنی بەرزکردنەوە',
-    'لیفتراک',
-    'ئامێری کۆڵان',
-  ];
-
-  static const List<String> equipmentAr = [
-    'حفارة',
-    'جرافة / لودر',
-    'بلدوزر',
-    'مُمهدة طرق',
-    'مدحلة',
-    'رافعة',
-    'رافعة شوكية',
-    'معدات الطرق',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final names = arabic ? equipmentAr : equipmentKu;
-    return Scaffold(
-      backgroundColor: const Color(0xFF071321),
-      appBar: AppBar(title: Text(arabic ? 'المعدات الثقيلة' : 'ئامێرە قورسەکان')),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: names.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 9),
-        itemBuilder: (context, index) => Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFF142338),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: const Color(0xFF293A50)),
-          ),
-          child: ListTile(
-            leading: const Icon(Icons.construction_rounded, color: Color(0xFFFF8500), size: 27),
-            title: Text(names[index], style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
   Widget cargoFeed() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('cargo').orderBy('createdAt', descending: true).snapshots(),
