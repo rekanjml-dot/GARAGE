@@ -2903,7 +2903,8 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
       final user = FirebaseAuth.instance.currentUser!;
       final profile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
       final uploadedPhotoUrl = selectedPhoto == null ? '' : await uploadGarageImage(selectedPhoto!, folder: 'heavy-equipment');
-      await FirebaseFirestore.instance.collection('heavy_equipment').add({
+      final postRef = FirebaseFirestore.instance.collection('heavy_equipment').doc();
+      await postRef.set({
         'ownerId': user.uid,
         'ownerName': profile.data()?['name'] ?? '',
         'ownerPhotoUrl': profile.data()?['photoUrl'] ?? '',
@@ -2923,7 +2924,17 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'status': 'بەردەست',
         'createdAt': FieldValue.serverTimestamp(),
       });
-      if (mounted) Navigator.pop(context);
+      // Confirm the document is readable before leaving the form.
+      final savedPost = await postRef.get();
+      if (!savedPost.exists) {
+        throw Exception('پۆستەکە لە داتابەیسدا پشتڕاست نەکرایەوە؛ تکایە دووبارە هەوڵ بدەرەوە.');
+      }
+      if (mounted) {
+        Navigator.pop(context, true);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ئامێرەکە بە سەرکەوتوویی تۆمارکرا و پاشەکەوت کرا.')),
+        );
+      }
     } on FirebaseException catch (e) {
       if (mounted) setState(() => error = e.message ?? e.code);
     } catch (e) {
