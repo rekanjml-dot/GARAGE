@@ -6048,9 +6048,18 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
     final photoUrl = (data['photoUrl'] ?? '').toString().trim();
     final from = (data['from'] ?? '').toString();
     final to = (data['to'] ?? '').toString();
-    final vehicle = (data['vehicle'] ?? data['kind'] ?? '').toString();
     final weight = (data['weight'] ?? '').toString().trim();
     final notes = (data['notes'] ?? '').toString().trim();
+
+    Widget detail(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 13)),
+        const SizedBox(height: 2),
+        Text(value.isEmpty ? '—' : value,
+          style: const TextStyle(color: Colors.white, fontSize: 16)),
+      ]),
+    );
 
     await showModalBottomSheet<void>(
       context: context,
@@ -6058,32 +6067,29 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       backgroundColor: const Color(0xFF102238),
       builder: (sheetContext) => SafeArea(
         child: Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20,
-            MediaQuery.of(sheetContext).viewInsets.bottom + 20),
+          padding: EdgeInsets.fromLTRB(16, 12, 16,
+            MediaQuery.of(sheetContext).viewInsets.bottom + 12),
           child: SingleChildScrollView(child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('جۆری بار', textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFFFFA12B), fontSize: 14, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 4),
               Text(title, textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
               if (photoUrl.isNotEmpty) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 10),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(14),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
+                    constraints: const BoxConstraints(maxHeight: 220),
                     child: Image.network(photoUrl, width: double.infinity, fit: BoxFit.contain,
                       errorBuilder: (_, __, ___) => Container(
-                        height: 180, color: const Color(0xFF20344C),
+                        height: 150, color: const Color(0xFF20344C),
                         alignment: Alignment.center,
-                        child: const Icon(Icons.image_not_supported_outlined, color: Colors.white54, size: 42))),
+                        child: const Icon(Icons.image_not_supported_outlined, color: Colors.white54, size: 40))),
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 6),
               InkWell(
                 borderRadius: BorderRadius.circular(14),
                 onTap: ownerId.isEmpty ? null : () {
@@ -6092,100 +6098,84 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                     PublicUserProfileScreen(userId: ownerId, currentUser: widget.user)));
                 },
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
                   child: Row(children: [
-                    CircleAvatar(radius: 25, backgroundColor: const Color(0xFF263B55),
+                    CircleAvatar(radius: 22, backgroundColor: const Color(0xFF263B55),
                       backgroundImage: garageProfileImage(ownerPhotoUrl),
                       child: ownerPhotoUrl.isEmpty ? const Icon(Icons.person, color: Colors.white70) : null),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('خاوەن بار', style: TextStyle(color: Colors.white70)),
-                      const SizedBox(height: 3),
-                      Text(ownerName, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 3),
+                      const Text('خاوەن بار', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                      Text(ownerName, style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold)),
                       const Text('کلیک بکە بۆ بینینی پرۆفایل',
-                        style: TextStyle(color: Color(0xFFFFA12B), fontSize: 12)),
+                        style: TextStyle(color: Color(0xFFFFA12B), fontSize: 11)),
                     ])),
-                    const Icon(Icons.open_in_new, color: Color(0xFFFFA12B), size: 19),
+                    const Icon(Icons.open_in_new, color: Color(0xFFFFA12B), size: 18),
                   ]),
                 ),
               ),
-              const Divider(color: Colors.white24),
-              ListTile(contentPadding: EdgeInsets.zero,
-                title: const Text('شوێنی بار', style: TextStyle(color: Colors.white70)),
-                subtitle: Text(from.isEmpty ? '—' : from,
-                  style: const TextStyle(color: Colors.white, fontSize: 16))),
-              const Divider(color: Colors.white24),
-              ListTile(contentPadding: EdgeInsets.zero,
-                title: const Text('شوێنی گەیشتن', style: TextStyle(color: Colors.white70)),
-                subtitle: Text(to.isEmpty ? '—' : to,
-                  style: const TextStyle(color: Colors.white, fontSize: 16))),
-              if (vehicle.isNotEmpty) ListTile(contentPadding: EdgeInsets.zero,
-                title: const Text('جۆری ئۆتۆمبێل', style: TextStyle(color: Colors.white70)),
-                subtitle: Text(vehicle, style: const TextStyle(color: Colors.white, fontSize: 16))),
-              if (weight.isNotEmpty) ListTile(contentPadding: EdgeInsets.zero,
-                title: const Text('کێش', style: TextStyle(color: Colors.white70)),
-                subtitle: Text(weight, style: const TextStyle(color: Colors.white, fontSize: 16))),
-              if (notes.isNotEmpty) ...[
-                const Divider(color: Colors.white24),
-                ListTile(contentPadding: EdgeInsets.zero,
-                  title: const Text('تێبینی', style: TextStyle(color: Colors.white70)),
-                  subtitle: Text(notes, style: const TextStyle(color: Colors.white))),
-              ],
-              if (phone.isNotEmpty) ...[
-                const Divider(color: Colors.white24),
-                ListTile(contentPadding: EdgeInsets.zero,
-                  title: const Text('ژمارەی تەلەفۆن', style: TextStyle(color: Colors.white70)),
-                  subtitle: SelectableText(phone, style: const TextStyle(color: Colors.white, fontSize: 17))),
-              ],
-              const SizedBox(height: 12),
-              Row(children: [
-                Expanded(child: Tooltip(message: 'چات', child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(52, 52),
-                    padding: const EdgeInsets.all(12), foregroundColor: const Color(0xFFFFA12B),
-                    side: const BorderSide(color: Color(0xFFFFA12B))),
-                  onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
-                    final ids = [widget.user.uid, ownerId]..sort();
-                    final chatId = ids.join('_');
-                    await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
-                      'participants': ids, 'type': 'direct', 'cargoId': doc.id,
-                      'cargoTitle': title, 'ownerId': ownerId, 'ownerName': ownerName,
-                      'updatedAt': FieldValue.serverTimestamp(),
-                    }, SetOptions(merge: true));
-                    if (!sheetContext.mounted) return;
-                    Navigator.pop(sheetContext);
-                    Navigator.push(context, MaterialPageRoute(builder: (_) =>
-                      ChatRoomScreen(user: widget.user, chatId: chatId, title: 'چات لەگەڵ $ownerName')));
-                  },
-                  child: const Icon(Icons.message_outlined, size: 23),
-                ))),
-                const SizedBox(width: 8),
-                Expanded(child: Tooltip(message: 'تەلەفۆن', child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(52, 52),
-                    padding: const EdgeInsets.all(12), foregroundColor: const Color(0xFFFFA12B),
-                    side: const BorderSide(color: Color(0xFFFFA12B))),
-                  onPressed: phone.isEmpty ? null : () async {
-                    final uri = Uri(scheme: 'tel', path: phone);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri);
-                    } else if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('نەتوانرا ئەپی تەلەفۆن بکرێتەوە.')));
-                    }
-                  },
-                  child: const Icon(Icons.phone_outlined, size: 23),
-                ))),
-                const SizedBox(width: 8),
-                Expanded(flex: 2, child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF8500),
-                    foregroundColor: Colors.white, minimumSize: const Size(52, 52)),
-                  onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
-                    Navigator.pop(sheetContext);
-                    await CargoDetailsScreen(user: widget.user, cargoId: doc.id, cargo: data).request(context);
-                  },
-                  child: const Text('داواکردن', style: TextStyle(fontWeight: FontWeight.bold)),
-                )),
-              ]),
+              const Divider(color: Colors.white24, height: 12),
+              detail('شوێنی بار', from),
+              detail('شوێنی گەیشتن', to),
+              if (weight.isNotEmpty) detail('کێش', weight),
+              if (notes.isNotEmpty) detail('تێبینی', notes),
+              const SizedBox(height: 8),
+              Row(
+                textDirection: TextDirection.ltr,
+                mainAxisAlignment: MainAxisAlignment.start,
+                children: [
+                  Tooltip(message: 'چات', child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(48, 48), padding: const EdgeInsets.all(11),
+                      foregroundColor: const Color(0xFFFFA12B),
+                      side: const BorderSide(color: Color(0xFFFFA12B))),
+                    onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
+                      final ids = [widget.user.uid, ownerId]..sort();
+                      final chatId = ids.join('_');
+                      await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                        'participants': ids, 'type': 'direct', 'cargoId': doc.id,
+                        'cargoTitle': title, 'ownerId': ownerId, 'ownerName': ownerName,
+                        'updatedAt': FieldValue.serverTimestamp(),
+                      }, SetOptions(merge: true));
+                      if (!sheetContext.mounted) return;
+                      Navigator.pop(sheetContext);
+                      Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                        ChatRoomScreen(user: widget.user, chatId: chatId, title: 'چات لەگەڵ $ownerName')));
+                    },
+                    child: const Icon(Icons.message_outlined, size: 22),
+                  )),
+                  const SizedBox(width: 8),
+                  Tooltip(message: 'تەلەفۆن', child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(48, 48), padding: const EdgeInsets.all(11),
+                      foregroundColor: const Color(0xFFFFA12B),
+                      side: const BorderSide(color: Color(0xFFFFA12B))),
+                    onPressed: phone.isEmpty ? null : () async {
+                      final uri = Uri(scheme: 'tel', path: phone);
+                      if (await canLaunchUrl(uri)) {
+                        await launchUrl(uri);
+                      } else if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('نەتوانرا ئەپی تەلەفۆن بکرێتەوە.')));
+                      }
+                    },
+                    child: const Icon(Icons.phone_outlined, size: 22),
+                  )),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: const Color(0xFFFF8500),
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size(112, 48),
+                      padding: const EdgeInsets.symmetric(horizontal: 16)),
+                    onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
+                      Navigator.pop(sheetContext);
+                      await CargoDetailsScreen(user: widget.user, cargoId: doc.id, cargo: data).request(context);
+                    },
+                    child: const Text('داواکردن', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ],
+              ),
             ],
           )),
         ),
