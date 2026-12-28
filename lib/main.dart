@@ -6252,50 +6252,114 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
               if (lat == null || lng == null) continue;
               driverMarkers.add(Marker(point: LatLng(lat, lng), width: 30, height: 34,
                 child: GestureDetector(
-                  onTap: () => showModalBottomSheet<void>(context: context, backgroundColor: const Color(0xFF102238), isScrollControlled: true,
-                    builder: (sheetContext) => SafeArea(child: Padding(padding: const EdgeInsets.all(18), child: Column(
-                      mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        const Text('شۆفێری بەردەست', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
-                        ListTile(
-
-                          contentPadding: EdgeInsets.zero,
-
-                          onTap: () {
-
-                            Navigator.pop(sheetContext);
-
-                            Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: doc.id, currentUser: widget.user)));
-
-                          },
-
-                          leading: CircleAvatar(radius: 25, backgroundColor: const Color(0xFF263B55), backgroundImage: garageProfileImage((d['photoUrl'] ?? '').toString()), child: (d['photoUrl'] ?? '').toString().isEmpty ? const Icon(Icons.person, color: Colors.white70) : null),
-
-                          title: Text((d['name'] ?? 'شۆفێر').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-
-                          subtitle: const Text('بینینی پرۆفایلی شۆفێر', style: TextStyle(color: Colors.white70)),
-
-                          trailing: const Icon(Icons.chevron_right, color: Color(0xFFFFA12B)),
-
+                  onTap: () => showModalBottomSheet<void>(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: const Color(0xFF102238),
+                    builder: (sheetContext) => SafeArea(
+                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                        SingleChildScrollView(
+                          padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
+                          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Text((d['vehicle'] ?? 'بارهەڵگر').toString(),
+                              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                            if ((d['photoUrl'] ?? '').toString().trim().isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: Image.network(d['photoUrl'].toString(), height: 210,
+                                  width: double.infinity, fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox(height: 120,
+                                    child: Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 38))),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: () {
+                                Navigator.pop(sheetContext);
+                                Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                                  PublicUserProfileScreen(userId: doc.id, currentUser: widget.user)));
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Row(children: [
+                                  CircleAvatar(radius: 22, backgroundColor: const Color(0xFF263B55),
+                                    backgroundImage: garageProfileImage((d['photoUrl'] ?? '').toString()),
+                                    child: (d['photoUrl'] ?? '').toString().isEmpty
+                                      ? const Icon(Icons.person, color: Colors.white70) : null),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    const Text('شۆفێر / خاوەنی بارهەڵگر',
+                                      style: TextStyle(color: Colors.white70, fontSize: 12)),
+                                    Text((d['name'] ?? 'شۆفێر').toString(),
+                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                    const Text('کلیک بکە بۆ بینینی پرۆفایل',
+                                      style: TextStyle(color: Color(0xFFFFA12B), fontSize: 11)),
+                                  ])),
+                                  const Icon(Icons.open_in_new, color: Color(0xFFFFA12B), size: 18),
+                                ]),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text('شوێنی ئێستا: ${d['currentCity'] ?? d['currentLocation'] ?? '${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}'}',
+                              style: const TextStyle(color: Colors.white70)),
+                            const SizedBox(height: 7),
+                            Text('مەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}',
+                              style: const TextStyle(color: Colors.white70)),
+                            if ((d['phone'] ?? '').toString().trim().isNotEmpty) ...[
+                              const SizedBox(height: 7),
+                              Text('تەلەفۆن: ${d['phone']}', style: const TextStyle(color: Colors.white70)),
+                            ],
+                          ]),
                         ),
-
-                        ListTile(leading: const Icon(Icons.place, color: Color(0xFFFFA12B)), title: const Text('شوێنی ئێستا', style: TextStyle(color: Colors.white)),
-                          subtitle: Text('${lat.toStringAsFixed(5)}, ${lng.toStringAsFixed(5)}', style: const TextStyle(color: Colors.white70))),
-                        ListTile(leading: const Icon(Icons.flag, color: Color(0xFFFFA12B)), title: const Text('مەبەست', style: TextStyle(color: Colors.white)),
-                          subtitle: Text((d['destination'] ?? 'دیاری نەکراوە').toString(), style: const TextStyle(color: Colors.white70))),
-                        ListTile(leading: const Icon(Icons.local_shipping, color: Color(0xFFFFA12B)), title: const Text('جۆری ئۆتۆمبێل', style: TextStyle(color: Colors.white)),
-                          subtitle: Text((d['vehicle'] ?? 'دیاری نەکراوە').toString(), style: const TextStyle(color: Colors.white70))),
-                        ListTile(leading: const Icon(Icons.phone, color: Color(0xFFFFA12B)), title: const Text('ژمارەی تەلەفۆن', style: TextStyle(color: Colors.white)),
-                          subtitle: Text((d['phone'] ?? 'دیاری نەکراوە').toString(), style: const TextStyle(color: Colors.white70))),
-                        const SizedBox(height: 8),
-                        FilledButton.icon(
-                          onPressed: doc.id == widget.user.uid ? null : () {
-                            Navigator.pop(sheetContext);
-                            _showDriverOfferForm(doc.id, d);
-                          },
-                          icon: const Icon(Icons.send_rounded), label: const Text('پێشنیاری بار'),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
+                          child: Row(children: [
+                            Expanded(child: OutlinedButton.icon(
+                              onPressed: doc.id == widget.user.uid ? null : () async {
+                                final ids = [widget.user.uid, doc.id]..sort();
+                                final chatId = ids.join('_');
+                                final driverName = (d['name'] ?? 'شۆفێر').toString();
+                                await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                                  'participants': ids, 'type': 'direct',
+                                  'driverId': doc.id, 'driverName': driverName,
+                                  'updatedAt': FieldValue.serverTimestamp(),
+                                }, SetOptions(merge: true));
+                                if (!sheetContext.mounted) return;
+                                Navigator.pop(sheetContext);
+                                Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                                  ChatRoomScreen(user: widget.user, chatId: chatId, title: 'چات لەگەڵ $driverName')));
+                              },
+                              icon: const Icon(Icons.chat_bubble_outline),
+                              label: const Text('چات'),
+                            )),
+                            const SizedBox(width: 10),
+                            Expanded(child: FilledButton.icon(
+                              onPressed: (d['phone'] ?? '').toString().trim().isEmpty ? null : () async {
+                                final phone = d['phone'].toString().replaceAll(RegExp(r'[^0-9+]'), '');
+                                await launchUrl(Uri(scheme: 'tel', path: phone));
+                              },
+                              icon: const Icon(Icons.phone),
+                              label: const Text('تەلەفۆن'),
+                            )),
+                          ]),
                         ),
-                      ],
-                    )))),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+                          child: SizedBox(width: double.infinity, child: FilledButton.icon(
+                            onPressed: doc.id == widget.user.uid ? null : () {
+                              Navigator.pop(sheetContext);
+                              _showDriverOfferForm(doc.id, d);
+                            },
+                            icon: const Icon(Icons.send_rounded),
+                            label: const Text('پێشنیاری بار'),
+                          )),
+                        ),
+                      ]),
+                    ),
+                  ),
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
