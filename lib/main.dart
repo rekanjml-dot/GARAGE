@@ -1656,7 +1656,7 @@ class _MarketScreenState extends State<MarketScreen> {
                     child: Column(children: [
                        _garageScrollingHeader(),
                        _marketHeader(isOwner),
-                       cargoFeed(),
+                       latestPostsFeed(),
                      ]),
                   ),
                 )
@@ -2011,6 +2011,164 @@ class _MarketScreenState extends State<MarketScreen> {
         ]),
       ),
     );
+
+  Widget latestPostsFeed() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    stream: FirebaseFirestore.instance.collection('cargo').snapshots(),
+    builder: (context, cargoSnap) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('driver_locations')
+          .where('availableForCargo', isEqualTo: true).snapshots(),
+      builder: (context, driverSnap) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance.collection('heavy_equipment')
+            .where('status', isEqualTo: 'بەردەست').snapshots(),
+        builder: (context, equipmentSnap) {
+          if (cargoSnap.hasError || driverSnap.hasError || equipmentSnap.hasError) {
+            return const Padding(
+              padding: EdgeInsets.all(20),
+              child: Text('نەتوانرا نوێترین پۆستەکان باربکرێن.', style: TextStyle(color: Colors.white70)),
+            );
+          }
+          if (!cargoSnap.hasData || !driverSnap.hasData || !equipmentSnap.hasData) {
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator(color: Color(0xFFFF8500))),
+            );
+          }
+          final items = <Map<String, dynamic>>[];
+          for (final doc in cargoSnap.data!.docs) {
+            final d = doc.data();
+            if (d['status'] == 'گواستراوەتەوە') continue;
+            items.add({'type': 'cargo', 'id': doc.id, 'data': d,
+              'time': d['createdAt'] is Timestamp ? (d['createdAt'] as Timestamp).millisecondsSinceEpoch : 0});
+          }
+          for (final doc in driverSnap.data!.docs) {
+            final d = doc.data();
+            items.add({'type': 'driver', 'id': doc.id, 'data': d,
+              'time': d['updatedAt'] is Timestamp ? (d['updatedAt'] as Timestamp).millisecondsSinceEpoch :
+                d['createdAt'] is Timestamp ? (d['createdAt'] as Timestamp).millisecondsSinceEpoch : 0});
+          }
+          for (final doc in equipmentSnap.data!.docs) {
+            final d = doc.data();
+            items.add({'type': 'equipment', 'id': doc.id, 'data': d,
+              'time': d['createdAt'] is Timestamp ? (d['createdAt'] as Timestamp).millisecondsSinceEpoch : 0});
+          }
+          items.removeWhere((item) {
+            final d = item['data'] as Map<String, dynamic>;
+            final searchable = item['type'] == 'cargo'
+                ? '${d['from'] ?? ''} ${d['to'] ?? ''} ${d['kind'] ?? ''} ${d['vehicle'] ?? ''} ${d['ownerName'] ?? ''}'
+                : item['type'] == 'driver'
+                    ? '${d['name'] ?? ''} ${d['vehicle'] ?? ''} ${d['destination'] ?? ''}'
+                    : '${d['equipment'] ?? ''} ${d['location'] ?? ''} ${d['ownerName'] ?? ''}';
+            return !searchable.toLowerCase().contains(search.toLowerCase());
+          });
+          items.sort((a, b) => (b['time'] as int).compareTo(a['time'] as int));
+          if (items.isEmpty) {
+            return const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('هێشتا هیچ پۆستێک تۆمار نەکراوە.', style: TextStyle(color: Colors.white70))),
+            );
+          }
+          return ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 90),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final d = item['data'] as Map<String, dynamic>;
+              final type = item['type'] as String;
+              final isCargo = type == 'cargo';
+              final isDriver = type == 'driver';
+              final title = isCargo ? (d['kind'] ?? 'بار').toString()
+                  : isDriver ? (d['vehicle'] ?? 'بارهەڵگر').toString()
+                  : (d['equipment'] ?? 'ئامێری قورس').toString();
+              final subtitle = isCargo ? '${d['from'] ?? ''}  ←  ${d['to'] ?? ''}'
+                  : isDriver ? 'شوێن: ${d['currentCity'] ?? d['currentLocation'] ?? 'شوێنی ئێستا'}  •  مەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}'
+                  : (d['location'] ?? '').toString();
+              final photo = (d[isCargo ? 'photoUrl' : isDriver ? 'photoUrl' : 'photoUrl'] ?? '').toString();
+              final ownerName = (d[isCargo ? 'ownerName' : isDriver ? 'name' : 'ownerName'] ?? '').toString();
+              final tag = isCargo ? 'بار' : isDriver ? 'بارهەڵگر' : 'ئامێری قورس';
+              final icon = isCargo ? Icons.inventory_2_rounded : isDriver ? Icons.local_shipping_rounded : Icons.agriculture_rounded;
+              return InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  if (isCargo) {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                      CargoDetailsScreen(user: widget.user, cargoId: item['id'] as String, cargo: d)));
+                  } else if (isDriver) {
+                    Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                      DriverListingDetailsScreen(driverId: item['id'] as String, driverData: d, currentUser: widget.user)));
+                  } else {
+                    showModalBottomSheet<void>(
+                      context: context, isScrollControlled: true,
+                      backgroundColor: const Color(0xFF102238),
+                      builder: (sheetContext) => SafeArea(child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
+                          if (photo.isNotEmpty) ...[
+                            const SizedBox(height: 12),
+                            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(photo, height: 190, fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => const SizedBox(height: 80, child: Icon(Icons.image_not_supported, color: Colors.white54)))),
+                          ],
+                          const SizedBox(height: 12),
+                          Text('شوێن: ${d['location'] ?? '—'}', style: const TextStyle(color: Colors.white)),
+                          if ((d['notes'] ?? '').toString().isNotEmpty)
+                            Text('تێبینی: ${d['notes']}', style: const TextStyle(color: Colors.white70)),
+                          if ((d['phone'] ?? '').toString().isNotEmpty)
+                            Text('تەلەفۆن: ${d['phone']}', style: const TextStyle(color: Colors.white70)),
+                          const SizedBox(height: 12),
+                          FilledButton(onPressed: () => Navigator.pop(sheetContext), child: const Text('داخستن')),
+                        ]),
+                      )),
+                    );
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(13),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF142338),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFF293A50)),
+                  ),
+                  child: Row(children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(width: 86, height: 86,
+                        child: photo.isNotEmpty ? Image.network(photo, fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Container(color: const Color(0xFF20344C), child: Icon(icon, color: const Color(0xFFFFA12B), size: 30)))
+                        : Container(color: const Color(0xFF20344C), alignment: Alignment.center,
+                          child: Icon(icon, color: const Color(0xFFFFA12B), size: 32))),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                      Row(children: [
+                        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(color: isCargo ? const Color(0xFF079B62) : isDriver ? const Color(0xFF1769AA) : const Color(0xFFB77912), borderRadius: BorderRadius.circular(8)),
+                          child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
+                        const Spacer(),
+                        Flexible(child: Text(title, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
+                      ]),
+                      const SizedBox(height: 8),
+                      Text(subtitle, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                      if (ownerName.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(ownerName, style: const TextStyle(color: Colors.white54, fontSize: 11)),
+                      ],
+                      const SizedBox(height: 5),
+                      const Align(alignment: Alignment.centerLeft, child: Icon(Icons.chevron_left, color: Color(0xFFFFA12B))),
+                    ])),
+                  ]),
+                ),
+              );
+            },
+          );
+        },
+      ),
+    ),
+  );
 
   Widget cargoFeed() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
       stream: FirebaseFirestore.instance.collection('cargo').orderBy('createdAt', descending: true).snapshots(),
