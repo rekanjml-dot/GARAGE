@@ -2012,6 +2012,16 @@ class _MarketScreenState extends State<MarketScreen> {
       ),
     );
 
+  Widget _latestInfo(IconData icon, String value) => Padding(
+    padding: const EdgeInsets.only(bottom: 2),
+    child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+      Expanded(child: Text(value, textAlign: TextAlign.right, maxLines: 2,
+        overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12))),
+      const SizedBox(width: 5),
+      Icon(icon, color: const Color(0xFFFFA12B), size: 14),
+    ]),
+  );
+
   Widget latestPostsFeed() => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
     stream: FirebaseFirestore.instance.collection('cargo').snapshots(),
     builder: (context, cargoSnap) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
@@ -2085,10 +2095,25 @@ class _MarketScreenState extends State<MarketScreen> {
               final subtitle = isCargo ? '${d['from'] ?? ''}  ←  ${d['to'] ?? ''}'
                   : isDriver ? 'شوێن: ${d['currentCity'] ?? d['currentLocation'] ?? 'شوێنی ئێستا'}  •  مەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}'
                   : (d['location'] ?? '').toString();
-              final photo = (d[isCargo ? 'photoUrl' : isDriver ? 'photoUrl' : 'photoUrl'] ?? '').toString();
-              final ownerName = (d[isCargo ? 'ownerName' : isDriver ? 'name' : 'ownerName'] ?? '').toString();
+              final postPhoto = (d['photoUrl'] ?? '').toString();
+              final accountPhoto = (d[isCargo ? 'ownerPhotoUrl' : isDriver ? 'photoUrl' : 'ownerPhotoUrl'] ?? '').toString();
+              final ownerName = (d[isCargo ? 'ownerName' : isDriver ? 'name' : 'ownerName'] ?? (isDriver ? 'شۆفێر' : 'بەکارهێنەر')).toString();
+              final ownerId = (d[isCargo ? 'ownerId' : isDriver ? 'userId' : 'ownerId'] ?? item['id']).toString();
               final tag = isCargo ? 'بار' : isDriver ? 'بارهەڵگر' : 'ئامێری قورس';
               final icon = isCargo ? Icons.inventory_2_rounded : isDriver ? Icons.local_shipping_rounded : Icons.agriculture_rounded;
+              final detailLines = <Widget>[];
+              if (isCargo) {
+                detailLines.add(_latestInfo(Icons.route_rounded, '${d['from'] ?? 'شوێنی بار'}  ←  ${d['to'] ?? 'شوێنی گەیاندن'}'));
+                if ((d['weight'] ?? '').toString().isNotEmpty) detailLines.add(_latestInfo(Icons.scale_outlined, 'کێش: ${d['weight']}'));
+                if ((d['vehicle'] ?? '').toString().isNotEmpty) detailLines.add(_latestInfo(Icons.local_shipping_outlined, 'ئۆتۆمبێلی پێویست: ${d['vehicle']}'));
+              } else if (isDriver) {
+                detailLines.add(_latestInfo(Icons.my_location_rounded, 'شوێنی ئێستا: ${d['currentCity'] ?? d['currentLocation'] ?? 'دیاری نەکراوە'}'));
+                detailLines.add(_latestInfo(Icons.flag_rounded, 'مەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}'));
+              } else {
+                detailLines.add(_latestInfo(Icons.location_on_outlined, 'شوێن: ${d['location'] ?? 'دیاری نەکراوە'}'));
+              }
+              if ((d['phone'] ?? '').toString().isNotEmpty) detailLines.add(_latestInfo(Icons.phone_outlined, d['phone'].toString()));
+              if ((d['notes'] ?? '').toString().trim().isNotEmpty) detailLines.add(_latestInfo(Icons.notes_rounded, 'تێبینی: ${d['notes']}'));
               return InkWell(
                 borderRadius: BorderRadius.circular(18),
                 onTap: () {
@@ -2106,9 +2131,9 @@ class _MarketScreenState extends State<MarketScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           Text(title, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
-                          if (photo.isNotEmpty) ...[
+                          if (postPhoto.isNotEmpty) ...[
                             const SizedBox(height: 12),
-                            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(photo, height: 190, fit: BoxFit.cover,
+                            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.network(postPhoto, height: 190, fit: BoxFit.cover,
                               errorBuilder: (_, __, ___) => const SizedBox(height: 80, child: Icon(Icons.image_not_supported, color: Colors.white54)))),
                           ],
                           const SizedBox(height: 12),
@@ -2125,41 +2150,66 @@ class _MarketScreenState extends State<MarketScreen> {
                   }
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(13),
+                  padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: const Color(0xFF142338),
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFF293A50)),
+                    border: Border.all(color: const Color(0xFF344A63)),
                   ),
-                  child: Row(children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(width: 86, height: 86,
-                        child: photo.isNotEmpty ? Image.network(photo, fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(color: const Color(0xFF20344C), child: Icon(icon, color: const Color(0xFFFFA12B), size: 30)))
-                        : Container(color: const Color(0xFF20344C), alignment: Alignment.center,
-                          child: Icon(icon, color: const Color(0xFFFFA12B), size: 32))),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                      Row(children: [
-                        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                          decoration: BoxDecoration(color: isCargo ? const Color(0xFF079B62) : isDriver ? const Color(0xFF1769AA) : const Color(0xFFB77912), borderRadius: BorderRadius.circular(8)),
-                          child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))),
-                        const Spacer(),
-                        Flexible(child: Text(title, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
-                      ]),
-                      const SizedBox(height: 8),
-                      Text(subtitle, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                      if (ownerName.isNotEmpty) ...[
-                        const SizedBox(height: 6),
-                        Text(ownerName, style: const TextStyle(color: Colors.white54, fontSize: 11)),
-                      ],
-                      const SizedBox(height: 5),
-                      const Align(alignment: Alignment.centerLeft, child: Icon(Icons.chevron_left, color: Color(0xFFFFA12B))),
-                    ])),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Row(children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: isCargo ? const Color(0xFF087F55) : isDriver ? const Color(0xFF1769AA) : const Color(0xFF9A6716),
+                          borderRadius: BorderRadius.circular(8)),
+                        child: Text(tag, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                      const Spacer(),
+                      InkWell(
+                        borderRadius: BorderRadius.circular(24),
+                        onTap: ownerId.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(
+                          builder: (_) => PublicUserProfileScreen(userId: ownerId, currentUser: widget.user))),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 155),
+                            child: Text(ownerName, maxLines: 1, overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.right, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
+                          ),
+                          const SizedBox(width: 8),
+                          CircleAvatar(radius: 19, backgroundColor: const Color(0xFF30465F),
+                            backgroundImage: garageProfileImage(accountPhoto),
+                            child: accountPhoto.isEmpty ? const Icon(Icons.person, color: Colors.white70, size: 20) : null),
+                        ]),
+                      ),
+                    ]),
+                    const SizedBox(height: 11),
+                    Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: 108, height: 108,
+                          child: postPhoto.isNotEmpty
+                              ? Image.network(postPhoto, fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => Container(color: const Color(0xFF20344C), alignment: Alignment.center,
+                                    child: Icon(icon, color: const Color(0xFFFFA12B), size: 32)))
+                              : Container(color: const Color(0xFF20344C), alignment: Alignment.center,
+                                  child: Icon(icon, color: const Color(0xFFFFA12B), size: 34)),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        Text(title, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                        const SizedBox(height: 7),
+                        ...detailLines.map((line) => Padding(
+                          padding: const EdgeInsets.only(bottom: 5),
+                          child: line,
+                        )),
+                        const Align(alignment: Alignment.centerLeft,
+                          child: Icon(Icons.chevron_left, color: Color(0xFFFFA12B), size: 19)),
+                      ])),
+                    ]),
                   ]),
                 ),
               );
