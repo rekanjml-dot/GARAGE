@@ -1951,7 +1951,7 @@ class _MarketScreenState extends State<MarketScreen> {
             Row(children: [
               const Icon(Icons.widgets_rounded, color: Color(0xFFFF8500)),
               const SizedBox(width: 8),
-              Text(tr('باری بەردەست', 'الحمولات المتاحة'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+              Text(tr('نوێترینەکان', 'الأحدث'), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
               const Spacer(),
               Text(tr('بینینی هەموو ←', 'عرض الكل ←'), style: const TextStyle(color: Color(0xFFFF9B28), fontSize: 12)),
             ]),
