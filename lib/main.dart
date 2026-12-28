@@ -6064,6 +6064,9 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const Text('جۆری بار', textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFFFFA12B), fontSize: 14, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
               Text(title, textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
               if (photoUrl.isNotEmpty) ...[
@@ -6136,10 +6139,11 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                   subtitle: SelectableText(phone, style: const TextStyle(color: Colors.white, fontSize: 17))),
               ],
               const SizedBox(height: 12),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Tooltip(message: 'چات', child: FilledButton(
-                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF8500),
-                    minimumSize: const Size(58, 52), padding: const EdgeInsets.all(14)),
+              Row(children: [
+                Expanded(child: Tooltip(message: 'چات', child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(52, 52),
+                    padding: const EdgeInsets.all(12), foregroundColor: const Color(0xFFFFA12B),
+                    side: const BorderSide(color: Color(0xFFFFA12B))),
                   onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
                     final ids = [widget.user.uid, ownerId]..sort();
                     final chatId = ids.join('_');
@@ -6153,13 +6157,13 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                     Navigator.push(context, MaterialPageRoute(builder: (_) =>
                       ChatRoomScreen(user: widget.user, chatId: chatId, title: 'چات لەگەڵ $ownerName')));
                   },
-                  child: const Icon(Icons.message_outlined, color: Colors.white, size: 24),
-                )),
-                const SizedBox(width: 14),
-                Tooltip(message: 'پەیوەندی تەلەفۆنی', child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(58, 52),
-                    padding: const EdgeInsets.all(14), foregroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFFF8500))),
+                  child: const Icon(Icons.message_outlined, size: 23),
+                ))),
+                const SizedBox(width: 8),
+                Expanded(child: Tooltip(message: 'تەلەفۆن', child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(minimumSize: const Size(52, 52),
+                    padding: const EdgeInsets.all(12), foregroundColor: const Color(0xFFFFA12B),
+                    side: const BorderSide(color: Color(0xFFFFA12B))),
                   onPressed: phone.isEmpty ? null : () async {
                     final uri = Uri(scheme: 'tel', path: phone);
                     if (await canLaunchUrl(uri)) {
@@ -6169,7 +6173,17 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                         const SnackBar(content: Text('نەتوانرا ئەپی تەلەفۆن بکرێتەوە.')));
                     }
                   },
-                  child: const Icon(Icons.phone_outlined, size: 24),
+                  child: const Icon(Icons.phone_outlined, size: 23),
+                ))),
+                const SizedBox(width: 8),
+                Expanded(flex: 2, child: FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF8500),
+                    foregroundColor: Colors.white, minimumSize: const Size(52, 52)),
+                  onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
+                    Navigator.pop(sheetContext);
+                    await CargoDetailsScreen(user: widget.user, cargoId: doc.id, cargo: data).request(context);
+                  },
+                  child: const Text('داواکردن', style: TextStyle(fontWeight: FontWeight.bold)),
                 )),
               ]),
             ],
