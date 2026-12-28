@@ -100,6 +100,28 @@ ImageProvider? garageProfileImage(String value) {
   return null;
 }
 
+const String garageImageKitEndpoint = 'https://ik.imagekit.io/5rb5k1gw5';
+const String garageImageWorkerUrl = 'https://garage-image-upload.rekanjml.workers.dev';
+
+Future<String> uploadGarageImage(XFile file, {required String folder}) async {
+  final user = FirebaseAuth.instance.currentUser;
+  if (user == null) throw Exception('تکایە سەرەتا بچۆ ژوورەوە.');
+  final idToken = await user.getIdToken(true);
+  final authResponse = await http.get(Uri.parse(garageImageWorkerUrl), headers: {'Authorization': 'Bearer $idToken'}).timeout(const Duration(seconds: 30));
+  if (authResponse.statusCode != 200) throw Exception('نەتوانرا مۆڵەتی بارکردنی وێنە وەربگیرێت (' + authResponse.statusCode.toString() + ').');
+  final auth = jsonDecode(authResponse.body) as Map<String, dynamic>;
+  final request = http.MultipartRequest('POST', Uri.parse(garageImageKitEndpoint + '/api/v1/files/upload'));
+  request.fields.addAll({'fileName': file.name, 'token': auth['token'].toString(), 'expire': auth['expire'].toString(), 'signature': auth['signature'].toString(), 'publicKey': auth['publicKey'].toString(), 'folder': '/garage/' + folder, 'useUniqueFileName': 'true'});
+  request.files.add(http.MultipartFile.fromBytes('file', await file.readAsBytes(), filename: file.name));
+  final response = await request.send().timeout(const Duration(minutes: 2));
+  final body = await response.stream.bytesToString();
+  if (response.statusCode < 200 || response.statusCode >= 300) throw Exception('بارکردنی وێنە سەرکەوتوو نەبوو (' + response.statusCode.toString() + '): ' + body);
+  final result = jsonDecode(body) as Map<String, dynamic>;
+  final url = (result['url'] ?? '').toString();
+  if (url.isEmpty) throw Exception('بەستەری وێنە لە ImageKit وەرنەگیرا.');
+  return url;
+}
+
 bool firebaseReady = false;
 
 @pragma('vm:entry-point')
@@ -2609,6 +2631,18 @@ class _AddRoleChoiceScreenState extends State<AddRoleChoiceScreen> {
     );
 }
 
+Widget _garagePhotoPicker({required XFile? photo, required VoidCallback onPick, required VoidCallback? onRemove, required String title}) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+    const SizedBox(height: 8),
+    if (photo != null) ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.network(photo.path, height: 170, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(height: 100, color: const Color(0xFF17283B), alignment: Alignment.center, child: const Icon(Icons.image, color: Colors.white70, size: 36))))
+    else Container(height: 100, decoration: BoxDecoration(color: const Color(0xFF17283B), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF314257))), alignment: Alignment.center, child: const Icon(Icons.add_a_photo_outlined, color: Color(0xFFFFA12B), size: 34)),
+    const SizedBox(height: 8),
+    Row(children: [Expanded(child: OutlinedButton.icon(onPressed: onPick, icon: const Icon(Icons.photo_library_outlined), label: Text(photo == null ? 'هەڵبژاردنی وێنە' : 'گۆڕینی وێنە'))), if (onRemove != null) ...[const SizedBox(width: 8), IconButton(onPressed: onRemove, tooltip: 'سڕینەوەی وێنە', icon: const Icon(Icons.delete_outline, color: Colors.redAccent))]]),
+  ],
+);
+
 class AddCargoScreen extends StatefulWidget {
   const AddCargoScreen({super.key});
 
@@ -2623,6 +2657,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
   final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
   String vehicle = 'بارهەڵگری ١٠ تەن';
   bool showPhone = false;
+  XFile? selectedPhoto;
   IraqPlace? fromPlace;
   IraqPlace? toPlace;
   bool saving = false;
@@ -2643,6 +2678,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser!;
       final profile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final uploadedPhotoUrl = selectedPhoto == null ? '' : await uploadGarageImage(selectedPhoto!, folder: 'cargo');
       await FirebaseFirestore.instance.collection('cargo').add({
         'ownerId': user.uid,
         'ownerName': profile.data()?['name'] ?? '',
@@ -2656,6 +2692,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
         'kind': vehicle,
         'vehicle': vehicle,
         'notes': notes.text.trim(),
+        'photoUrl': uploadedPhotoUrl,
         'status': 'بەردەست',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -2693,6 +2730,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
             _locationField(title: 'شوێنی بار (لە)', controller: from, selected: fromPlace, onSelect: (v) => setState(() { fromPlace = v; from.text = '${v.governorate} - ${v.city}'; })),
             const SizedBox(height: 12),
             _locationField(title: 'شوێنی گەیشتن (بۆ)', controller: to, selected: toPlace, onSelect: (v) => setState(() { toPlace = v; to.text = '${v.governorate} - ${v.city}'; })),
+            _garagePhotoPicker(photo: selectedPhoto, onPick: () async { final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1800); if (picked != null && mounted) setState(() => selectedPhoto = picked); }, onRemove: selectedPhoto == null ? null : () => setState(() => selectedPhoto = null), title: 'وێنەی بار (ئارەزوومەندانە)'),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               value: vehicle,
@@ -2749,6 +2787,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   IraqPlace? selectedLocation;
   String equipment = 'حەفارە';
   bool saving = false;
+  XFile? selectedPhoto;
   String? error;
 
   static const equipmentTypes = [
@@ -2765,6 +2804,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
     try {
       final user = FirebaseAuth.instance.currentUser!;
       final profile = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final uploadedPhotoUrl = selectedPhoto == null ? '' : await uploadGarageImage(selectedPhoto!, folder: 'heavy-equipment');
       await FirebaseFirestore.instance.collection('heavy_equipment').add({
         'ownerId': user.uid,
         'ownerName': profile.data()?['name'] ?? '',
@@ -2781,6 +2821,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'longitude': selectedLocation!.lng,
         'phone': phone.text.trim(),
         'notes': notes.text.trim(),
+        'photoUrl': uploadedPhotoUrl,
         'status': 'بەردەست',
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -2811,6 +2852,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         items: equipmentTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
         onChanged: (v) => setState(() => equipment = v ?? equipment),
       ),
+      _garagePhotoPicker(photo: selectedPhoto, onPick: () async { final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1800); if (picked != null && mounted) setState(() => selectedPhoto = picked); }, onRemove: selectedPhoto == null ? null : () => setState(() => selectedPhoto = null), title: 'وێنەی ئامێر (ئارەزوومەندانە)'),
       const SizedBox(height: 12),
       InkWell(
         borderRadius: BorderRadius.circular(14),
