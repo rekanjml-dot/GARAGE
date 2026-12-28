@@ -955,6 +955,7 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
     final photoUrl = (data['photoUrl'] ?? '').toString().trim();
     final owner = (data['ownerName'] ?? (widget.arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
     final ownerId = (data['ownerId'] ?? '').toString();
+    final ownerPhotoUrl = (data['ownerPhotoUrl'] ?? '').toString();
     final phone = (data['phone'] ?? '').toString().trim();
     await showModalBottomSheet<void>(
       context: context,
@@ -991,10 +992,45 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
                 ),
               ],
               const SizedBox(height: 16),
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(widget.arabic ? 'المالك' : 'خاوەن ئامێر', style: const TextStyle(color: Colors.white70)),
-                subtitle: Text(owner, style: const TextStyle(color: Colors.white, fontSize: 16)),
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: ownerId.isEmpty ? null : () {
+                  Navigator.pop(sheetContext);
+                  Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => PublicUserProfileScreen(
+                      userId: ownerId,
+                      currentUser: widget.currentUser,
+                    ),
+                  ));
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+                  child: Row(children: [
+                    CircleAvatar(
+                      radius: 25,
+                      backgroundColor: const Color(0xFF263B55),
+                      backgroundImage: garageProfileImage(ownerPhotoUrl),
+                      child: ownerPhotoUrl.isEmpty
+                          ? const Icon(Icons.person, color: Colors.white70)
+                          : null,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(widget.arabic ? 'المالك' : 'خاوەن ئامێر',
+                          style: const TextStyle(color: Colors.white70)),
+                        const SizedBox(height: 3),
+                        Text(owner, style: const TextStyle(
+                          color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 3),
+                        Text(widget.arabic ? 'عرض الملف الشخصي' : 'بینینی پرۆفایل',
+                          style: const TextStyle(color: Color(0xFFFFA12B), fontSize: 12)),
+                      ],
+                    )),
+                    const Icon(Icons.open_in_new, color: Color(0xFFFFA12B), size: 19),
+                  ]),
+                ),
               ),
               const Divider(color: Colors.white24),
               ListTile(
