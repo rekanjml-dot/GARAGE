@@ -899,29 +899,49 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
                 ),
               ],
               const SizedBox(height: 12),
-              Row(children: [
-                Expanded(child: FilledButton(
-                  onPressed: ownerId.isEmpty || ownerId == widget.currentUser.uid ? null : () {
-                    Navigator.pop(sheetContext);
-                    _openChat(context, ownerId, owner, post.id, equipment);
-                  },
-                  child: Text(widget.arabic ? 'محادثة' : 'چات'),
-                )),
-                const SizedBox(width: 10),
-                Expanded(child: OutlinedButton(
-                  onPressed: phone.isEmpty ? null : () async {
-                    final uri = Uri(scheme: 'tel', path: phone);
-                    if (await canLaunchUrl(uri)) {
-                      await launchUrl(uri);
-                    } else if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(widget.arabic ? 'تعذر فتح تطبيق الهاتف.' : 'نەتوانرا ئەپی تەلەفۆن بکرێتەوە.'),
-                      ));
-                    }
-                  },
-                  child: Text(widget.arabic ? 'اتصال' : 'تەلەفۆن'),
-                )),
-              ]),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Tooltip(
+                    message: widget.arabic ? 'إرسال رسالة' : 'ناردنی نامە',
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF8500),
+                        minimumSize: const Size(58, 52),
+                        padding: const EdgeInsets.all(14),
+                      ),
+                      onPressed: ownerId.isEmpty || ownerId == widget.currentUser.uid ? null : () {
+                        Navigator.pop(sheetContext);
+                        _openChat(context, ownerId, owner, post.id, equipment);
+                      },
+                      child: const Icon(Icons.message_outlined, color: Colors.white, size: 24),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Tooltip(
+                    message: widget.arabic ? 'اتصال هاتفي' : 'پەیوەندی تەلەفۆنی',
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(58, 52),
+                        padding: const EdgeInsets.all(14),
+                        foregroundColor: Colors.white,
+                        side: const BorderSide(color: Color(0xFFFF8500)),
+                      ),
+                      onPressed: phone.isEmpty ? null : () async {
+                        final uri = Uri(scheme: 'tel', path: phone);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri);
+                        } else if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                            content: Text(widget.arabic ? 'تعذر فتح تطبيق الهاتف.' : 'نەتوانرا ئەپی تەلەفۆن بکرێتەوە.'),
+                          ));
+                        }
+                      },
+                      child: const Icon(Icons.phone_outlined, size: 24),
+                    ),
+                  ),
+                ],
+              ),
             ],
           )),
         ),
