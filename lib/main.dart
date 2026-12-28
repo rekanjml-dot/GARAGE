@@ -6295,7 +6295,16 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                         ),
                       ],
                     )))),
-                  child: const Icon(Icons.local_shipping_rounded, color: Color(0xFF2196F3), size: 29),
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Icon(Icons.location_on_rounded, color: Color(0xFF2196F3), size: 38),
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 8),
+                        child: Icon(Icons.local_shipping_rounded, color: Colors.white, size: 17),
+                      ),
+                    ],
+                  ),
                 )));
             }
             final cargoMarkers = grouped.entries.map((entry) => Marker(
@@ -6309,7 +6318,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                     const Icon(Icons.location_on_rounded, color: Color(0xFFFF8500), size: 38),
                     const Padding(
                       padding: EdgeInsets.only(bottom: 8),
-                      child: Icon(Icons.local_shipping_rounded, color: Colors.white, size: 17),
+                      child: Icon(Icons.inventory_2_rounded, color: Colors.white, size: 16),
                     ),
                     Positioned(
                       top: 0,
