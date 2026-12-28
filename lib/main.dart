@@ -6208,10 +6208,14 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                         isScrollControlled: true,
                         backgroundColor: const Color(0xFF102238),
                         builder: (sheetContext) => SafeArea(
-                          child: SizedBox(
-                            height: MediaQuery.of(sheetContext).size.height * 0.82,
-                            child: Column(children: [
-                              Expanded(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: MediaQuery.of(sheetContext).size.height * 0.82,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                              Flexible(
                                 child: SingleChildScrollView(
                                   padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
