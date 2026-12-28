@@ -1214,14 +1214,15 @@ class HeavyEquipmentMapScreen extends StatelessWidget {
           return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
         }
         final markers = <Marker>[];
+        final points = <LatLng>[];
         for (final post in snapshot.data!.docs) {
           final data = post.data();
           final locationData = data['locationData'];
-          if (locationData is! Map || locationData['latitude'] is! num || locationData['longitude'] is! num) continue;
-          final point = LatLng(
-            (locationData['latitude'] as num).toDouble(),
-            (locationData['longitude'] as num).toDouble(),
-          );
+          final latValue = locationData is Map ? locationData['latitude'] : data['latitude'];
+          final lngValue = locationData is Map ? locationData['longitude'] : data['longitude'];
+          if (latValue is! num || lngValue is! num) continue;
+          final point = LatLng(latValue.toDouble(), lngValue.toDouble());
+          points.add(point);
           markers.add(Marker(
             point: point,
             width: 66,
@@ -1248,13 +1249,24 @@ class HeavyEquipmentMapScreen extends StatelessWidget {
           return Center(child: Padding(
             padding: const EdgeInsets.all(24),
             child: Text(
-              arabic ? 'لا توجد معدات لها موقع محدد على الخريطة بعد.' : 'هێشتا هیچ ئامێرێک شوێنی وردی لەسەر نەخشە دیاری نەکراوە.',
+              arabic
+                ? 'لا توجد معدات مسجلة بإحداثيات GPS. افتح إضافة معدة وحدد موقعها على الخريطة ثم احفظها.'
+                : 'هیچ ئامێرێک بە کۆئۆردیناتی GPS تۆمار نەکراوە. ئامێرەکە زیاد بکە و شوێنەکەی لەسەر نەخشە دیاری بکە.',
               textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70),
             ),
           ));
         }
+        final bounds = LatLngBounds.fromPoints(points);
         return FlutterMap(
-          options: const MapOptions(initialCenter: LatLng(35.56, 45.43), initialZoom: 6, minZoom: 4, maxZoom: 18),
+          options: MapOptions(
+            initialCameraFit: CameraFit.bounds(
+              bounds: bounds,
+              padding: const EdgeInsets.all(56),
+              maxZoom: 14,
+            ),
+            minZoom: 4,
+            maxZoom: 18,
+          ),
           children: [
             garageMapTileLayer(),
             MarkerLayer(markers: markers),
@@ -2745,8 +2757,8 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   ];
 
   Future<void> save() async {
-    if (location.text.trim().isEmpty || phone.text.trim().isEmpty) {
-      setState(() => error = 'شوێن و ژمارەی تەلەفۆن پڕ بکەرەوە');
+    if (selectedLocation == null || location.text.trim().isEmpty || phone.text.trim().isEmpty) {
+      setState(() => error = 'تکایە شوێنی ئامێر لەسەر نەخشە دیاری بکە و ژمارەی تەلەفۆن پڕ بکەرەوە');
       return;
     }
     setState(() { saving = true; error = null; });
@@ -2759,12 +2771,14 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'ownerPhotoUrl': profile.data()?['photoUrl'] ?? '',
         'equipment': equipment,
         'location': location.text.trim(),
-        if (selectedLocation != null) 'locationData': {
+        'locationData': {
           'governorate': selectedLocation!.governorate,
           'city': selectedLocation!.city,
           'latitude': selectedLocation!.lat,
           'longitude': selectedLocation!.lng,
         },
+        'latitude': selectedLocation!.lat,
+        'longitude': selectedLocation!.lng,
         'phone': phone.text.trim(),
         'notes': notes.text.trim(),
         'status': 'بەردەست',
