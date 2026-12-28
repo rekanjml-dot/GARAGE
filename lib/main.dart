@@ -5369,7 +5369,7 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
                 child: selectedPhoto == null
                     ? const ColoredBox(
                         color: Color(0xFF20344C),
-                        child: Icon(Icons.add_a_photo_outlined, color: Color(0xFFFFA12B), size: 32),
+                        child: Icon(Icons.local_shipping_rounded, color: Color(0xFFFFA12B), size: 38),
                       )
                     : FutureBuilder<Uint8List>(
                         future: selectedPhoto!.readAsBytes(),
@@ -5381,7 +5381,7 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
             ),
             const SizedBox(width: 14),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('وێنەی شۆفێر', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              const Text('وێنەی بارهەڵگر', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               const SizedBox(height: 5),
               Text(selectedPhoto == null ? 'وێنە لە گەلەری هەڵبژێرە' : 'وێنە هەڵبژێردرا؛ بۆ گۆڕین کلیک بکە',
                 style: const TextStyle(color: Colors.white70, fontSize: 12)),
