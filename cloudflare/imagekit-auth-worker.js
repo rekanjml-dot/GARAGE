@@ -27,7 +27,14 @@ export default {
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_WEB_API_KEY)}`,
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: match[1] }) },
     );
-    if (!verifyResponse.ok) return Response.json({ error: "Invalid or expired sign-in" }, { status: 401, headers });
+    if (!verifyResponse.ok) {
+      let firebaseError = "Firebase token verification failed";
+      try {
+        const verificationBody = await verifyResponse.json();
+        firebaseError = verificationBody?.error?.message || firebaseError;
+      } catch (_) {}
+      return Response.json({ error: "Firebase token verification failed", code: firebaseError }, { status: 401, headers });
+    }
     let incoming;
     try { incoming = await request.formData(); }
     catch (_) { return Response.json({ error: "Invalid upload form" }, { status: 400, headers }); }
