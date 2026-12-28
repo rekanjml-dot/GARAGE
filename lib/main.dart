@@ -2196,7 +2196,8 @@ class _MarketScreenState extends State<MarketScreen> {
                     _profileInfoRow(Icons.location_on_outlined, 'شوێن', profileLocation),
                     _profileInfoRow(Icons.badge_outlined, 'جۆری هەژمار', role),
                     _profileInfoRow(Icons.info_outline, 'بایۆ', (data['bio'] ?? '').toString()),
-                    _profileInfoRow(Icons.phone, 'پیشاندانی ژمارە', data['showProfilePhone'] == true ? 'چالاکە' : 'ناچالاکە'),
+                    if (data['showProfilePhone'] == true && phone.trim().isNotEmpty)
+                      _profileInfoRow(Icons.phone, 'ژمارەی تەلەفۆن', phone.trim()),
                   ]),
                 ),
                 StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
