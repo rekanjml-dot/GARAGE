@@ -5819,11 +5819,15 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                           ]),
                         )),
                       ),
-                      child: Container(
-                        decoration: BoxDecoration(color: const Color(0xFFFF8500), shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5)]),
-                        child: const Icon(Icons.agriculture, color: Colors.white, size: 27),
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          const Icon(Icons.location_on_rounded, color: Color(0xFF20A65A), size: 48),
+                          const Padding(
+                            padding: EdgeInsets.only(bottom: 9),
+                            child: Icon(Icons.front_loader, color: Colors.white, size: 21),
+                          ),
+                        ],
                       ),
                     ),
                   ));
