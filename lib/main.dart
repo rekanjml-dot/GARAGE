@@ -5822,7 +5822,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                       child: Stack(
                         alignment: Alignment.center,
                         children: [
-                          const Icon(Icons.location_on_rounded, color: Color(0xFF20A65A), size: 48),
+                          const Icon(Icons.location_on_rounded, color: Color(0xFFFFC107), size: 48),
                           const Padding(
                             padding: EdgeInsets.only(bottom: 9),
                             child: Icon(Icons.front_loader, color: Colors.white, size: 21),
