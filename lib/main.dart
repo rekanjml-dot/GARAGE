@@ -1154,28 +1154,65 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
                     final equipment = (data['equipment'] ?? (widget.arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
                     final location = (data['location'] ?? '').toString();
                     final owner = (data['ownerName'] ?? (widget.arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
+                    final photoUrl = (data['photoUrl'] ?? '').toString().trim();
                     return InkWell(
                       borderRadius: BorderRadius.circular(16),
                       onTap: () => _openDetails(context, post),
                       child: Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: const Color(0xFF142338),
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: const Color(0xFF314257)),
                         ),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                          Text(equipment, textAlign: TextAlign.right,
-                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
-                          if (location.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(location, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                        child: Row(
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(12),
+                              child: SizedBox(
+                                width: 112,
+                                height: 112,
+                                child: photoUrl.isNotEmpty
+                                    ? Image.network(
+                                        photoUrl,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, __, ___) => Container(
+                                          color: const Color(0xFF20344C),
+                                          alignment: Alignment.center,
+                                          child: const Icon(Icons.image_not_supported_outlined,
+                                            color: Colors.white54, size: 32),
+                                        ),
+                                      )
+                                    : Container(
+                                        color: const Color(0xFF20344C),
+                                        alignment: Alignment.center,
+                                        child: const Icon(Icons.front_loader,
+                                          color: Color(0xFFFFA12B), size: 38),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(equipment, textAlign: TextAlign.right, maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                                  if (location.isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    Text(location, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                                  ],
+                                  const SizedBox(height: 5),
+                                  Text(owner, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                                ],
+                              ),
+                            ),
                           ],
-                          const SizedBox(height: 4),
-                          Text(owner, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white54, fontSize: 12)),
-                        ]),
+                        ),
                       ),
                     );
                   },
