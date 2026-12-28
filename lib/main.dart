@@ -6073,8 +6073,6 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(title, textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
               if (photoUrl.isNotEmpty) ...[
                 const SizedBox(height: 10),
                 ClipRRect(
@@ -6162,17 +6160,19 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                     child: const Icon(Icons.phone_outlined, size: 22),
                   )),
                   const SizedBox(width: 8),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF8500),
-                      foregroundColor: Colors.white,
-                      minimumSize: const Size(112, 48),
-                      padding: const EdgeInsets.symmetric(horizontal: 16)),
-                    onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
-                      Navigator.pop(sheetContext);
-                      await CargoDetailsScreen(user: widget.user, cargoId: doc.id, cargo: data).request(context);
-                    },
-                    child: const Text('داواکردن', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Expanded(
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFFF8500),
+                        foregroundColor: Colors.white,
+                        minimumSize: const Size(double.infinity, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 16)),
+                      onPressed: ownerId.isEmpty || ownerId == widget.user.uid ? null : () async {
+                        Navigator.pop(sheetContext);
+                        await CargoDetailsScreen(user: widget.user, cargoId: doc.id, cargo: data).request(context);
+                      },
+                      child: const Text('داواکردن', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ),
                   ),
                 ],
               ),
