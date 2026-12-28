@@ -392,31 +392,54 @@ class EmailLoginScreen extends StatefulWidget {
 }
 
 class _EmailLoginScreenState extends State<EmailLoginScreen> {
-  final username = TextEditingController();
+  final phone = TextEditingController();
+  final fullName = TextEditingController();
   final password = TextEditingController();
+  final confirmPassword = TextEditingController();
+  String? selectedGovernorate;
+  String? selectedCity;
+  String selectedRole = 'owner';
   bool creating = false;
   bool busy = false;
   String? error;
 
+  List<String> get governorates =>
+      iraqPlaces.map((p) => p.governorate).toSet().toList();
+
+  List<String> get cities => iraqPlaces
+      .where((p) => p.governorate == selectedGovernorate)
+      .map((p) => p.city)
+      .toList();
+
   String get accountEmail {
-    final normalized = username.text.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+    final normalized = phone.text.trim().replaceAll(RegExp(r'[^0-9+]'), '');
     final encoded = base64Url.encode(utf8.encode(normalized)).replaceAll('=', '');
-    return 'u$encoded@garage-c1f24.firebaseapp.com';
+    return 'p$encoded@garage-c1f24.firebaseapp.com';
   }
 
   Future<void> submit() async {
-    final name = username.text.trim();
-    if (name.runes.length < 3 || name.contains('@')) {
-      setState(() => error = 'ناوێکی بەکارهێنەر بنووسە (لانیکەم ٣ پیت).');
+    final phoneValue = phone.text.trim().replaceAll(' ', '');
+    if (phoneValue.length < 8) {
+      setState(() => error = 'ژمارەی مۆبایل بە دروستی بنووسە.');
       return;
     }
     if (password.text.length < 6) {
       setState(() => error = 'وشەی نهێنی لانیکەم ٦ پیت بێت.');
       return;
     }
-    if (accountEmail.split('@').first.isEmpty) {
-      setState(() => error = 'تکایە ناوێکی بەکارهێنەری دروست بنووسە.');
-      return;
+    if (creating) {
+      if (fullName.text.trim().length < 3) {
+        setState(() => error = 'ناوی تەواوی خۆت بنووسە.');
+        return;
+      }
+      if (selectedGovernorate == null || selectedCity == null) {
+        setState(() => error = 'پارێزگا و شارەکەت هەڵبژێرە.');
+        return;
+      }
+      if (password.text != confirmPassword.text) {
+        setState(() => error = 'وشەی نهێنی و دووبارەنووسینەوەکە یەکسان نین.');
+        return;
+      }
     }
     setState(() { busy = true; error = null; });
     try {
@@ -426,12 +449,17 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
           password: password.text,
         );
         if (credential.user != null) {
+          final role = selectedRole == 'driver' ? 'driver' : 'owner';
           await FirebaseFirestore.instance.collection('users').doc(credential.user!.uid).set({
-            'name': name,
-            'username': name,
-            'email': accountEmail,
-            'phone': null,
+            'name': fullName.text.trim(),
+            'phone': phoneValue,
+            'governorate': selectedGovernorate,
+            'city': selectedCity,
+            'role': role,
+            'accountType': selectedRole,
+            'phoneReviewStatus': 'unverified',
             'createdAt': FieldValue.serverTimestamp(),
+            'roleSelectedAt': FieldValue.serverTimestamp(),
           });
         }
       } else {
@@ -442,9 +470,9 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
       }
     } on FirebaseAuthException catch (e) {
       setState(() => error = e.code == 'email-already-in-use'
-          ? 'ئەم ناوە پێشتر بەکارهاتووە؛ ناوێکی تر هەڵبژێرە.'
+          ? 'ئەم ژمارەیە پێشتر هەژماری بۆ دروست کراوە.'
           : e.code == 'user-not-found' || e.code == 'invalid-credential'
-              ? 'ناو یان وشەی نهێنی هەڵەیە.'
+              ? 'ژمارە یان وشەی نهێنی هەڵەیە.'
               : e.code == 'weak-password'
                   ? 'وشەی نهێنی لاوازە؛ لانیکەم ٦ پیت بنووسە.'
                   : e.message ?? e.code);
@@ -456,7 +484,13 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
   }
 
   @override
-  void dispose() { username.dispose(); password.dispose(); super.dispose(); }
+  void dispose() {
+    phone.dispose();
+    fullName.dispose();
+    password.dispose();
+    confirmPassword.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -468,30 +502,6 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
               colors: [Color(0xFF062832), Color(0xFF0B5962), Color(0xFF087F8C)],
-            ),
-          ),
-        ),
-        Positioned(
-          top: -95,
-          left: -70,
-          child: Container(
-            width: 260,
-            height: 260,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white.withValues(alpha: 0.08), width: 28),
-            ),
-          ),
-        ),
-        Positioned(
-          bottom: -110,
-          right: -65,
-          child: Container(
-            width: 300,
-            height: 300,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.035),
             ),
           ),
         ),
@@ -510,9 +520,9 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                     const Text('GARAGE', textAlign: TextAlign.center, style: TextStyle(color: Colors.white, fontSize: 38, fontWeight: FontWeight.w900, letterSpacing: 4)),
                     const SizedBox(height: 8),
                     const Text('بارەکەت، گەشتەکەت، پەیوەندییەکەت', textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 15)),
-                    const SizedBox(height: 34),
+                    const SizedBox(height: 30),
                     Container(
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(22),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(26),
@@ -521,30 +531,73 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(creating ? 'بەخێربێیت بۆ GARAGE' : 'بچۆ ژوورەوە', textAlign: TextAlign.right, style: const TextStyle(fontSize: 25, fontWeight: FontWeight.w900, color: Color(0xFF102F38))),
+                          Text(creating ? 'دروستکردنی هەژماری نوێ' : 'بچۆ ژوورەوە', textAlign: TextAlign.right, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF102F38))),
                           const SizedBox(height: 7),
-                          Text(creating ? 'هەژمارێکی نوێ دروست بکە و دەست پێ بکە.' : 'بە ناوی بەکارهێنەر و وشەی نهێنیت بچۆ ژوورەوە.', textAlign: TextAlign.right, style: const TextStyle(color: Color(0xFF708187), height: 1.5)),
-                          const SizedBox(height: 22),
-                          TextField(
-                            controller: username,
-                            textInputAction: TextInputAction.next,
-                            decoration: const InputDecoration(
-                              labelText: 'ناوی بەکارهێنەر',
-                              hintText: 'ناوەکەت بنووسە',
-                              prefixIcon: Icon(Icons.person_outline_rounded),
+                          Text(creating ? 'زانیارییەکانت پڕ بکەرەوە بۆ دروستکردنی هەژمار.' : 'بە ژمارەی مۆبایل و وشەی نهێنیت بچۆ ژوورەوە.', textAlign: TextAlign.right, style: const TextStyle(color: Color(0xFF708187), height: 1.5)),
+                          const SizedBox(height: 18),
+                          if (creating) ...[
+                            TextField(
+                              controller: fullName,
+                              textInputAction: TextInputAction.next,
+                              decoration: const InputDecoration(labelText: 'ناوی یەکەم و دووەم', prefixIcon: Icon(Icons.person_outline_rounded)),
                             ),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              value: selectedGovernorate,
+                              isExpanded: true,
+                              decoration: const InputDecoration(labelText: 'پارێزگا', prefixIcon: Icon(Icons.location_city)),
+                              items: governorates.map((g) => DropdownMenuItem(value: g, child: Text(g))).toList(),
+                              onChanged: (value) => setState(() {
+                                selectedGovernorate = value;
+                                selectedCity = null;
+                              }),
+                            ),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              value: selectedCity,
+                              isExpanded: true,
+                              decoration: const InputDecoration(labelText: 'شار / قەزا', prefixIcon: Icon(Icons.place_outlined)),
+                              items: cities.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                              onChanged: selectedGovernorate == null ? null : (value) => setState(() => selectedCity = value),
+                            ),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              value: selectedRole,
+                              isExpanded: true,
+                              decoration: const InputDecoration(labelText: 'پیشە / جۆری هەژمار', prefixIcon: Icon(Icons.work_outline)),
+                              items: const [
+                                DropdownMenuItem(value: 'owner', child: Text('خاوەنی بار')),
+                                DropdownMenuItem(value: 'heavy_equipment_owner', child: Text('خاوەنی ئامێری بیناسازی')),
+                                DropdownMenuItem(value: 'driver', child: Text('خاوەنی بارهەڵگر')),
+                              ],
+                              onChanged: (value) => setState(() => selectedRole = value ?? 'owner'),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          TextField(
+                            controller: phone,
+                            keyboardType: TextInputType.phone,
+                            textInputAction: TextInputAction.next,
+                            decoration: const InputDecoration(labelText: 'ژمارەی مۆبایل', hintText: '+9647XXXXXXXXX', prefixIcon: Icon(Icons.phone_outlined)),
                           ),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 12),
                           TextField(
                             controller: password,
                             obscureText: true,
-                            onSubmitted: (_) => busy ? null : submit(),
-                            decoration: const InputDecoration(
-                              labelText: 'وشەی نهێنی',
-                              hintText: 'لانیکەم ٦ پیت',
-                              prefixIcon: Icon(Icons.lock_outline_rounded),
-                            ),
+                            textInputAction: creating ? TextInputAction.next : TextInputAction.done,
+                            onSubmitted: (_) => creating ? null : (busy ? null : submit()),
+                            decoration: const InputDecoration(labelText: 'وشەی نهێنی', hintText: 'لانیکەم ٦ پیت', prefixIcon: Icon(Icons.lock_outline_rounded)),
                           ),
+                          if (creating) ...[
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: confirmPassword,
+                              obscureText: true,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) => busy ? null : submit(),
+                              decoration: const InputDecoration(labelText: 'دووبارە وشەی نهێنی بنووسە', prefixIcon: Icon(Icons.lock_reset_rounded)),
+                            ),
+                          ],
                           if (error != null) ...[
                             const SizedBox(height: 13),
                             Container(
@@ -553,7 +606,7 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                               child: Text(error!, style: const TextStyle(color: Color(0xFFB3261E)), textAlign: TextAlign.right),
                             ),
                           ],
-                          const SizedBox(height: 20),
+                          const SizedBox(height: 18),
                           FilledButton(
                             onPressed: busy ? null : submit,
                             child: busy
@@ -562,9 +615,16 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
                           ),
                           const SizedBox(height: 8),
                           TextButton(
-                            onPressed: busy ? null : () => setState(() { creating = !creating; error = null; }),
+                            onPressed: busy ? null : () => setState(() {
+                              creating = !creating;
+                              error = null;
+                              selectedGovernorate = null;
+                              selectedCity = null;
+                            }),
                             child: Text(creating ? 'پێشتر هەژمارت هەیە؟ بچۆ ژوورەوە' : 'هەژمارت نییە؟ هەژمار دروست بکە'),
                           ),
+                          if (creating)
+                            const Text('تێبینی: ژمارەی مۆبایل بە SMS پشتڕاست ناکرێتەوە؛ تکایە ژمارەی دروست بنووسە.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF7B858A), fontSize: 12, height: 1.4)),
                         ],
                       ),
                     ),
