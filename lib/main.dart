@@ -925,6 +925,43 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
     super.dispose();
   }
 
+  Future<void> _deleteHeavyEquipmentPost(BuildContext context, QueryDocumentSnapshot<Map<String, dynamic>> post) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(widget.arabic ? 'حذف المنشور' : 'سڕینەوەی پۆستی ئامێر'),
+        content: Text(widget.arabic
+            ? 'هل أنت متأكد من حذف منشور هذه المعدة؟ لا يمكن التراجع عن هذا الإجراء.'
+            : 'دڵنیایت دەتەوێت پۆستی ئەم ئامێرە بسڕیتەوە؟ ئەم کردارە ناگەڕێتەوە.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(widget.arabic ? 'إلغاء' : 'پاشگەزبوونەوە'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(widget.arabic ? 'حذف' : 'بیسڕەوە'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await post.reference.delete();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(widget.arabic ? 'تم حذف المنشور.' : 'پۆستی ئامێرەکە سڕایەوە.'),
+        ));
+      }
+    } on FirebaseException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text((widget.arabic ? 'تعذر حذف المنشور: ' : 'نەتوانرا پۆستەکە بسڕدرێتەوە: ') + (e.message ?? e.code)),
+        ));
+      }
+    }
+  }
+
   Future<void> _openChat(BuildContext context, String ownerId, String ownerName, String postId, String equipment) async {
     if (ownerId.isEmpty || ownerId == widget.currentUser.uid) return;
     final ids = [widget.currentUser.uid, ownerId]..sort();
@@ -1269,6 +1306,12 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
                                 ],
                               ),
                             ),
+                            if ((data['ownerId'] ?? '').toString() == widget.currentUser.uid)
+                              IconButton(
+                                tooltip: widget.arabic ? 'حذف المنشور' : 'سڕینەوەی پۆست',
+                                icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                                onPressed: () => _deleteHeavyEquipmentPost(context, post),
+                              ),
                           ],
                         ),
                       ),
