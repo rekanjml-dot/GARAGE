@@ -808,14 +808,28 @@ class _LoaderIconPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class HeavyEquipmentScreen extends StatelessWidget {
+class HeavyEquipmentScreen extends StatefulWidget {
   const HeavyEquipmentScreen({super.key, required this.arabic, required this.currentUser});
   final bool arabic;
   final User currentUser;
 
+  @override
+  State<HeavyEquipmentScreen> createState() => _HeavyEquipmentScreenState();
+}
+
+class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchText = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   Future<void> _openChat(BuildContext context, String ownerId, String ownerName, String postId, String equipment) async {
-    if (ownerId.isEmpty || ownerId == currentUser.uid) return;
-    final ids = [currentUser.uid, ownerId]..sort();
+    if (ownerId.isEmpty || ownerId == widget.currentUser.uid) return;
+    final ids = [widget.currentUser.uid, ownerId]..sort();
     final chatId = ids.join('_');
     await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
       'participants': ids,
@@ -829,18 +843,18 @@ class HeavyEquipmentScreen extends StatelessWidget {
     }, SetOptions(merge: true));
     if (!context.mounted) return;
     Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
-      user: currentUser,
+      user: widget.currentUser,
       chatId: chatId,
-      title: arabic ? 'محادثة مع $ownerName' : 'چات لەگەڵ $ownerName',
+      title: widget.arabic ? 'محادثة مع $ownerName' : 'چات لەگەڵ $ownerName',
     )));
   }
 
   Future<void> _openDetails(BuildContext context, QueryDocumentSnapshot<Map<String, dynamic>> post) async {
     final data = post.data();
-    final equipment = (data['equipment'] ?? (arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
+    final equipment = (data['equipment'] ?? (widget.arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
     final location = (data['location'] ?? '').toString();
     final notes = (data['notes'] ?? '').toString().trim();
-    final owner = (data['ownerName'] ?? (arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
+    final owner = (data['ownerName'] ?? (widget.arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
     final ownerId = (data['ownerId'] ?? '').toString();
     final phone = (data['phone'] ?? '').toString().trim();
     await showModalBottomSheet<void>(
@@ -859,20 +873,20 @@ class HeavyEquipmentScreen extends StatelessWidget {
               const SizedBox(height: 16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(arabic ? 'المالك' : 'خاوەن ئامێر', style: const TextStyle(color: Colors.white70)),
+                title: Text(widget.arabic ? 'المالك' : 'خاوەن ئامێر', style: const TextStyle(color: Colors.white70)),
                 subtitle: Text(owner, style: const TextStyle(color: Colors.white, fontSize: 16)),
               ),
               const Divider(color: Colors.white24),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: Text(arabic ? 'الموقع' : 'شوێنی ئامێر', style: const TextStyle(color: Colors.white70)),
+                title: Text(widget.arabic ? 'الموقع' : 'شوێنی ئامێر', style: const TextStyle(color: Colors.white70)),
                 subtitle: Text(location.isEmpty ? '—' : location, style: const TextStyle(color: Colors.white, fontSize: 16)),
               ),
               if (notes.isNotEmpty) ...[
                 const Divider(color: Colors.white24),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(arabic ? 'ملاحظات' : 'تێبینی', style: const TextStyle(color: Colors.white70)),
+                  title: Text(widget.arabic ? 'ملاحظات' : 'تێبینی', style: const TextStyle(color: Colors.white70)),
                   subtitle: Text(notes, style: const TextStyle(color: Colors.white)),
                 ),
               ],
@@ -880,18 +894,18 @@ class HeavyEquipmentScreen extends StatelessWidget {
                 const Divider(color: Colors.white24),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text(arabic ? 'رقم الهاتف' : 'ژمارەی تەلەفۆن', style: const TextStyle(color: Colors.white70)),
+                  title: Text(widget.arabic ? 'رقم الهاتف' : 'ژمارەی تەلەفۆن', style: const TextStyle(color: Colors.white70)),
                   subtitle: SelectableText(phone, style: const TextStyle(color: Colors.white, fontSize: 17)),
                 ),
               ],
               const SizedBox(height: 12),
               Row(children: [
                 Expanded(child: FilledButton(
-                  onPressed: ownerId.isEmpty || ownerId == currentUser.uid ? null : () {
+                  onPressed: ownerId.isEmpty || ownerId == widget.currentUser.uid ? null : () {
                     Navigator.pop(sheetContext);
                     _openChat(context, ownerId, owner, post.id, equipment);
                   },
-                  child: Text(arabic ? 'محادثة' : 'چات'),
+                  child: Text(widget.arabic ? 'محادثة' : 'چات'),
                 )),
                 const SizedBox(width: 10),
                 Expanded(child: OutlinedButton(
@@ -901,11 +915,11 @@ class HeavyEquipmentScreen extends StatelessWidget {
                       await launchUrl(uri);
                     } else if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-                        content: Text(arabic ? 'تعذر فتح تطبيق الهاتف.' : 'نەتوانرا ئەپی تەلەفۆن بکرێتەوە.'),
+                        content: Text(widget.arabic ? 'تعذر فتح تطبيق الهاتف.' : 'نەتوانرا ئەپی تەلەفۆن بکرێتەوە.'),
                       ));
                     }
                   },
-                  child: Text(arabic ? 'اتصال' : 'تەلەفۆن'),
+                  child: Text(widget.arabic ? 'اتصال' : 'تەلەفۆن'),
                 )),
               ]),
             ],
@@ -919,76 +933,129 @@ class HeavyEquipmentScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
     body: SafeArea(
-      child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('heavy_equipment')
-            .where('status', isEqualTo: 'بەردەست').snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(child: Text(
-              arabic ? 'تعذر تحميل المعدات.' : 'نەتوانرا پۆستەکانی ئامێرەکان باربکرێن.',
-              style: const TextStyle(color: Colors.white70),
-            ));
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
-          }
-          final posts = snapshot.data!.docs.toList()
-            ..sort((a, b) {
-              final av = a.data()['createdAt'];
-              final bv = b.data()['createdAt'];
-              final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
-              final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
-              return bt.compareTo(at);
-            });
-          if (posts.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  arabic ? 'لا توجد معدات معروضة حالياً' : 'ئێستا هیچ پۆستێک بۆ ئامێری قورس نییە',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 16),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  widget.arabic ? 'المعدات الثقيلة' : 'ئامێرە قورسەکان',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
                 ),
-              ),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(12),
-            itemCount: posts.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final post = posts[index];
-              final data = post.data();
-              final equipment = (data['equipment'] ?? (arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
-              final location = (data['location'] ?? '').toString();
-              final owner = (data['ownerName'] ?? (arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
-              return InkWell(
-                borderRadius: BorderRadius.circular(16),
-                onTap: () => _openDetails(context, post),
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF142338),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFF314257)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _searchController,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: InputDecoration(
+                    hintText: widget.arabic ? 'ابحث عن معدة أو مدينة...' : 'گەڕان بەدوای ئامێر یان شار...',
+                    hintStyle: const TextStyle(color: Colors.white54),
+                    prefixIcon: IconButton(
+                      tooltip: widget.arabic ? 'بحث' : 'گەڕان',
+                      icon: const Icon(Icons.search, color: Color(0xFFFF8500)),
+                      onPressed: () => setState(() => _searchText = _searchController.text.trim().toLowerCase()),
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFF142338),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFF314257)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: Color(0xFFFF8500)),
+                    ),
                   ),
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                    Text(equipment, textAlign: TextAlign.right,
-                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
-                    if (location.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(location, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                    ],
-                    const SizedBox(height: 4),
-                    Text(owner, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white54, fontSize: 12)),
-                  ]),
+                  onSubmitted: (value) => setState(() => _searchText = value.trim().toLowerCase()),
                 ),
-              );
-            },
-          );
-        },
+              ],
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('heavy_equipment')
+                  .where('status', isEqualTo: 'بەردەست').snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return Center(child: Text(
+                    widget.arabic ? 'تعذر تحميل المعدات.' : 'نەتوانرا پۆستەکانی ئامێرەکان باربکرێن.',
+                    style: const TextStyle(color: Colors.white70),
+                  ));
+                }
+                if (!snapshot.hasData) {
+                  return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
+                }
+                final posts = snapshot.data!.docs.toList()
+                  ..sort((a, b) {
+                    final av = a.data()['createdAt'];
+                    final bv = b.data()['createdAt'];
+                    final at = av is Timestamp ? av.millisecondsSinceEpoch : 0;
+                    final bt = bv is Timestamp ? bv.millisecondsSinceEpoch : 0;
+                    return bt.compareTo(at);
+                  });
+                final filteredPosts = posts.where((post) {
+                  if (_searchText.isEmpty) return true;
+                  final data = post.data();
+                  final searchable = [
+                    data['equipment'], data['location'], data['ownerName'], data['phone'],
+                  ].whereType<Object>().join(' ').toLowerCase();
+                  return searchable.contains(_searchText);
+                }).toList();
+                if (filteredPosts.isEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        widget.arabic ? 'لا توجد نتائج مطابقة' : 'هیچ ئەنجامێک نەدۆزرایەوە',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white70, fontSize: 16),
+                      ),
+                    ),
+                  );
+                }
+                return ListView.separated(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: filteredPosts.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  itemBuilder: (context, index) {
+                    final post = filteredPosts[index];
+                    final data = post.data();
+                    final equipment = (data['equipment'] ?? (widget.arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
+                    final location = (data['location'] ?? '').toString();
+                    final owner = (data['ownerName'] ?? (widget.arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _openDetails(context, post),
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF142338),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: const Color(0xFF314257)),
+                        ),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          Text(equipment, textAlign: TextAlign.right,
+                            style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                          if (location.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(location, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                          ],
+                          const SizedBox(height: 4),
+                          Text(owner, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                        ]),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
     ),
   );
