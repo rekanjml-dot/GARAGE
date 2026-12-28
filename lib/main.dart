@@ -6306,7 +6306,11 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    const Icon(Icons.location_on_rounded, color: Color(0xFFFF8500), size: 36),
+                    const Icon(Icons.location_on_rounded, color: Color(0xFFFF8500), size: 38),
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 8),
+                      child: Icon(Icons.local_shipping_rounded, color: Colors.white, size: 17),
+                    ),
                     Positioned(
                       top: 0,
                       right: -3,
