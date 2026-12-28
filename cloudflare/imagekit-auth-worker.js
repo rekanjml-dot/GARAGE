@@ -21,7 +21,7 @@ export default {
     }
     if (origin && origin !== allowedOrigin) return Response.json({ error: "Origin not allowed" }, { status: 403, headers });
     const authorization = request.headers.get("Authorization") || "";
-    const match = authorization.match(/^Bearer\\s+(.+)$/i);
+    const match = authorization.match(/^Bearer\s+(.+)$/i);
     if (!match) return Response.json({ error: "Sign-in required" }, { status: 401, headers });
     const verifyResponse = await fetch(
       `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(env.FIREBASE_WEB_API_KEY)}`,
