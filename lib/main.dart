@@ -1027,6 +1027,16 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
+    floatingActionButton: FloatingActionButton.extended(
+      heroTag: 'heavy_equipment_map',
+      backgroundColor: const Color(0xFFFF8500),
+      foregroundColor: Colors.white,
+      onPressed: () => Navigator.push(context, MaterialPageRoute(
+        builder: (_) => HeavyEquipmentMapScreen(arabic: widget.arabic),
+      )),
+      icon: const Icon(Icons.map_outlined),
+      label: Text(widget.arabic ? 'الخريطة' : 'نەخشە'),
+    ),
     body: SafeArea(
       child: Column(
         children: [
@@ -1152,6 +1162,109 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
           ),
         ],
       ),
+    ),
+  );
+}
+
+class HeavyEquipmentMapScreen extends StatelessWidget {
+  const HeavyEquipmentMapScreen({super.key, required this.arabic});
+  final bool arabic;
+
+  void _showEquipment(BuildContext context, Map<String, dynamic> data) {
+    final equipment = (data['equipment'] ?? (arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
+    final location = (data['location'] ?? '').toString();
+    final owner = (data['ownerName'] ?? (arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
+    final phone = (data['phone'] ?? '').toString();
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF102238),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(equipment, textAlign: TextAlign.right,
+              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            Text('${arabic ? 'الموقع' : 'شوێن'}: ${location.isEmpty ? '—' : location}',
+              textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70)),
+            Text('${arabic ? 'المالك' : 'خاوەن ئامێر'}: $owner',
+              textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70)),
+            if (phone.isNotEmpty)
+              Text('${arabic ? 'الهاتف' : 'تەلەفۆن'}: $phone',
+                textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70)),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF071321),
+    appBar: AppBar(title: Text(arabic ? 'خريطة المعدات الثقيلة' : 'نەخشەی ئامێرە قورسەکان')),
+    body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance.collection('heavy_equipment')
+          .where('status', isEqualTo: 'بەردەست').snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text(arabic ? 'تعذر تحميل الخريطة.' : 'نەتوانرا نەخشە باربکرێت.',
+            style: const TextStyle(color: Colors.white70)));
+        }
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
+        }
+        final markers = <Marker>[];
+        for (final post in snapshot.data!.docs) {
+          final data = post.data();
+          final locationData = data['locationData'];
+          if (locationData is! Map || locationData['latitude'] is! num || locationData['longitude'] is! num) continue;
+          final point = LatLng(
+            (locationData['latitude'] as num).toDouble(),
+            (locationData['longitude'] as num).toDouble(),
+          );
+          markers.add(Marker(
+            point: point,
+            width: 66,
+            height: 72,
+            child: GestureDetector(
+              onTap: () => _showEquipment(context, data),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF8500),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 2),
+                    boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5)],
+                  ),
+                  child: const Icon(Icons.agriculture, color: Colors.white, size: 25),
+                ),
+                const Icon(Icons.arrow_drop_down, color: Color(0xFFFF8500), size: 18),
+              ]),
+            ),
+          ));
+        }
+        if (markers.isEmpty) {
+          return Center(child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              arabic ? 'لا توجد معدات لها موقع محدد على الخريطة بعد.' : 'هێشتا هیچ ئامێرێک شوێنی وردی لەسەر نەخشە دیاری نەکراوە.',
+              textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70),
+            ),
+          ));
+        }
+        return FlutterMap(
+          options: const MapOptions(initialCenter: LatLng(35.56, 45.43), initialZoom: 6, minZoom: 4, maxZoom: 18),
+          children: [
+            garageMapTileLayer(),
+            MarkerLayer(markers: markers),
+            const RichAttributionWidget(attributions: [
+              TextSourceAttribution('© Mapbox'),
+              TextSourceAttribution('© OpenStreetMap contributors'),
+            ]),
+          ],
+        );
+      },
     ),
   );
 }
