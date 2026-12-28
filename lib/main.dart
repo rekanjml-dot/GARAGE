@@ -6333,10 +6333,66 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                   MarkerLayer(markers: allMarkers),
                   const RichAttributionWidget(attributions: [TextSourceAttribution('© Mapbox'), TextSourceAttribution('© OpenStreetMap contributors')]),
                 ]),
-              Positioned(top: 12, right: 12, child: Container(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
-                decoration: BoxDecoration(color: const Color(0xFF102238), borderRadius: BorderRadius.circular(12)),
-                child: Text('بارە بەردەستەکان: ' + grouped.values.fold<int>(0, (sum, group) => sum + group.length).toString(),
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)))),
+              Positioned(top: 12, right: 12, child: Material(
+                color: const Color(0xFF102238),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => showModalBottomSheet<void>(
+                    context: context,
+                    backgroundColor: const Color(0xFF102238),
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+                    builder: (menuContext) => SafeArea(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          const Text('هەموو بەردەستەکان',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 12),
+                          ListTile(
+                            leading: const CircleAvatar(backgroundColor: Color(0xFFFFA12B), child: Icon(Icons.inventory_2, color: Colors.white)),
+                            title: const Text('بارەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            trailing: const Icon(Icons.chevron_right, color: Colors.white70),
+                            onTap: () {
+                              Navigator.pop(menuContext);
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDirectoryScreen(currentUser: widget.user)));
+                            },
+                          ),
+                          ListTile(
+                            leading: const CircleAvatar(backgroundColor: Color(0xFF2196F3), child: Icon(Icons.local_shipping, color: Colors.white)),
+                            title: const Text('بارهەڵگرەکان / شۆفێران', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            trailing: const Icon(Icons.chevron_right, color: Colors.white70),
+                            onTap: () {
+                              Navigator.pop(menuContext);
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => DriverDirectoryScreen(currentUser: widget.user)));
+                            },
+                          ),
+                          ListTile(
+                            leading: const CircleAvatar(backgroundColor: Color(0xFFFFC107), child: Icon(Icons.front_loader, color: Colors.white)),
+                            title: const Text('ئامێرە قورسەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            trailing: const Icon(Icons.chevron_right, color: Colors.white70),
+                            onTap: () {
+                              Navigator.pop(menuContext);
+                              Navigator.push(context, MaterialPageRoute(builder: (_) => HeavyEquipmentScreen(arabic: false, currentUser: widget.user)));
+                            },
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+                    child: Row(mainAxisSize: MainAxisSize.min, children: [
+                      const Icon(Icons.list_alt, color: Color(0xFFFFA12B), size: 18),
+                      const SizedBox(width: 7),
+                      Text('هەموو بەردەستەکان: ' + grouped.values.fold<int>(0, (sum, group) => sum + group.length).toString(),
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                    ]),
+                  ),
+                ),
+              )),
               if (cargoSnapshot.hasError) const Positioned(bottom: 12, left: 12, right: 12,
                 child: Text('نەتوانرا بارەکان لە نەخشە بخوێندرێنەوە.', style: TextStyle(color: Colors.red))),
             ]);
