@@ -25,7 +25,7 @@ export default {
     if (!env.IMAGEKIT_PRIVATE_KEY || !env.IMAGEKIT_PUBLIC_KEY || !env.FIREBASE_WEB_API_KEY) {
       return Response.json({ error: "Worker secrets/configuration are incomplete" }, { status: 500, headers });
     }
-    if (!allowedOrigin || origin !== allowedOrigin) {
+    if (!allowedOrigin || (origin && origin !== allowedOrigin)) {
       return Response.json({ error: "Origin not allowed" }, { status: 403, headers });
     }
 
