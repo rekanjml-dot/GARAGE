@@ -6315,47 +6315,69 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                           ]),
                         ),
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
+                          padding: const EdgeInsets.fromLTRB(18, 2, 18, 12),
                           child: Row(children: [
-                            Expanded(child: OutlinedButton.icon(
-                              onPressed: doc.id == widget.user.uid ? null : () async {
-                                final ids = [widget.user.uid, doc.id]..sort();
-                                final chatId = ids.join('_');
-                                final driverName = (d['name'] ?? 'شۆفێر').toString();
-                                await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
-                                  'participants': ids, 'type': 'direct',
-                                  'driverId': doc.id, 'driverName': driverName,
-                                  'updatedAt': FieldValue.serverTimestamp(),
-                                }, SetOptions(merge: true));
-                                if (!sheetContext.mounted) return;
-                                Navigator.pop(sheetContext);
-                                Navigator.push(context, MaterialPageRoute(builder: (_) =>
-                                  ChatRoomScreen(user: widget.user, chatId: chatId, title: 'چات لەگەڵ $driverName')));
-                              },
-                              icon: const Icon(Icons.chat_bubble_outline),
-                              label: const Text('چات'),
-                            )),
+                            SizedBox(
+                              width: 52, height: 52,
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  shape: const CircleBorder(),
+                                  side: const BorderSide(color: Color(0xFFFFA12B), width: 1.5),
+                                  foregroundColor: const Color(0xFFFFA12B),
+                                ),
+                                onPressed: doc.id == widget.user.uid ? null : () async {
+                                  final ids = [widget.user.uid, doc.id]..sort();
+                                  final chatId = ids.join('_');
+                                  final driverName = (d['name'] ?? 'شۆفێر').toString();
+                                  await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                                    'participants': ids, 'type': 'direct',
+                                    'driverId': doc.id, 'driverName': driverName,
+                                    'updatedAt': FieldValue.serverTimestamp(),
+                                  }, SetOptions(merge: true));
+                                  if (!sheetContext.mounted) return;
+                                  Navigator.pop(sheetContext);
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                                    ChatRoomScreen(user: widget.user, chatId: chatId, title: 'چات لەگەڵ $driverName')));
+                                },
+                                child: const Icon(Icons.chat_bubble_outline, size: 23),
+                              ),
+                            ),
                             const SizedBox(width: 10),
-                            Expanded(child: FilledButton.icon(
-                              onPressed: (d['phone'] ?? '').toString().trim().isEmpty ? null : () async {
-                                final phone = d['phone'].toString().replaceAll(RegExp(r'[^0-9+]'), '');
-                                await launchUrl(Uri(scheme: 'tel', path: phone));
-                              },
-                              icon: const Icon(Icons.phone),
-                              label: const Text('تەلەفۆن'),
+                            SizedBox(
+                              width: 52, height: 52,
+                              child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                  padding: EdgeInsets.zero,
+                                  shape: const CircleBorder(),
+                                  side: const BorderSide(color: Color(0xFFFFA12B), width: 1.5),
+                                  foregroundColor: const Color(0xFFFFA12B),
+                                ),
+                                onPressed: (d['phone'] ?? '').toString().trim().isEmpty ? null : () async {
+                                  final phone = d['phone'].toString().replaceAll(RegExp(r'[^0-9+]'), '');
+                                  await launchUrl(Uri(scheme: 'tel', path: phone));
+                                },
+                                child: const Icon(Icons.phone, size: 22),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(child: SizedBox(
+                              height: 52,
+                              child: FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFFF8500),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                ),
+                                onPressed: doc.id == widget.user.uid ? null : () {
+                                  Navigator.pop(sheetContext);
+                                  _showDriverOfferForm(doc.id, d);
+                                },
+                                icon: const Icon(Icons.send_rounded),
+                                label: const Text('پێشنیاری بار', style: TextStyle(fontWeight: FontWeight.bold)),
+                              ),
                             )),
                           ]),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
-                          child: SizedBox(width: double.infinity, child: FilledButton.icon(
-                            onPressed: doc.id == widget.user.uid ? null : () {
-                              Navigator.pop(sheetContext);
-                              _showDriverOfferForm(doc.id, d);
-                            },
-                            icon: const Icon(Icons.send_rounded),
-                            label: const Text('پێشنیاری بار'),
-                          )),
                         ),
                       ]),
                     ),
