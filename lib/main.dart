@@ -5641,6 +5641,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
   LatLng? currentPosition;
   bool loading = false;
   bool availableForCargo = false;
+  String selectedMapCategory = 'all';
   String? error;
   StreamSubscription<Position>? _driverLocationSubscription;
 
@@ -6323,7 +6324,13 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                     ),
                   ));
                 }
-                final allMarkers = [...driverMarkers, ...cargoMarkers, ...equipmentMarkers];
+                final allMarkers = selectedMapCategory == 'cargo'
+                    ? cargoMarkers
+                    : selectedMapCategory == 'drivers'
+                        ? driverMarkers
+                        : selectedMapCategory == 'equipment'
+                            ? equipmentMarkers
+                            : [...driverMarkers, ...cargoMarkers, ...equipmentMarkers];
                 final center = currentPosition != null ? currentPosition!
                   : allMarkers.isNotEmpty ? allMarkers.first.point : const LatLng(35.56, 45.43);
                 return Stack(children: [
@@ -6354,28 +6361,37 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                           ListTile(
                             leading: const CircleAvatar(backgroundColor: Color(0xFFFFA12B), child: Icon(Icons.inventory_2, color: Colors.white)),
                             title: const Text('بارەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                            trailing: const Icon(Icons.chevron_right, color: Colors.white70),
+                            trailing: Icon(selectedMapCategory == 'cargo' ? Icons.check_circle : Icons.chevron_right, color: const Color(0xFFFFA12B)),
                             onTap: () {
+                              setState(() => selectedMapCategory = 'cargo');
                               Navigator.pop(menuContext);
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => CargoDirectoryScreen(currentUser: widget.user)));
                             },
                           ),
                           ListTile(
                             leading: const CircleAvatar(backgroundColor: Color(0xFF2196F3), child: Icon(Icons.local_shipping, color: Colors.white)),
                             title: const Text('بارهەڵگرەکان / شۆفێران', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                            trailing: const Icon(Icons.chevron_right, color: Colors.white70),
+                            trailing: Icon(selectedMapCategory == 'drivers' ? Icons.check_circle : Icons.chevron_right, color: const Color(0xFFFFA12B)),
                             onTap: () {
+                              setState(() => selectedMapCategory = 'drivers');
                               Navigator.pop(menuContext);
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => DriverDirectoryScreen(currentUser: widget.user)));
                             },
                           ),
                           ListTile(
                             leading: const CircleAvatar(backgroundColor: Color(0xFFFFC107), child: Icon(Icons.front_loader, color: Colors.white)),
                             title: const Text('ئامێرە قورسەکان', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                            trailing: const Icon(Icons.chevron_right, color: Colors.white70),
+                            trailing: Icon(selectedMapCategory == 'equipment' ? Icons.check_circle : Icons.chevron_right, color: const Color(0xFFFFA12B)),
                             onTap: () {
+                              setState(() => selectedMapCategory = 'equipment');
                               Navigator.pop(menuContext);
-                              Navigator.push(context, MaterialPageRoute(builder: (_) => HeavyEquipmentScreen(arabic: false, currentUser: widget.user)));
+                            },
+                          ),
+                          ListTile(
+                            leading: const CircleAvatar(backgroundColor: Color(0xFF607D8B), child: Icon(Icons.map, color: Colors.white)),
+                            title: const Text('هەموویان نیشان بدە', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                            trailing: Icon(selectedMapCategory == 'all' ? Icons.check_circle : Icons.chevron_right, color: const Color(0xFFFFA12B)),
+                            onTap: () {
+                              setState(() => selectedMapCategory = 'all');
+                              Navigator.pop(menuContext);
                             },
                           ),
                         ]),
