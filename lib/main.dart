@@ -2662,17 +2662,27 @@ class _CargoDirectoryScreenState extends State<CargoDirectoryScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
-    appBar: AppBar(title: const Text('بارە بەردەستەکان')),
-    body: Column(children: [
+    body: SafeArea(child: Column(children: [
       Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-        child: TextField(
-          onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search),
-            hintText: 'گەڕان بە شوێن، جۆری بار یان بارهەڵگر...',
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('بارە بەردەستەکان', textAlign: TextAlign.right,
+            style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(
+            textAlign: TextAlign.right,
+            style: const TextStyle(color: Colors.white),
+            onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search, color: Color(0xFFFF8500)),
+              hintText: 'گەڕان بە شوێن، جۆری بار یان بارهەڵگر...',
+              hintStyle: const TextStyle(color: Colors.white54),
+              filled: true, fillColor: const Color(0xFF142338),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF314257))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFFF8500))),
+            ),
           ),
-        ),
+        ]),
       ),
       Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance.collection('cargo')
@@ -2781,12 +2791,29 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
   String search = '';
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('بارهەڵگرە بەردەستەکان')),
-    body: Column(children: [
-      Padding(padding: const EdgeInsets.fromLTRB(14, 14, 14, 8), child: TextField(
-        onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
-        decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'گەڕان بە ناو، جۆری ئۆتۆمبێل یان مەبەست...'),
-      )),
+    backgroundColor: const Color(0xFF071321),
+    body: SafeArea(child: Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('بارهەڵگرە بەردەستەکان', textAlign: TextAlign.right,
+            style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(
+            textAlign: TextAlign.right,
+            style: const TextStyle(color: Colors.white),
+            onChanged: (v) => setState(() => search = v.trim().toLowerCase()),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.search, color: Color(0xFFFF8500)),
+              hintText: 'گەڕان بە ناو، جۆری ئۆتۆمبێل یان مەبەست...',
+              hintStyle: const TextStyle(color: Colors.white54),
+              filled: true, fillColor: const Color(0xFF142338),
+              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFF314257))),
+              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFFF8500))),
+            ),
+          ),
+        ]),
+      ),
       Expanded(child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance.collection('driver_locations').where('availableForCargo', isEqualTo: true).snapshots(),
         builder: (context, snap) {
