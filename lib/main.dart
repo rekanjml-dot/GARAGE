@@ -6215,9 +6215,8 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                              Flexible(
-                                child: SingleChildScrollView(
-                                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+                              SingleChildScrollView(
+                                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 4),
                                   child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                     Text((data['equipment'] ?? 'ئامێری قورس').toString(),
                                       style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
@@ -6275,9 +6274,8 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                                     ],
                                   ]),
                                 ),
-                              ),
                               Padding(
-                                padding: const EdgeInsets.fromLTRB(18, 10, 18, 14),
+                                padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
                                 child: Row(children: [
                                   Expanded(child: OutlinedButton.icon(
                                     onPressed: (data['ownerId'] ?? '').toString().isEmpty ||
