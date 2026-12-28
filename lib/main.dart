@@ -952,6 +952,7 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
     final equipment = (data['equipment'] ?? (widget.arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
     final location = (data['location'] ?? '').toString();
     final notes = (data['notes'] ?? '').toString().trim();
+    final photoUrl = (data['photoUrl'] ?? '').toString().trim();
     final owner = (data['ownerName'] ?? (widget.arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
     final ownerId = (data['ownerId'] ?? '').toString();
     final phone = (data['phone'] ?? '').toString().trim();
@@ -968,6 +969,27 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
             children: [
               Text(equipment, textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+              if (photoUrl.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
+                    child: Image.network(
+                      photoUrl,
+                      width: double.infinity,
+                      fit: BoxFit.contain,
+                      errorBuilder: (_, __, ___) => Container(
+                        height: 180,
+                        color: const Color(0xFF20344C),
+                        alignment: Alignment.center,
+                        child: const Icon(Icons.image_not_supported_outlined,
+                          color: Colors.white54, size: 42),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               ListTile(
                 contentPadding: EdgeInsets.zero,
