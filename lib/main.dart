@@ -1249,6 +1249,8 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
                     final equipment = (data['equipment'] ?? (widget.arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
                     final location = (data['location'] ?? '').toString();
                     final owner = (data['ownerName'] ?? (widget.arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
+                    final ownerId = (data['ownerId'] ?? '').toString();
+                    final phone = (data['phone'] ?? '').toString().trim();
                     final photoUrl = (data['photoUrl'] ?? '').toString().trim();
                     return InkWell(
                       borderRadius: BorderRadius.circular(16),
@@ -1301,8 +1303,61 @@ class _HeavyEquipmentScreenState extends State<HeavyEquipmentScreen> {
                                       style: const TextStyle(color: Colors.white70, fontSize: 13)),
                                   ],
                                   const SizedBox(height: 5),
-                                  Text(owner, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                                  const SizedBox(height: 7),
+                                  InkWell(
+                                    onTap: ownerId.isEmpty ? null : () => Navigator.push(context, MaterialPageRoute(
+                                      builder: (_) => PublicUserProfileScreen(
+                                        userId: ownerId,
+                                        currentUser: widget.currentUser,
+                                      ),
+                                    )),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(owner, textAlign: TextAlign.right, maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600)),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(Icons.person_outline, color: Color(0xFFFFA12B), size: 16),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      IconButton(
+                                        tooltip: widget.arabic ? 'محادثة' : 'چات',
+                                        visualDensity: VisualDensity.compact,
+                                        constraints: const BoxConstraints(minWidth: 36, minHeight: 34),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(Icons.chat_bubble_outline, color: Color(0xFFFFA12B), size: 20),
+                                        onPressed: ownerId.isEmpty || ownerId == widget.currentUser.uid
+                                            ? null
+                                            : () => _openChat(context, ownerId, owner, post.id, equipment),
+                                      ),
+                                      IconButton(
+                                        tooltip: widget.arabic ? 'اتصال' : 'پەیوەندی',
+                                        visualDensity: VisualDensity.compact,
+                                        constraints: const BoxConstraints(minWidth: 36, minHeight: 34),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(Icons.phone_outlined, color: Color(0xFFFFA12B), size: 20),
+                                        onPressed: phone.isEmpty ? null : () async {
+                                          final uri = Uri(scheme: 'tel', path: phone);
+                                          if (await canLaunchUrl(uri)) {
+                                            await launchUrl(uri);
+                                          } else if (context.mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                                              content: Text(widget.arabic ? 'تعذر فتح تطبيق الهاتف.' : 'نەتوانرا ئەپی تەلەفۆن بکرێتەوە.'),
+                                            ));
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  ),
                                 ],
                               ),
                             ),
