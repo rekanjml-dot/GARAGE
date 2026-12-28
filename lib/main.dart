@@ -2852,7 +2852,7 @@ class _CargoDirectoryScreenState extends State<CargoDirectoryScreen> {
           );
         },
       )),
-    ]),
+    ])),
   );
 }
 
@@ -2920,7 +2920,7 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
           );
         },
       )),
-    ]),
+    ])),
   );
 }
 class DriverListingDetailsScreen extends StatefulWidget {
