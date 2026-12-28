@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' as ui;
+import 'dart:typed_data';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -2636,7 +2637,7 @@ Widget _garagePhotoPicker({required XFile? photo, required VoidCallback onPick, 
   children: [
     Text(title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
     const SizedBox(height: 8),
-    if (photo != null) ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.network(photo.path, height: 170, fit: BoxFit.cover, errorBuilder: (_, __, ___) => Container(height: 100, color: const Color(0xFF17283B), alignment: Alignment.center, child: const Icon(Icons.image, color: Colors.white70, size: 36))))
+    if (photo != null) FutureBuilder<List<int>>(future: photo.readAsBytes(), builder: (context, snapshot) => ClipRRect(borderRadius: BorderRadius.circular(14), child: snapshot.hasData ? Image.memory(Uint8List.fromList(snapshot.data!), height: 170, width: double.infinity, fit: BoxFit.cover) : Container(height: 100, color: const Color(0xFF17283B), alignment: Alignment.center, child: const CircularProgressIndicator(color: Color(0xFFFF8500)))))
     else Container(height: 100, decoration: BoxDecoration(color: const Color(0xFF17283B), borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFF314257))), alignment: Alignment.center, child: const Icon(Icons.add_a_photo_outlined, color: Color(0xFFFFA12B), size: 34)),
     const SizedBox(height: 8),
     Row(children: [Expanded(child: OutlinedButton.icon(onPressed: onPick, icon: const Icon(Icons.photo_library_outlined), label: Text(photo == null ? 'هەڵبژاردنی وێنە' : 'گۆڕینی وێنە'))), if (onRemove != null) ...[const SizedBox(width: 8), IconButton(onPressed: onRemove, tooltip: 'سڕینەوەی وێنە', icon: const Icon(Icons.delete_outline, color: Colors.redAccent))]]),
