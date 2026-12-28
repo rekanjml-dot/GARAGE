@@ -14,8 +14,11 @@ export default {
     const headers = corsHeaders();
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
     if (request.method !== "POST") return Response.json({ error: "Method not allowed" }, { status: 405, headers });
-    if (!env.IMAGEKIT_PRIVATE_KEY || !env.FIREBASE_WEB_API_KEY) {
-      return Response.json({ error: "Worker secrets/configuration are incomplete" }, { status: 500, headers });
+    const missingConfig = [];
+    if (!env.IMAGEKIT_PRIVATE_KEY) missingConfig.push("IMAGEKIT_PRIVATE_KEY");
+    if (!env.FIREBASE_WEB_API_KEY) missingConfig.push("FIREBASE_WEB_API_KEY");
+    if (missingConfig.length) {
+      return Response.json({ error: "Worker configuration is incomplete", missing: missingConfig }, { status: 500, headers });
     }
     const authorization = request.headers.get("Authorization") || "";
     const match = authorization.match(/^Bearer\s+(.+)$/i);
