@@ -917,7 +917,7 @@ class HeavyEquipmentScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.transparent,
+    backgroundColor: const Color(0xFF071321),
     body: SafeArea(
       child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
         stream: FirebaseFirestore.instance.collection('heavy_equipment')
