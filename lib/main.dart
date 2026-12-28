@@ -2794,7 +2794,9 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
       });
       if (mounted) Navigator.pop(context);
     } on FirebaseException catch (e) {
-      setState(() => error = e.message ?? e.code);
+      if (mounted) setState(() => error = e.message ?? e.code);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -2924,6 +2926,8 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
       if (mounted) Navigator.pop(context);
     } on FirebaseException catch (e) {
       if (mounted) setState(() => error = e.message ?? e.code);
+    } catch (e) {
+      if (mounted) setState(() => error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
       if (mounted) setState(() => saving = false);
     }
