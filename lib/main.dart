@@ -1685,7 +1685,13 @@ class _MarketScreenState extends State<MarketScreen> {
       final photo = (data['photoUrl'] ?? '').toString();
       final name = (data['name'] ?? data['username'] ?? '').toString();
       final phone = (data['phone'] ?? widget.user.phoneNumber ?? '').toString();
-      final role = data['role'] == 'driver' ? 'شۆفێر' : 'خاوەنی بار';
+      final accountType = (data['accountType'] ?? data['role'] ?? 'owner').toString();
+      final role = accountType == 'driver' ? 'شۆفێر' : accountType == 'heavy_equipment_owner' ? 'خاوەنی ئامێری بیناسازی' : 'خاوەنی بار';
+      final savedLocation = (data['profileLocation'] ?? '').toString().trim();
+      final registrationLocation = [data['governorate'], data['city']]
+          .where((value) => value != null && value.toString().trim().isNotEmpty)
+          .join(' - ');
+      final profileLocation = savedLocation.isNotEmpty ? savedLocation : registrationLocation;
       return ListView(
         physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
         padding: EdgeInsets.zero,
@@ -1758,7 +1764,8 @@ class _MarketScreenState extends State<MarketScreen> {
                   ),
                   child: Column(children: [
                     _profileInfoRow(Icons.business, 'کۆمپانیا', (data['businessName'] ?? '').toString()),
-                    _profileInfoRow(Icons.location_on_outlined, 'شوێن', (data['profileLocation'] ?? '').toString()),
+                    _profileInfoRow(Icons.location_on_outlined, 'شوێن', profileLocation),
+                    _profileInfoRow(Icons.badge_outlined, 'جۆری هەژمار', role),
                     _profileInfoRow(Icons.info_outline, 'بایۆ', (data['bio'] ?? '').toString()),
                     _profileInfoRow(Icons.phone, 'پیشاندانی ژمارە', data['showProfilePhone'] == true ? 'چالاکە' : 'ناچالاکە'),
                   ]),
@@ -2110,7 +2117,11 @@ class _ProfileSettingsScreenState extends State<ProfileSettingsScreen> {
           name.text = (data['username'] ?? data['name'] ?? '').toString();
           phone.text = (data['phone'] ?? widget.user.phoneNumber ?? '').toString();
           company.text = (data['businessName'] ?? '').toString();
-          location.text = (data['profileLocation'] ?? '').toString();
+          location.text = (data['profileLocation'] ?? '').toString().trim().isNotEmpty
+              ? data['profileLocation'].toString()
+              : [data['governorate'], data['city']]
+                  .where((value) => value != null && value.toString().trim().isNotEmpty)
+                  .join(' - ');
           bio.text = (data['bio'] ?? '').toString();
           showPhone = data['showProfilePhone'] == true;
           initialized = true; loading = false;
