@@ -5790,10 +5790,48 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                 ),
               ),
             )).toList();
-            final allMarkers = [...driverMarkers, ...cargoMarkers];
-            final center = currentPosition != null ? currentPosition!
-              : allMarkers.isNotEmpty ? allMarkers.first.point : const LatLng(35.56, 45.43);
-            return Stack(children: [
+            return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance.collection('heavy_equipment')
+                  .where('status', isEqualTo: 'بەردەست').snapshots(),
+              builder: (context, equipmentSnapshot) {
+                final equipmentMarkers = <Marker>[];
+                for (final post in equipmentSnapshot.data?.docs ?? []) {
+                  final data = post.data();
+                  final location = data['locationData'];
+                  final latValue = location is Map ? location['latitude'] : data['latitude'];
+                  final lngValue = location is Map ? location['longitude'] : data['longitude'];
+                  if (latValue is! num || lngValue is! num) continue;
+                  equipmentMarkers.add(Marker(
+                    point: LatLng(latValue.toDouble(), lngValue.toDouble()), width: 48, height: 52,
+                    child: GestureDetector(
+                      onTap: () => showModalBottomSheet<void>(
+                        context: context, backgroundColor: const Color(0xFF102238),
+                        builder: (sheetContext) => SafeArea(child: Padding(
+                          padding: const EdgeInsets.all(18),
+                          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                            Text((data['equipment'] ?? 'ئامێری قورس').toString(),
+                              style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                            const SizedBox(height: 10),
+                            Text('شوێن: ${data['location'] ?? 'دیاری نەکراوە'}', style: const TextStyle(color: Colors.white70)),
+                            Text('خاوەن: ${data['ownerName'] ?? 'خاوەنی ئامێر'}', style: const TextStyle(color: Colors.white70)),
+                            if ((data['phone'] ?? '').toString().isNotEmpty)
+                              Text('تەلەفۆن: ${data['phone']}', style: const TextStyle(color: Colors.white70)),
+                          ]),
+                        )),
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(color: const Color(0xFFFF8500), shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                          boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 5)]),
+                        child: const Icon(Icons.agriculture, color: Colors.white, size: 27),
+                      ),
+                    ),
+                  ));
+                }
+                final allMarkers = [...driverMarkers, ...cargoMarkers, ...equipmentMarkers];
+                final center = currentPosition != null ? currentPosition!
+                  : allMarkers.isNotEmpty ? allMarkers.first.point : const LatLng(35.56, 45.43);
+                return Stack(children: [
               FlutterMap(mapController: mapController, options: MapOptions(initialCenter: center, initialZoom: 7),
                 children: [
                   garageMapTileLayer(),
@@ -5807,6 +5845,8 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
               if (cargoSnapshot.hasError) const Positioned(bottom: 12, left: 12, right: 12,
                 child: Text('نەتوانرا بارەکان لە نەخشە بخوێندرێنەوە.', style: TextStyle(color: Colors.red))),
             ]);
+              },
+            );
           });
       },
     )),
