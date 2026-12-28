@@ -108,15 +108,15 @@ Future<String> uploadGarageImage(XFile file, {required String folder}) async {
   final user = FirebaseAuth.instance.currentUser;
   if (user == null) throw Exception('تکایە سەرەتا بچۆ ژوورەوە.');
   final idToken = await user.getIdToken(true);
-  final authResponse = await http.get(Uri.parse(garageImageWorkerUrl), headers: {'Authorization': 'Bearer $idToken'}).timeout(const Duration(seconds: 30));
-  if (authResponse.statusCode != 200) throw Exception('نەتوانرا مۆڵەتی بارکردنی وێنە وەربگیرێت (' + authResponse.statusCode.toString() + ').');
-  final auth = jsonDecode(authResponse.body) as Map<String, dynamic>;
-  final request = http.MultipartRequest('POST', Uri.parse(garageImageKitEndpoint + '/api/v1/files/upload'));
-  request.fields.addAll({'fileName': file.name, 'token': auth['token'].toString(), 'expire': auth['expire'].toString(), 'signature': auth['signature'].toString(), 'publicKey': auth['publicKey'].toString(), 'folder': '/garage/' + folder, 'useUniqueFileName': 'true'});
+  final request = http.MultipartRequest('POST', Uri.parse(garageImageWorkerUrl));
+  request.headers['Authorization'] = 'Bearer $idToken';
+  request.fields.addAll({'fileName': file.name, 'folder': '/garage/' + folder});
   request.files.add(http.MultipartFile.fromBytes('file', await file.readAsBytes(), filename: file.name));
-  final response = await request.send().timeout(const Duration(minutes: 2));
-  final body = await response.stream.bytesToString();
-  if (response.statusCode < 200 || response.statusCode >= 300) throw Exception('بارکردنی وێنە سەرکەوتوو نەبوو (' + response.statusCode.toString() + '): ' + body);
+  final streamed = await request.send().timeout(const Duration(minutes: 2));
+  final body = await streamed.stream.bytesToString();
+  if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+    throw Exception('بارکردنی وێنە سەرکەوتوو نەبوو (' + streamed.statusCode.toString() + '): ' + body);
+  }
   final result = jsonDecode(body) as Map<String, dynamic>;
   final url = (result['url'] ?? '').toString();
   if (url.isEmpty) throw Exception('بەستەری وێنە لە ImageKit وەرنەگیرا.');
