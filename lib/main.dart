@@ -809,8 +809,111 @@ class _LoaderIconPainter extends CustomPainter {
 }
 
 class HeavyEquipmentScreen extends StatelessWidget {
-  const HeavyEquipmentScreen({super.key, required this.arabic});
+  const HeavyEquipmentScreen({super.key, required this.arabic, required this.currentUser});
   final bool arabic;
+  final User currentUser;
+
+  Future<void> _openChat(BuildContext context, String ownerId, String ownerName, String postId, String equipment) async {
+    if (ownerId.isEmpty || ownerId == currentUser.uid) return;
+    final ids = [currentUser.uid, ownerId]..sort();
+    final chatId = ids.join('_');
+    await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+      'participants': ids,
+      'type': 'direct',
+      'heavyEquipmentId': postId,
+      'equipmentTitle': equipment,
+      'cargoTitle': equipment,
+      'ownerId': ownerId,
+      'ownerName': ownerName,
+      'updatedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+    if (!context.mounted) return;
+    Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+      user: currentUser,
+      chatId: chatId,
+      title: arabic ? 'محادثة مع $ownerName' : 'چات لەگەڵ $ownerName',
+    )));
+  }
+
+  Future<void> _openDetails(BuildContext context, QueryDocumentSnapshot<Map<String, dynamic>> post) async {
+    final data = post.data();
+    final equipment = (data['equipment'] ?? (arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
+    final location = (data['location'] ?? '').toString();
+    final notes = (data['notes'] ?? '').toString().trim();
+    final owner = (data['ownerName'] ?? (arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
+    final ownerId = (data['ownerId'] ?? '').toString();
+    final phone = (data['phone'] ?? '').toString().trim();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: const Color(0xFF102238),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(sheetContext).viewInsets.bottom + 20),
+          child: SingleChildScrollView(child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(equipment, textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 16),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(arabic ? 'المالك' : 'خاوەن ئامێر', style: const TextStyle(color: Colors.white70)),
+                subtitle: Text(owner, style: const TextStyle(color: Colors.white, fontSize: 16)),
+              ),
+              const Divider(color: Colors.white24),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(arabic ? 'الموقع' : 'شوێنی ئامێر', style: const TextStyle(color: Colors.white70)),
+                subtitle: Text(location.isEmpty ? '—' : location, style: const TextStyle(color: Colors.white, fontSize: 16)),
+              ),
+              if (notes.isNotEmpty) ...[
+                const Divider(color: Colors.white24),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(arabic ? 'ملاحظات' : 'تێبینی', style: const TextStyle(color: Colors.white70)),
+                  subtitle: Text(notes, style: const TextStyle(color: Colors.white)),
+                ),
+              ],
+              if (phone.isNotEmpty) ...[
+                const Divider(color: Colors.white24),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(arabic ? 'رقم الهاتف' : 'ژمارەی تەلەفۆن', style: const TextStyle(color: Colors.white70)),
+                  subtitle: SelectableText(phone, style: const TextStyle(color: Colors.white, fontSize: 17)),
+                ),
+              ],
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(child: FilledButton(
+                  onPressed: ownerId.isEmpty || ownerId == currentUser.uid ? null : () {
+                    Navigator.pop(sheetContext);
+                    _openChat(context, ownerId, owner, post.id, equipment);
+                  },
+                  child: Text(arabic ? 'محادثة' : 'چات'),
+                )),
+                const SizedBox(width: 10),
+                Expanded(child: OutlinedButton(
+                  onPressed: phone.isEmpty ? null : () async {
+                    final uri = Uri(scheme: 'tel', path: phone);
+                    if (await canLaunchUrl(uri)) {
+                      await launchUrl(uri);
+                    } else if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text(arabic ? 'تعذر فتح تطبيق الهاتف.' : 'نەتوانرا ئەپی تەلەفۆن بکرێتەوە.'),
+                      ));
+                    }
+                  },
+                  child: Text(arabic ? 'اتصال' : 'تەلەفۆن'),
+                )),
+              ]),
+            ],
+          )),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -841,15 +944,11 @@ class HeavyEquipmentScreen extends StatelessWidget {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.construction_outlined, size: 58, color: Color(0xFFFF8500)),
-                  const SizedBox(height: 12),
-                  Text(
-                    arabic ? 'لا توجد معدات معروضة حالياً' : 'ئێستا هیچ ئامێرێک بۆ کرێ دانەنراوە',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Colors.white70, fontSize: 16),
-                  ),
-                ]),
+                child: Text(
+                  arabic ? 'لا توجد معدات معروضة حالياً' : 'ئێستا هیچ پۆستێک بۆ ئامێری قورس نییە',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 16),
+                ),
               ),
             );
           }
@@ -862,44 +961,10 @@ class HeavyEquipmentScreen extends StatelessWidget {
               final data = post.data();
               final equipment = (data['equipment'] ?? (arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
               final location = (data['location'] ?? '').toString();
-              final notes = (data['notes'] ?? '').toString().trim();
               final owner = (data['ownerName'] ?? (arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
-              final phone = (data['phone'] ?? '').toString();
               return InkWell(
                 borderRadius: BorderRadius.circular(16),
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  backgroundColor: const Color(0xFF102238),
-                  builder: (sheetContext) => SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        Text(equipment, style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 14),
-                        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline, color: Color(0xFFFFA12B)),
-                          title: Text(arabic ? 'المالك' : 'خاوەن', style: const TextStyle(color: Colors.white70)),
-                          subtitle: Text(owner, style: const TextStyle(color: Colors.white))),
-                        ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.location_on_outlined, color: Color(0xFFFFA12B)),
-                          title: Text(arabic ? 'الموقع' : 'شوێن', style: const TextStyle(color: Colors.white70)),
-                          subtitle: Text(location, style: const TextStyle(color: Colors.white))),
-                        if (notes.isNotEmpty)
-                          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.notes, color: Color(0xFFFFA12B)),
-                            title: Text(arabic ? 'ملاحظات' : 'تێبینی', style: const TextStyle(color: Colors.white70)),
-                            subtitle: Text(notes, style: const TextStyle(color: Colors.white))),
-                        if (phone.isNotEmpty)
-                          FilledButton.icon(
-                            onPressed: () async {
-                              final uri = Uri(scheme: 'tel', path: phone);
-                              if (await canLaunchUrl(uri)) await launchUrl(uri);
-                            },
-                            icon: const Icon(Icons.phone),
-                            label: Text(arabic ? 'اتصال بالمالك' : 'پەیوەندی بە خاوەن ئامێر'),
-                          ),
-                      ]),
-                    ),
-                  ),
-                ),
+                onTap: () => _openDetails(context, post),
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -907,19 +972,17 @@ class HeavyEquipmentScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(color: const Color(0xFF314257)),
                   ),
-                  child: Row(children: [
-                    const Icon(Icons.construction_rounded, size: 38, color: Color(0xFFFF8500)),
-                    const SizedBox(width: 14),
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(equipment, style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 5),
-                      Text(location, maxLines: 1, overflow: TextOverflow.ellipsis,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                    Text(equipment, textAlign: TextAlign.right,
+                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
+                    if (location.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(location, textAlign: TextAlign.right, maxLines: 2, overflow: TextOverflow.ellipsis,
                         style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                      const SizedBox(height: 3),
-                      Text(owner, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white54, fontSize: 12)),
-                    ])),
-                    const Icon(Icons.arrow_forward_ios_rounded, color: Color(0xFFFFA12B), size: 18),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(owner, textAlign: TextAlign.right, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white54, fontSize: 12)),
                   ]),
                 ),
               );
@@ -997,8 +1060,7 @@ class _MarketScreenState extends State<MarketScreen> {
                     await Future<void>.delayed(const Duration(milliseconds: 500));
                   },
                   child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(
-                      parent: ClampingScrollPhysics(),
+                    physics: const AlwaysScrollableScrollPhysics(                      parent: ClampingScrollPhysics(),
                     ),
                     child: Column(children: [
                        _garageScrollingHeader(),
@@ -1292,7 +1354,7 @@ class _MarketScreenState extends State<MarketScreen> {
               customIcon: const CustomPaint(size: Size(27, 24), painter: _LoaderIconPainter()),
               label: tr('ئامێرە قورسەکان', 'المعدات الثقيلة'),
               onTap: () => Navigator.push(context, MaterialPageRoute(
-                builder: (_) => HeavyEquipmentScreen(arabic: arabic))),
+                builder: (_) => HeavyEquipmentScreen(arabic: arabic, currentUser: widget.user))),
             ),
             const SizedBox(height: 18),
             Row(children: [
@@ -1997,8 +2059,7 @@ const iraqPlaces = <IraqPlace>[
   IraqPlace('سەلاحەدین','تکریت',34.615,43.679),
   IraqPlace('سەلاحەدین','سامەڕا',34.195,43.875),
   IraqPlace('میسان','عەمارە',31.835,47.145),
-  IraqPlace('زیقار','ناسیریە',31.057,46.257),
-  IraqPlace('قادیسیە','دیوانیە',31.992,44.925),
+  IraqPlace('زیقار','ناسیریە',31.057,46.257),  IraqPlace('قادیسیە','دیوانیە',31.992,44.925),
   IraqPlace('موسەننا','سەماوە',31.318,45.280),
   IraqPlace('واست','کوت',32.512,45.818),
   IraqPlace('بابڵ','حیللە',32.481,44.432),
@@ -2997,8 +3058,7 @@ class CargoDetailsScreen extends StatelessWidget {
       appBar: AppBar(title: const Text('وردەکاری بار')),
       body: ListView(
         padding: const EdgeInsets.all(18),
-        children: [
-          Text(cargo['kind']?.toString() ?? 'بار',
+        children: [          Text(cargo['kind']?.toString() ?? 'بار',
               style: const TextStyle(fontSize: 23, fontWeight: FontWeight.bold, color: Colors.white)),
           const SizedBox(height: 12),
           StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
@@ -3997,8 +4057,7 @@ class _CargoRouteScreenState extends State<CargoRouteScreen> {
           children: [
             garageMapTileLayer(),
             if (routePoints.isNotEmpty)
-              PolylineLayer(polylines: [Polyline(points: routePoints, strokeWidth: 5, color: const Color(0xFFFF8500))]),
-            MarkerLayer(markers: [
+              PolylineLayer(polylines: [Polyline(points: routePoints, strokeWidth: 5, color: const Color(0xFFFF8500))]),            MarkerLayer(markers: [
               if (origin != null) Marker(point: origin!, width: 46, height: 50,
                 child: const Icon(Icons.local_shipping, color: Color(0xFF20C997), size: 40)),
               Marker(point: widget.destination, width: 46, height: 50,
@@ -4997,8 +5056,7 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
             final distance = Distance();
             final point = LatLng(position.latitude, position.longitude);
             final da = distance.as(LengthUnit.Kilometer, point, LatLng(a.lat, a.lng));
-            final db = distance.as(LengthUnit.Kilometer, point, LatLng(b.lat, b.lng));
-            return da <= db ? a : b;
+            final db = distance.as(LengthUnit.Kilometer, point, LatLng(b.lat, b.lng));            return da <= db ? a : b;
           });
           currentPlace = IraqPlace(nearest.governorate, nearest.city, position.latitude, position.longitude);
           useGpsLocation = true;
