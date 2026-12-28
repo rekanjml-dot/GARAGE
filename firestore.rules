@@ -234,6 +234,18 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Heavy equipment listings: signed-in owners can publish and manage their own posts.
+    match /heavy_equipment/{equipmentId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.equipment is string
+        && request.resource.data.location is string
+        && request.resource.data.phone is string
+        && request.resource.data.status == 'بەردەست';
+      allow update, delete: if (signedIn() && resource.data.ownerId == request.auth.uid) || isAdmin();
+    }
+
     match /chats/{chatId} {
       allow create: if signedIn()
         && request.auth.uid in request.resource.data.participants;
