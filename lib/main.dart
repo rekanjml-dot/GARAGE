@@ -5949,11 +5949,93 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
                           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                             Text((data['equipment'] ?? 'ئامێری قورس').toString(),
                               style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                            if ((data['photoUrl'] ?? '').toString().trim().isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: Image.network(
+                                  data['photoUrl'].toString(),
+                                  height: 210,
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) => const SizedBox(
+                                    height: 120,
+                                    child: Center(child: Icon(Icons.broken_image_outlined, color: Colors.white54, size: 38)),
+                                  ),
+                                ),
+                              ),
+                            ],
                             const SizedBox(height: 10),
                             Text('شوێن: ${data['location'] ?? 'دیاری نەکراوە'}', style: const TextStyle(color: Colors.white70)),
-                            Text('خاوەن: ${data['ownerName'] ?? 'خاوەنی ئامێر'}', style: const TextStyle(color: Colors.white70)),
-                            if ((data['phone'] ?? '').toString().isNotEmpty)
+                            const SizedBox(height: 8),
+                            InkWell(
+                              borderRadius: BorderRadius.circular(12),
+                              onTap: (data['ownerId'] ?? '').toString().isEmpty ? null : () {
+                                Navigator.pop(sheetContext);
+                                Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                                  PublicUserProfileScreen(userId: data['ownerId'].toString(), currentUser: widget.user)));
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                child: Row(children: [
+                                  CircleAvatar(
+                                    radius: 21,
+                                    backgroundColor: const Color(0xFF263B55),
+                                    backgroundImage: garageProfileImage((data['ownerPhotoUrl'] ?? '').toString()),
+                                    child: (data['ownerPhotoUrl'] ?? '').toString().isEmpty
+                                      ? const Icon(Icons.person, color: Colors.white70) : null,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                                    const Text('خاوەن ئامێر', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                                    Text((data['ownerName'] ?? 'خاوەنی ئامێر').toString(),
+                                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                    const Text('کلیک بکە بۆ بینینی پرۆفایل',
+                                      style: TextStyle(color: Color(0xFFFFA12B), fontSize: 11)),
+                                  ])),
+                                  const Icon(Icons.open_in_new, color: Color(0xFFFFA12B), size: 18),
+                                ]),
+                              ),
+                            ),
+                            if ((data['phone'] ?? '').toString().trim().isNotEmpty) ...[
+                              const SizedBox(height: 6),
                               Text('تەلەفۆن: ${data['phone']}', style: const TextStyle(color: Colors.white70)),
+                            ],
+                            const SizedBox(height: 12),
+                            Row(children: [
+                              Expanded(child: OutlinedButton.icon(
+                                onPressed: (data['ownerId'] ?? '').toString().isEmpty ||
+                                  data['ownerId'].toString() == widget.user.uid ? null : () async {
+                                  final ownerId = data['ownerId'].toString();
+                                  final ids = [widget.user.uid, ownerId]..sort();
+                                  final chatId = ids.join('_');
+                                  final equipmentName = (data['equipment'] ?? 'ئامێری قورس').toString();
+                                  final ownerName = (data['ownerName'] ?? 'خاوەنی ئامێر').toString();
+                                  await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                                    'participants': ids, 'type': 'direct',
+                                    'heavyEquipmentId': post.id, 'equipmentTitle': equipmentName,
+                                    'cargoTitle': equipmentName, 'ownerId': ownerId,
+                                    'ownerName': ownerName, 'updatedAt': FieldValue.serverTimestamp(),
+                                  }, SetOptions(merge: true));
+                                  if (!sheetContext.mounted) return;
+                                  Navigator.pop(sheetContext);
+                                  Navigator.push(context, MaterialPageRoute(builder: (_) =>
+                                    ChatRoomScreen(user: widget.user, chatId: chatId, title: 'چات لەگەڵ $ownerName')));
+                                },
+                                icon: const Icon(Icons.chat_bubble_outline),
+                                label: const Text('چات'),
+                              )),
+                              const SizedBox(width: 10),
+                              Expanded(child: FilledButton.icon(
+                                onPressed: (data['phone'] ?? '').toString().trim().isEmpty ? null : () async {
+                                  final phone = (data['phone'] ?? '').toString().replaceAll(RegExp(r'[^0-9+]'), '');
+                                  final uri = Uri(scheme: 'tel', path: phone);
+                                  await launchUrl(uri);
+                                },
+                                icon: const Icon(Icons.phone),
+                                label: const Text('تەلەفۆن'),
+                              )),
+                            ]),
                           ]),
                         )),
                       ),
