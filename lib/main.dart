@@ -5249,9 +5249,24 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
   IraqPlace? currentPlace;
   IraqPlace? destinationPlace;
   final phone = TextEditingController();
+  XFile? selectedPhoto;
   String vehicle = 'بارهەڵگری ١٨ تەن';
   bool saving = false;
   String? error;
+
+  Future<void> _pickDriverPhoto() async {
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 78,
+        maxWidth: 1200,
+        maxHeight: 1200,
+      );
+      if (picked != null && mounted) setState(() => selectedPhoto = picked);
+    } catch (e) {
+      if (mounted) setState(() => error = 'نەتوانرا وێنە هەڵبژێردرێت: $e');
+    }
+  }
   static const vehicles = [
     'پیکاپ', 'تریلەی تەخت', 'تریلەی بارە قورسەکان', 'تریلەی ساردکەرەوە',
     'تریلەی چادر', 'بارهەڵگری ١٨ تەن', 'بارهەڵگری ١٠ تەن',
@@ -5287,9 +5302,12 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
     try {
       final profileSnap = await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).get();
       final profile = profileSnap.data() ?? <String, dynamic>{};
+      final driverPhotoUrl = selectedPhoto == null
+          ? (profile['photoUrl'] ?? '').toString()
+          : await uploadGarageImage(selectedPhoto!, folder: 'drivers');
       final locationData = <String, dynamic>{
         'userId': widget.user.uid, 'name': profile['name'] ?? 'شۆفێر',
-        'photoUrl': profile['photoUrl'] ?? '',
+        'photoUrl': driverPhotoUrl,
         'latitude': currentPlace!.lat, 'longitude': currentPlace!.lng,
         'currentGovernorate': currentPlace!.governorate, 'currentCity': currentPlace!.city,
         'destination': destinationPlace!.governorate + ' - ' + destinationPlace!.city,
@@ -5299,7 +5317,7 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
         'availableForCargo': true, 'updatedAt': FieldValue.serverTimestamp(),
       };
       await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
-        'phone': phone.text.trim(), 'role': 'driver',
+        'phone': phone.text.trim(), 'role': 'driver', 'photoUrl': driverPhotoUrl,
       }, SetOptions(merge: true));
       await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid)
         .set(locationData, SetOptions(merge: true));
@@ -5331,6 +5349,48 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
     appBar: AppBar(title: const Text('تۆمارکردنی شۆفێر')),
     body: ListView(padding: const EdgeInsets.all(16), children: [
       const Text('زانیاری شۆفێر', style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold, color: Colors.white)),
+      const SizedBox(height: 12),
+      InkWell(
+        onTap: saving ? null : _pickDriverPhoto,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFF142338),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: const Color(0xFF314257)),
+          ),
+          child: Row(children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 82,
+                height: 82,
+                child: selectedPhoto == null
+                    ? const ColoredBox(
+                        color: Color(0xFF20344C),
+                        child: Icon(Icons.add_a_photo_outlined, color: Color(0xFFFFA12B), size: 32),
+                      )
+                    : FutureBuilder<Uint8List>(
+                        future: selectedPhoto!.readAsBytes(),
+                        builder: (context, snapshot) => snapshot.hasData
+                            ? Image.memory(snapshot.data!, fit: BoxFit.cover)
+                            : const Center(child: CircularProgressIndicator()),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('وێنەی شۆفێر', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 5),
+              Text(selectedPhoto == null ? 'وێنە لە گەلەری هەڵبژێرە' : 'وێنە هەڵبژێردرا؛ بۆ گۆڕین کلیک بکە',
+                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            ])),
+            const Icon(Icons.photo_library_outlined, color: Color(0xFFFFA12B)),
+          ]),
+        ),
+      ),
+      const SizedBox(height: 8),
       const SizedBox(height: 6),
       const Text('شوێنی ئێستا و شوێنی مەبەست دیاری بکە، پاشان زانیارییەکانی شۆفێر تەواو بکە.', style: TextStyle(color: Colors.white70)),
       const SizedBox(height: 14),
