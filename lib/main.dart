@@ -1390,10 +1390,15 @@ class HeavyEquipmentMapScreen extends StatelessWidget {
     final equipment = (data['equipment'] ?? (arabic ? 'معدات ثقيلة' : 'ئامێری قورس')).toString();
     final location = (data['location'] ?? '').toString();
     final owner = (data['ownerName'] ?? (arabic ? 'مالك المعدة' : 'خاوەنی ئامێر')).toString();
-    final phone = (data['phone'] ?? '').toString();
+    final ownerId = (data['ownerId'] ?? '').toString();
+    final ownerPhotoUrl = (data['ownerPhotoUrl'] ?? '').toString();
+    final phone = (data['phone'] ?? '').toString().trim();
+    final postId = (data['id'] ?? '').toString();
+    final currentUser = FirebaseAuth.instance.currentUser;
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: const Color(0xFF102238),
+      isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(18),
@@ -1403,11 +1408,94 @@ class HeavyEquipmentMapScreen extends StatelessWidget {
             const SizedBox(height: 10),
             Text('${arabic ? 'الموقع' : 'شوێن'}: ${location.isEmpty ? '—' : location}',
               textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70)),
-            Text('${arabic ? 'المالك' : 'خاوەن ئامێر'}: $owner',
-              textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70)),
-            if (phone.isNotEmpty)
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: ownerId.isEmpty ? null : () {
+                Navigator.pop(sheetContext);
+                Navigator.push(context, MaterialPageRoute(
+                  builder: (_) => PublicUserProfileScreen(
+                    userId: ownerId,
+                    currentUser: currentUser!,
+                  ),
+                ));
+              },
+              child: Row(children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: const Color(0xFF263B55),
+                  backgroundImage: garageProfileImage(ownerPhotoUrl),
+                  child: ownerPhotoUrl.isEmpty
+                      ? const Icon(Icons.person, color: Colors.white70)
+                      : null,
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(arabic ? 'المالك' : 'خاوەن ئامێر',
+                      style: const TextStyle(color: Colors.white70)),
+                    Text(owner, style: const TextStyle(
+                      color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    Text(arabic ? 'عرض الملف الشخصي' : 'کلیک بکە بۆ بینینی پرۆفایل',
+                      style: const TextStyle(color: Color(0xFFFFA12B), fontSize: 12)),
+                  ],
+                )),
+                const Icon(Icons.open_in_new, color: Color(0xFFFFA12B)),
+              ]),
+            ),
+            if (phone.isNotEmpty) ...[
+              const SizedBox(height: 10),
               Text('${arabic ? 'الهاتف' : 'تەلەفۆن'}: $phone',
                 textAlign: TextAlign.right, style: const TextStyle(color: Colors.white70)),
+            ],
+            const SizedBox(height: 16),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(backgroundColor: const Color(0xFFFF8500), foregroundColor: Colors.white),
+                onPressed: currentUser == null || ownerId.isEmpty || ownerId == currentUser.uid ? null : () async {
+                  final ids = [currentUser.uid, ownerId]..sort();
+                  final chatId = ids.join('_');
+                  await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                    'participants': ids,
+                    'type': 'direct',
+                    'heavyEquipmentId': postId,
+                    'equipmentTitle': equipment,
+                    'cargoTitle': equipment,
+                    'ownerId': ownerId,
+                    'ownerName': owner,
+                    'updatedAt': FieldValue.serverTimestamp(),
+                  }, SetOptions(merge: true));
+                  if (!sheetContext.mounted) return;
+                  Navigator.pop(sheetContext);
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                    user: currentUser,
+                    chatId: chatId,
+                    title: arabic ? 'محادثة مع $owner' : 'چات لەگەڵ $owner',
+                  )));
+                },
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(arabic ? 'محادثة' : 'چات'),
+              ),
+              const SizedBox(width: 14),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFFFFA12B)),
+                ),
+                onPressed: phone.isEmpty ? null : () async {
+                  final uri = Uri(scheme: 'tel', path: phone);
+                  if (await canLaunchUrl(uri)) {
+                    await launchUrl(uri);
+                  } else if (sheetContext.mounted) {
+                    ScaffoldMessenger.of(sheetContext).showSnackBar(SnackBar(
+                      content: Text(arabic ? 'تعذر فتح تطبيق الهاتف.' : 'نەتوانرا ئەپی تەلەفۆن بکرێتەوە.'),
+                    ));
+                  }
+                },
+                icon: const Icon(Icons.phone_outlined),
+                label: Text(arabic ? 'اتصال' : 'تەلەفۆن'),
+              ),
+            ]),
           ]),
         ),
       ),
@@ -1444,7 +1532,7 @@ class HeavyEquipmentMapScreen extends StatelessWidget {
             width: 66,
             height: 72,
             child: GestureDetector(
-              onTap: () => _showEquipment(context, data),
+              onTap: () => _showEquipment(context, {...data, 'id': post.id}),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 Container(
                   padding: const EdgeInsets.all(7),
