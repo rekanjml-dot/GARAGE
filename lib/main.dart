@@ -463,10 +463,25 @@ class _EmailLoginScreenState extends State<EmailLoginScreen> {
           });
         }
       } else {
-        await FirebaseAuth.instance.signInWithEmailAndPassword(
-          email: accountEmail,
-          password: password.text,
-        );
+        try {
+          await FirebaseAuth.instance.signInWithEmailAndPassword(
+            email: accountEmail,
+            password: password.text,
+          );
+        } on FirebaseAuthException catch (loginError) {
+          // Keep older GARAGE accounts created with the previous username-based login working.
+          final legacyName = phone.text.trim().toLowerCase().replaceAll(RegExp(r'\\s+'), '');
+          final legacyEncoded = base64Url.encode(utf8.encode(legacyName)).replaceAll('=', '');
+          final legacyEmail = 'u$legacyEncoded@garage-c1f24.firebaseapp.com';
+          if (loginError.code == 'user-not-found' || loginError.code == 'invalid-credential') {
+            await FirebaseAuth.instance.signInWithEmailAndPassword(
+              email: legacyEmail,
+              password: password.text,
+            );
+          } else {
+            rethrow;
+          }
+        }
       }
     } on FirebaseAuthException catch (e) {
       setState(() => error = e.code == 'email-already-in-use'
