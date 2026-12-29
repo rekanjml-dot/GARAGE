@@ -2142,8 +2142,43 @@ class _MarketScreenState extends State<MarketScreen> {
                             Text('تێبینی: ${d['notes']}', style: const TextStyle(color: Colors.white70)),
                           if ((d['phone'] ?? '').toString().isNotEmpty)
                             Text('تەلەفۆن: ${d['phone']}', style: const TextStyle(color: Colors.white70)),
-                          const SizedBox(height: 12),
-                          FilledButton(onPressed: () => Navigator.pop(sheetContext), child: const Text('داخستن')),
+                          const SizedBox(height: 14),
+                          Row(children: [
+                            Expanded(child: OutlinedButton.icon(
+                              onPressed: ownerId.isEmpty ? null : () async {
+                                final ids = [widget.user.uid, ownerId]..sort();
+                                final chatId = ids.join('_');
+                                await FirebaseFirestore.instance.collection('chats').doc(chatId).set({
+                                  'participants': ids,
+                                  'type': 'direct',
+                                  'updatedAt': FieldValue.serverTimestamp(),
+                                }, SetOptions(merge: true));
+                                if (!sheetContext.mounted) return;
+                                Navigator.pop(sheetContext);
+                                Navigator.push(context, MaterialPageRoute(builder: (_) => ChatRoomScreen(
+                                  user: widget.user,
+                                  chatId: chatId,
+                                  title: 'چات لەگەڵ $ownerName',
+                                )));
+                              },
+                              icon: const Icon(Icons.chat_bubble_outline),
+                              label: const Text('چات'),
+                            )),
+                            const SizedBox(width: 10),
+                            Expanded(child: FilledButton.icon(
+                              onPressed: (d['phone'] ?? '').toString().trim().isEmpty ? null : () async {
+                                final phoneUri = Uri.parse('tel:${d['phone'].toString().trim()}');
+                                if (await canLaunchUrl(phoneUri)) await launchUrl(phoneUri);
+                              },
+                              icon: const Icon(Icons.phone),
+                              label: const Text('پەیوەندی'),
+                            )),
+                          ]),
+                          const SizedBox(height: 10),
+                          OutlinedButton(
+                            onPressed: () => Navigator.pop(sheetContext),
+                            child: const Text('داخستن'),
+                          ),
                         ]),
                       )),
                     );
