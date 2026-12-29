@@ -3684,6 +3684,125 @@ class _DriverListingDetailsScreenState extends State<DriverListingDetailsScreen>
       ? value.toStringAsFixed(0) + ' km'
       : value.toStringAsFixed(1) + ' km';
 
+  Future<void> _showCargoProposalForm() async {
+    final kind = TextEditingController();
+    final description = TextEditingController();
+    final pickup = TextEditingController();
+    final destination = TextEditingController();
+    IraqPlace? pickupPlace;
+    bool sending = false;
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: const Color(0xFF102238),
+        builder: (sheetContext) => StatefulBuilder(builder: (sheetContext, refresh) => SafeArea(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(18, 18, 18, MediaQuery.of(sheetContext).viewInsets.bottom + 18),
+            child: SingleChildScrollView(child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text('پێشنیاری بار بۆ شۆفێر', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 14),
+                TextField(controller: kind, style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'جۆری بار')),
+                const SizedBox(height: 10),
+                TextField(controller: description, minLines: 2, maxLines: 4, style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'وەسفی بار و تێبینییەکان')),
+                const SizedBox(height: 10),
+                TextField(controller: destination, style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(labelText: 'شوێنی گەیاندن / مەبەست')),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: sending ? null : () async {
+                    final selected = await Navigator.push<IraqPlace>(sheetContext,
+                      MaterialPageRoute(builder: (_) => CargoLocationPicker(initial: pickupPlace)));
+                    if (selected != null) refresh(() {
+                      pickupPlace = selected;
+                      pickup.text = '${selected.governorate} - ${selected.city}';
+                    });
+                  },
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(pickupPlace == null ? 'شوێنی بار لەسەر نەخشە دیاری بکە' : 'شوێنی بار: ${pickup.text}'),
+                ),
+                const SizedBox(height: 14),
+                FilledButton(
+                  onPressed: sending ? null : () async {
+                    if (kind.text.trim().isEmpty || description.text.trim().isEmpty || pickupPlace == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('جۆری بار، وەسف و شوێنی بار پڕ بکەرەوە.')));
+                      return;
+                    }
+                    refresh(() => sending = true);
+                    try {
+                      final ownerSnap = await FirebaseFirestore.instance.collection('users').doc(widget.currentUser.uid).get();
+                      final owner = ownerSnap.data() ?? <String, dynamic>{};
+                      final offerRef = FirebaseFirestore.instance.collection('driver_offers').doc();
+                      final offer = <String, dynamic>{
+                        'offerId': offerRef.id,
+                        'ownerId': widget.currentUser.uid,
+                        'driverId': widget.driverId,
+                        'ownerName': owner['name'] ?? 'خاوەن بار',
+                        'ownerPhone': owner['phone'] ?? '',
+                        'ownerPhotoUrl': owner['photoUrl'] ?? '',
+                        'cargoKind': kind.text.trim(),
+                        'description': description.text.trim(),
+                        'pickupAddress': pickup.text,
+                        'pickupLocation': {
+                          'latitude': pickupPlace!.lat,
+                          'longitude': pickupPlace!.lng,
+                          'governorate': pickupPlace!.governorate,
+                          'city': pickupPlace!.city,
+                        },
+                        'destination': destination.text.trim(),
+                        'status': 'pending',
+                        'createdAt': FieldValue.serverTimestamp(),
+                      };
+                      await offerRef.set(offer);
+                      await FirebaseFirestore.instance.collection('users').doc(widget.driverId)
+                        .collection('notifications').add({
+                          'type': 'driver_offer',
+                          'title': 'پێشنیاری باری نوێ',
+                          'message': '${owner['name'] ?? 'خاوەن بار'} پێشنیاری باری ${kind.text.trim()}ی بۆ ناردوویت.',
+                          'ownerName': owner['name'] ?? 'خاوەن بار',
+                          'ownerPhotoUrl': owner['photoUrl'] ?? '',
+                          'offerId': offerRef.id,
+                          'driverId': widget.driverId,
+                          'ownerId': widget.currentUser.uid,
+                          'cargoKind': kind.text.trim(),
+                          'description': description.text.trim(),
+                          'pickupAddress': pickup.text,
+                          'pickupLocation': offer['pickupLocation'],
+                          'destination': destination.text.trim(),
+                          'read': false,
+                          'createdAt': FieldValue.serverTimestamp(),
+                        });
+                      if (sheetContext.mounted) Navigator.pop(sheetContext);
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('پێشنیاری بار بۆ شۆفێر نێردرا.')));
+                    } on FirebaseException catch (e) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+                      refresh(() => sending = false);
+                    } catch (e) {
+                      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                      refresh(() => sending = false);
+                    }
+                  },
+                  child: sending ? const CircularProgressIndicator() : const Text('ناردنی پێشنیار'),
+                ),
+              ],
+            )),
+          ),
+        )),
+      );
+    } finally {
+      kind.dispose();
+      description.dispose();
+      pickup.dispose();
+      destination.dispose();
+    }
+  }
+
   String _durationLabel(double value) {
     final minutes = value.round();
     final hours = minutes ~/ 60;
@@ -3815,6 +3934,15 @@ class _DriverListingDetailsScreenState extends State<DriverListingDetailsScreen>
                 icon: const Icon(Icons.phone), label: const Text('پەیوەندی'),
               )),
             ]),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: () => _showCargoProposalForm(),
+                icon: const Icon(Icons.local_shipping_outlined),
+                label: const Text('پێشنیاری بار'),
+              ),
+            ),
           ]),
         )),
       ]),
