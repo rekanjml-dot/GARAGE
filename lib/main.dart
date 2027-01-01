@@ -1983,7 +1983,7 @@ class _MarketScreenState extends State<MarketScreen> {
         child: Image.asset(
           'assets/file_0000000074209210bbb6d412dae9ff9b.png',
           fit: BoxFit.cover,
-          alignment: const Alignment(0, -0.65),
+          alignment: Alignment.center,
           width: double.infinity,
         ),
       ),
