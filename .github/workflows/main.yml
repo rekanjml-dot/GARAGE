@@ -135,11 +135,7 @@ jobs:
             adb install candidate/app-release.apk
             adb shell monkey -p com.garage.iq 1
             sleep 15
-            if ! adb shell pidof com.garage.iq; then
-              echo 'GARAGE process exited during startup. Android crash log follows:'
-              adb logcat -d -t 2500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|Firebase|OneSignal|GARAGE|flutter' | tail -n 250 || true
-              exit 1
-            fi
+            adb shell pidof com.garage.iq >/dev/null || { echo 'GARAGE process exited during startup. Android crash log follows:'; adb logcat -d -t 2500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|Firebase|OneSignal|GARAGE|flutter' | tail -n 250 || true; exit 1; }
 
   validate-apk:
     needs: build
