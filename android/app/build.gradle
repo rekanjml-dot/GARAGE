@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace "com.garage.app"
+    namespace "com.garage.iq"
     compileSdk flutter.compileSdkVersion
 
     defaultConfig {
-        applicationId "com.garage.app"
+        applicationId "com.garage.iq"
         minSdk flutter.minSdkVersion
         targetSdk flutter.targetSdkVersion
         versionCode 1
