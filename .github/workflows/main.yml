@@ -129,7 +129,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            set -euo pipefail
+            set -eu
             adb logcat -c
             adb install candidate/app-release.apk
             adb shell monkey -p com.garage.iq 1
