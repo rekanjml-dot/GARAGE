@@ -66,6 +66,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("android/app/src/main/AndroidManifest.xml")
           s = p.read_text()
           permissions = """    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -74,11 +75,16 @@ jobs:
           """
           if "android.permission.ACCESS_FINE_LOCATION" not in s:
               i = s.find(">", s.find("<manifest "))
-              s = s[:i + 1] + "\\n" + permissions + s[i + 1:]
-          s = s.replace('android:label="garage"', 'android:label="گەراج"')
-          s = s.replace('android:label="GARAGE"', 'android:label="گەراج"')
-          s = s.replace('android:label="Flutter Demo"', 'android:label="گەراج"')
-          s = s.replace('android:label="app"', 'android:label="گەراج"')
+              s = s[:i + 1] + "\n" + permissions + s[i + 1:]
+          match = re.search(r"<application\b[^>]*>", s, re.S)
+          if not match:
+              raise SystemExit("AndroidManifest.xml has no application element")
+          tag = match.group(0)
+          if re.search(r'\bandroid:label\s*=', tag):
+              tag = re.sub(r'\bandroid:label\s*=\s*"[^"]*"', 'android:label="گەراج"', tag, count=1)
+          else:
+              tag = tag[:-1] + ' android:label="گەراج">'
+          s = s[:match.start()] + tag + s[match.end():]
           p.write_text(s)
           PY
       - name: Install dependencies
