@@ -45,6 +45,8 @@ jobs:
           from pathlib import Path
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
+          s = s.replace('namespace = "com.garage.app"', 'namespace = "com.garage.iq"')
+          s = s.replace('applicationId = "com.garage.app"', 'applicationId = "com.garage.iq"')
           if "keystoreProperties" in s:
               raise SystemExit("Release signing appears to be configured already; refusing duplicate patch.")
           imports = """import java.util.Properties\n\nval keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nkeystoreProperties.load(keystorePropertiesFile.inputStream())\n\n"""
@@ -129,9 +131,9 @@ jobs:
           disable-animations: true
           script: |
             adb install candidate/app-release.apk
-            adb shell monkey -p com.garage.app 1
+            adb shell monkey -p com.garage.iq 1
             sleep 10
-            adb shell pidof com.garage.app
+            adb shell pidof com.garage.iq
 
   validate-apk:
     needs: build
@@ -148,7 +150,7 @@ jobs:
           AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt | sort -V | tail -n 1)
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           test -s "$APK"
-          "$AAPT" dump badging "$APK" | grep -q "package: name='com.garage.app'"
+          "$AAPT" dump badging "$APK" | grep -q "package: name='com.garage.iq'"
           "$APKSIGNER" verify --verbose "$APK"
 
   publish:
