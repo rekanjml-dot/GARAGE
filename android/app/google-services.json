@@ -13,16 +13,19 @@
         }
       },
       "oauth_client": [],
-      "api_key": [
-        {
-          "current_key": "AIzaSyACcfXU9ZmkY2EMCLWzcdFtdG-fmNhk3bs"
+      "api_key": [{"current_key": "AIzaSyACcfXU9ZmkY2EMCLWzcdFtdG-fmNhk3bs"}],
+      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:178053702305:android:313ee30207b43e692f46e0",
+        "android_client_info": {
+          "package_name": "com.garage.iq"
         }
-      ],
-      "services": {
-        "appinvite_service": {
-          "other_platform_oauth_client": []
-        }
-      }
+      },
+      "oauth_client": [],
+      "api_key": [{"current_key": "AIzaSyACcfXU9ZmkY2EMCLWzcdFtdG-fmNhk3bs"}],
+      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
     }
   ],
   "configuration_version": "1"
