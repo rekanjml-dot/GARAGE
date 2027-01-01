@@ -120,7 +120,6 @@ jobs:
           path: candidate
       - name: Launch GARAGE on Android emulator
         uses: ReactiveCircus/android-emulator-runner@v2
-        continue-on-error: true
         env:
           ANDROID_I_WANT_MY_TCG: 'yes'
         with:
@@ -130,10 +129,16 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
+            set -euo pipefail
+            adb logcat -c
             adb install candidate/app-release.apk
             adb shell monkey -p com.garage.iq 1
-            sleep 10
-            adb shell pidof com.garage.iq
+            sleep 15
+            if ! adb shell pidof com.garage.iq; then
+              echo 'GARAGE process exited during startup. Android crash log follows:'
+              adb logcat -d -t 2500 | grep -E 'FATAL EXCEPTION|AndroidRuntime|Firebase|OneSignal|GARAGE|flutter' | tail -n 250 || true
+              exit 1
+            fi
 
   validate-apk:
     needs: build
