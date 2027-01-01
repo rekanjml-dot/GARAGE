@@ -6208,69 +6208,11 @@ class _LocationInfoScreenState extends State<LocationInfoScreen> {
       phone.text = (profile.data()?['phone'] ?? '').toString();
       if (!mounted) return null;
 
-      // Let the driver choose GPS or manual location; GPS failure never blocks manual entry.
-      final locationMethod = await showDialog<String>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: const Color(0xFF102238),
-          title: const Text('شوێنی ئێستات چۆن دیاری دەکەیت؟', style: TextStyle(color: Colors.white)),
-          content: const Text('دەتوانیت شوێنی ئێستا بە GPS وەربگریت یان شار و قەزاکە بە دەست هەڵبژێریت.',
-            style: TextStyle(color: Colors.white70)),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, 'manual'), child: const Text('بە دەستی دیاری بکەم')),
-            FilledButton.icon(onPressed: () => Navigator.pop(dialogContext, 'gps'),
-              icon: const Icon(Icons.my_location), label: const Text('شوێنی ئێستا بە GPS')),
-          ],
-        ),
-      );
-      if (locationMethod == null || !mounted) return null;
-
-      if (locationMethod == 'gps') {
-        try {
-          if (!await Geolocator.isLocationServiceEnabled()) {
-            throw Exception('GPS ـی مۆبایل چالاک نییە.');
-          }
-          var permission = await Geolocator.checkPermission();
-          if (permission == LocationPermission.denied) permission = await Geolocator.requestPermission();
-          if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-            throw Exception('مۆڵەتی شوێنپێدان ڕێگەپێدراو نییە.');
-          }
-          final position = await Geolocator.getCurrentPosition(
-            locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)),
-          );
-          final nearest = iraqPlaces.reduce((a, b) {
-            final distance = Distance();
-            final point = LatLng(position.latitude, position.longitude);
-            final da = distance.as(LengthUnit.Kilometer, point, LatLng(a.lat, a.lng));
-            final db = distance.as(LengthUnit.Kilometer, point, LatLng(b.lat, b.lng));            return da <= db ? a : b;
-          });
-          currentPlace = IraqPlace(nearest.governorate, nearest.city, position.latitude, position.longitude);
-          useGpsLocation = true;
-        } catch (e) {
-          if (!mounted) return null;
-          final useManual = await showDialog<bool>(
-            context: context,
-            builder: (dialogContext) => AlertDialog(
-              backgroundColor: const Color(0xFF102238),
-              title: const Text('GPS بەردەست نییە', style: TextStyle(color: Colors.white)),
-              content: Text('${e.toString().replaceFirst('Exception: ', '')}\nدەتەوێت شوێنەکەت بە دەستی دیاری بکەیت؟',
-                style: const TextStyle(color: Colors.white70)),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('پاشگەزبوونەوە')),
-                FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('بە دەستی دیاری بکە')),
-              ],
-            ),
-          );
-          if (useManual != true || !mounted) return null;
-        }
-      }
-
-      if (currentPlace == null) {
-        currentPlace = await Navigator.push<IraqPlace>(context,
-          MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'شوێنی ئێستات دیاری بکە')));
-        if (currentPlace == null || !mounted) return null;
-      }
+      // Open the map picker directly; GPS remains available inside the picker.
+      // This removes the extra GPS/manual-choice popup when entering the map.
+      currentPlace = await Navigator.push<IraqPlace>(context,
+        MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'شوێنی ئێستات دیاری بکە')));
+      if (currentPlace == null || !mounted) return null;
 
       destinationPlace = await Navigator.push<IraqPlace>(context,
         MaterialPageRoute(builder: (_) => const CargoLocationPicker(title: 'بۆ کوێ دەچیت؟')));
