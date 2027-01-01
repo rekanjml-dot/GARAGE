@@ -171,14 +171,25 @@ Future<void> main() async {
       await Firebase.initializeApp();
     }
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
-    if (!kIsWeb) {
-      await OneSignal.initialize('9dee0484-7ab9-4fbe-b0b4-e2bcc1b5f3b3');
-    }
     firebaseReady = true;
   } catch (error) {
     firebaseError = error.toString();
   }
   runApp(const GarageApp());
+  // OneSignal is optional for app startup. Initialize it after the first frame
+  // so a push SDK startup failure cannot prevent GARAGE from opening.
+  if (!kIsWeb) {
+    unawaited(_initializeGaragePush());
+  }
+}
+
+Future<void> _initializeGaragePush() async {
+  try {
+    await OneSignal.initialize('9dee0484-7ab9-4fbe-b0b4-e2bcc1b5f3b3');
+  } catch (error, stackTrace) {
+    debugPrint('GARAGE OneSignal initialization failed: $error');
+    debugPrintStack(stackTrace: stackTrace);
+  }
 }
 
 class GarageApp extends StatelessWidget {
