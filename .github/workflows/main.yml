@@ -22,6 +22,44 @@ jobs:
           channel: stable
       - name: Generate Android project
         run: flutter create --platforms=android --org com.garage --project-name app .
+      - name: Configure permanent GARAGE release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          test -n "$ANDROID_KEY_PASSWORD"
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/garage-release.jks
+          cat > android/key.properties <<EOF
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=app/garage-release.jks
+          EOF
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          s = p.read_text()
+          if "keystoreProperties" in s:
+              raise SystemExit("Release signing appears to be configured already; refusing duplicate patch.")
+          imports = """import java.util.Properties\n\nval keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nkeystoreProperties.load(keystorePropertiesFile.inputStream())\n\n"""
+          s = imports + s
+          old = 'signingConfig = signingConfigs.getByName("debug")'
+          new = """signingConfig = signingConfigs.create("release") {
+                  keyAlias = keystoreProperties["keyAlias"] as String
+                  keyPassword = keystoreProperties["keyPassword"] as String
+                  storeFile = file(keystoreProperties["storeFile"] as String)
+                  storePassword = keystoreProperties["storePassword"] as String
+              }"""
+          if old not in s:
+              raise SystemExit("Expected Flutter release signing line was not found in build.gradle.kts")
+          p.write_text(s.replace(old, new, 1))
+          PY
       - name: Add location permissions and app label
         run: |
           python3 - <<'PY'
@@ -54,7 +92,7 @@ jobs:
           else
             echo "::warning::Mapbox access token is missing; maps will use OpenStreetMap fallback."
           fi
-      - name: Build APK with optional Mapbox configuration
+      - name: Build signed APK with optional Mapbox configuration
         env:
           MAPBOX_ACCESS_TOKEN: ${{ secrets.MAPBOX_ACCESS_TOKEN }}
           MAPBOX_STYLE_URL: ${{ vars.MAPBOX_STYLE_URL }}
