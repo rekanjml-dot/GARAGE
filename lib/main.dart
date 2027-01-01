@@ -1976,73 +1976,16 @@ class _MarketScreenState extends State<MarketScreen> {
   Widget _marketplaceBanner() => InkWell(
     onTap: () {},
     borderRadius: BorderRadius.circular(18),
-    child: Container(
-      height: 82,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFFFB45B), width: 1.5),
-        gradient: const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [Color(0xFFFFD7A0), Color(0xFFFF8500), Color(0xFFE95B00)],
-          stops: [0.0, 0.48, 1.0],
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: AspectRatio(
+        aspectRatio: 5.25,
+        child: Image.asset(
+          'assets/file_0000000074209210bbb6d412dae9ff9b.png',
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, -0.65),
+          width: double.infinity,
         ),
-        boxShadow: const [
-          BoxShadow(color: Color(0x44FF8500), blurRadius: 10, offset: Offset(0, 3)),
-        ],
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            flex: 5,
-            child: Container(
-              color: const Color(0xFFDFE7EB),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  const Positioned(left: 5, bottom: 12,
-                    child: Icon(Icons.local_shipping_rounded, color: Color(0xFF25384B), size: 43)),
-                  const Positioned(left: 55, bottom: 12,
-                    child: Icon(Icons.agriculture_rounded, color: Color(0xFFFF8500), size: 48)),
-                  const Positioned(right: 7, bottom: 13,
-                    child: Icon(Icons.directions_car_filled_rounded, color: Color(0xFF26384A), size: 38)),
-                ],
-              ),
-            ),
-          ),
-          Expanded(
-            flex: 5,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 34),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(tr('بازاڕ', 'السوق'),
-                          style: const TextStyle(color: Colors.white, fontSize: 25, fontWeight: FontWeight.w900)),
-                        Text(tr('فرۆشتن و کڕین', 'بيع وشراء'),
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const CircleAvatar(
-                    radius: 15,
-                    backgroundColor: Colors.white,
-                    child: Icon(Icons.chevron_right_rounded, color: Color(0xFFE96A00), size: 25),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
       ),
     ),
   );
