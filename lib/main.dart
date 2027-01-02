@@ -3822,6 +3822,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   IraqPlace? selectedLocation;
   late String equipment = widget.equipmentType;
   String condition = 'نوێ';
+  String currency = 'USD';
   String? selectedManufacturer;
   bool saving = false;
 
@@ -3871,6 +3872,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'model': model.text.trim(),
         'year': year.text.trim(),
         'price': price.text.trim(),
+        'currency': currency,
         'condition': condition,
         'location': location.text.trim(),
         'locationData': {
@@ -3923,7 +3925,39 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
     appBar: AppBar(title: Text(widget.arabic ? 'إضافة ${widget.categoryTitle}' : 'زیادکردنی ${widget.categoryTitle}')),
-    body: ListView(padding: const EdgeInsets.all(18), children: [
+    body: ListView(padding: const EdgeInsets.fromLTRB(18, 12, 18, 28), children: [
+      Text(
+        widget.arabic ? 'تفاصيل الإعلان' : 'وردەکاریی ئیعلان',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900),
+      ),
+      const SizedBox(height: 7),
+      Text(
+        widget.arabic ? 'أدخل معلومات المعدة لعرضها للبيع' : 'زانیارییەکانی ئامێرەکە بنووسە بۆ دانانی بۆ فرۆشتن',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Colors.white60, fontSize: 13),
+      ),
+      const SizedBox(height: 22),
+      Row(
+        children: [
+          _listingStep(3, widget.arabic ? 'المراجعة' : 'پێداچوونەوە', false),
+          Expanded(child: Container(height: 3, color: const Color(0xFF34485E))),
+          _listingStep(2, widget.arabic ? 'الصور' : 'وێنەکان', false),
+          Expanded(child: Container(height: 3, color: const Color(0xFFFF8A00))),
+          _listingStep(1, widget.arabic ? 'المعلومات' : 'زانیاری گشتی', true),
+        ],
+      ),
+      const SizedBox(height: 22),
+      Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF0D2033),
+          border: Border.all(color: const Color(0xFF29445E), width: 1.3),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
       DropdownButtonFormField<String>(
         value: equipment,
         decoration: InputDecoration(labelText: widget.arabic ? 'نوع المعدة' : 'جۆری ئامێر', border: const OutlineInputBorder()),
@@ -3966,24 +4000,49 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         ),
       ),
       const SizedBox(height: 12),
-      TextField(
-        controller: year,
-        keyboardType: TextInputType.number,
+      DropdownButtonFormField<String>(
+        value: year.text.isEmpty ? null : year.text,
         decoration: InputDecoration(
           labelText: widget.arabic ? 'سنة الصنع' : 'ساڵی بەرهەمهێنان',
           prefixIcon: const Icon(Icons.calendar_month_outlined),
           border: const OutlineInputBorder(),
         ),
+        items: List.generate(48, (index) => (2027 - index).toString())
+            .map((value) => DropdownMenuItem(value: value, child: Text(value))).toList(),
+        onChanged: (value) => setState(() => year.text = value ?? ''),
       ),
       const SizedBox(height: 12),
-      TextField(
-        controller: price,
-        keyboardType: TextInputType.number,
-        decoration: InputDecoration(
-          labelText: widget.arabic ? 'السعر' : 'نرخ',
-          prefixIcon: const Icon(Icons.payments_outlined),
-          border: const OutlineInputBorder(),
-        ),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 2,
+            child: TextField(
+              controller: price,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: widget.arabic ? 'السعر' : 'نرخ',
+                prefixIcon: const Icon(Icons.payments_outlined),
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: DropdownButtonFormField<String>(
+              value: currency,
+              decoration: InputDecoration(
+                labelText: widget.arabic ? 'العملة' : 'دراو',
+                border: const OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'USD', child: Text('USD')),
+                DropdownMenuItem(value: 'IQD', child: Text('IQD')),
+              ],
+              onChanged: (value) => setState(() => currency = value ?? currency),
+            ),
+          ),
+        ],
       ),
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
@@ -4039,10 +4098,43 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
       if (error != null) Padding(padding: const EdgeInsets.only(top: 10), child: Text(error!, style: const TextStyle(color: Colors.red))),
       const SizedBox(height: 14),
       FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: const Color(0xFFFF8A00),
+          foregroundColor: const Color(0xFF071321),
+          minimumSize: const Size.fromHeight(54),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+          textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+        ),
         onPressed: saving ? null : save,
-        child: saving ? const CircularProgressIndicator() : const Text('تۆمارکردنی ئامێر'),
+        child: saving
+            ? const CircularProgressIndicator()
+            : Text(widget.arabic ? 'نشر الإعلان' : 'تۆمارکردنی ئامێر'),
+      ),
+          ],
+        ),
       ),
     ]),
+  );
+
+  Widget _listingStep(int number, String label, bool active) => Column(
+    children: [
+      Container(
+        width: 34,
+        height: 34,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: active ? const Color(0xFFFF8A00) : const Color(0xFF43566A),
+          shape: BoxShape.circle,
+        ),
+        child: Text('$number', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+      ),
+      const SizedBox(height: 5),
+      Text(label, style: TextStyle(
+        color: active ? const Color(0xFFFFA126) : Colors.white60,
+        fontSize: 11,
+        fontWeight: active ? FontWeight.bold : FontWeight.normal,
+      )),
+    ],
   );
 }
 
