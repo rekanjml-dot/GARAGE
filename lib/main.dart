@@ -1596,6 +1596,55 @@ class HeavyEquipmentMapScreen extends StatelessWidget {
   );
 }
 
+
+class GarageMarketplaceScreen extends StatelessWidget {
+  const GarageMarketplaceScreen({super.key, required this.user, required this.arabic});
+  final User user;
+  final bool arabic;
+  static const categories = <Map<String, dynamic>>[
+    {'ku':'ئامێری کشتوکاڵ','ar':'المعدات الزراعية','icon':Icons.agriculture_rounded,'color':Color(0xFF6EAA55),'key':'agriculture'},
+    {'ku':'ئامێری بیناسازی','ar':'معدات البناء','icon':Icons.construction_rounded,'color':Color(0xFFE49A37),'key':'construction'},
+    {'ku':'بارهەڵگر','ar':'الشاحنات','icon':Icons.local_shipping_rounded,'color':Color(0xFF4D9CCB),'key':'trucks'},
+    {'ku':'ئۆتۆمبێل','ar':'السيارات','icon':Icons.directions_car_filled_rounded,'color':Color(0xFF9B83D4),'key':'cars'},
+    {'ku':'کەلوپەلی یەدەگ','ar':'قطع الغيار','icon':Icons.build_circle_rounded,'color':Color(0xFFD47B55),'key':'spare_parts'},
+  ];
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF071321),
+    appBar: AppBar(title: Text(arabic ? 'السوق' : 'بازاڕ',style: const TextStyle(color:Colors.white,fontWeight:FontWeight.w800)),centerTitle:true,backgroundColor:const Color(0xFF0B1B2D),foregroundColor:Colors.white),
+    body: SafeArea(child: ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
+      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF183653),Color(0xFF0D1C2D)]),border:Border.all(color:const Color(0xFF2B4865))),
+        child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          Text('GARAGE MARKET',style:TextStyle(color:Color(0xFFFF9828),fontSize:11,fontWeight:FontWeight.w900,letterSpacing:1.4)),
+          SizedBox(height:7),Text('بازاڕی کڕین و فرۆشتن',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
+          SizedBox(height:5),Text('ئامێر و ئۆتۆمبێل و کەلوپەلی یەدەگ لە یەک شوێن',style:TextStyle(color:Colors.white70,fontSize:12)),
+        ])),const SizedBox(width:10),const Icon(Icons.storefront_rounded,color:Color(0xFFFF9828),size:48)])),
+      const SizedBox(height:22),Text(arabic?'تصفح الأقسام':'بەشەکانی بازاڕ',textAlign:TextAlign.right,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:18)),const SizedBox(height:12),
+      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:categories.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.18),
+        itemBuilder:(context,index){final item=categories[index];return InkWell(borderRadius:BorderRadius.circular(20),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GarageMarketCategoryScreen(user:user,arabic:arabic,category:item['key'] as String,title:(arabic?item['ar']:item['ku']) as String))),
+          child:Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF1A2D43),Color(0xFF101D2D)]),border:Border.all(color:const Color(0xFF30465E))),
+            child:Column(crossAxisAlignment:CrossAxisAlignment.end,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
+              Container(width:48,height:48,decoration:BoxDecoration(color:(item['color'] as Color).withOpacity(.16),borderRadius:BorderRadius.circular(15)),child:Icon(item['icon'] as IconData,color:item['color'] as Color,size:28)),
+              Text((arabic?item['ar']:item['ku']) as String,textAlign:TextAlign.right,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:14)),
+              const Row(mainAxisAlignment:MainAxisAlignment.end,children:[Text('بینینی کاڵاکان',style:TextStyle(color:Color(0xFFFFA12B),fontSize:11,fontWeight:FontWeight.w700)),SizedBox(width:4),Icon(Icons.arrow_forward_rounded,color:Color(0xFFFFA12B),size:15)])
+            ])));
+        }),
+    ])),
+  );
+}
+
+class GarageMarketCategoryScreen extends StatelessWidget {
+  const GarageMarketCategoryScreen({super.key,required this.user,required this.arabic,required this.category,required this.title});
+  final User user; final bool arabic; final String category; final String title;
+  @override
+  Widget build(BuildContext context)=>Scaffold(backgroundColor:const Color(0xFF071321),appBar:AppBar(title:Text(title,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold)),backgroundColor:const Color(0xFF0B1B2D),foregroundColor:Colors.white),
+    body:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:FirebaseFirestore.instance.collection('market_listings').where('category',isEqualTo:category).snapshots(),builder:(context,snapshot){
+      if(snapshot.hasError)return const Center(child:Text('هەڵە لە بارکردنی کاڵاکان',style:TextStyle(color:Colors.white70)));
+      if(!snapshot.hasData)return const Center(child:CircularProgressIndicator(color:Color(0xFFFF8500)));
+      final docs=snapshot.data!.docs;if(docs.isEmpty)return Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Icon(Icons.storefront_outlined,color:Colors.white24,size:58),const SizedBox(height:12),Text(arabic?'لا توجد إعلانات في هذا القسم بعد':'هێشتا هیچ کاڵایەک لەم بەشەدا تۆمار نەکراوە',style:const TextStyle(color:Colors.white70))]));
+      return ListView.builder(padding:const EdgeInsets.all(14),itemCount:docs.length,itemBuilder:(context,i){final d=docs[i].data();return Container(margin:const EdgeInsets.only(bottom:10),padding:const EdgeInsets.all(14),decoration:BoxDecoration(color:const Color(0xFF142338),borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFF30465E))),child:Column(crossAxisAlignment:CrossAxisAlignment.end,children:[Text((d['title']??'').toString(),style:const TextStyle(color:Colors.white,fontWeight:FontWeight.bold,fontSize:16)),if((d['details']??'').toString().isNotEmpty)Text(d['details'].toString(),style:const TextStyle(color:Colors.white70)),if((d['price']??'').toString().isNotEmpty)Text(d['price'].toString(),style:const TextStyle(color:Color(0xFFFFA12B),fontWeight:FontWeight.bold))]));});
+    }));
+}
 class MarketScreen extends StatefulWidget {
   const MarketScreen({super.key, required this.user});
   final User user;
@@ -1974,7 +2023,7 @@ class _MarketScreenState extends State<MarketScreen> {
 
 
   Widget _marketplaceBanner() => InkWell(
-    onTap: () {},
+    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => GarageMarketplaceScreen(user: widget.user, arabic: arabic))),
     borderRadius: BorderRadius.circular(18),
     child: ClipRRect(
       borderRadius: BorderRadius.circular(18),
