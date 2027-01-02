@@ -1603,7 +1603,7 @@ class GarageMarketplaceScreen extends StatelessWidget {
   final bool arabic;
 
   static const categories = <Map<String, dynamic>>[
-    {'ku':'ئامێری کشتوکاڵ','ar':'المعدات الزراعية','icon':Icons.agriculture_rounded,'color':Color(0xFF82B968),'key':'agriculture','tag':'AGRICULTURE'},
+    {'ku':'ئامێری کشتوکاڵ','ar':'المعدات الزراعية','icon':Icons.agriculture_rounded,'color':Color(0xFF82B968),'key':'agriculture','tag':'AGRICULTURE','image':'assets/agriculture.png'},
     {'ku':'ئامێری بیناسازی','ar':'معدات البناء','icon':Icons.construction_rounded,'color':Color(0xFFFFA13A),'key':'construction','tag':'CONSTRUCTION'},
     {'ku':'بارهەڵگر','ar':'الشاحنات','icon':Icons.local_shipping_rounded,'color':Color(0xFF65B5E8),'key':'trucks','tag':'TRUCKS'},
     {'ku':'ئۆتۆمبێل','ar':'السيارات','icon':Icons.directions_car_filled_rounded,'color':Color(0xFFB49AEF),'key':'cars','tag':'CARS'},
@@ -1737,7 +1737,9 @@ class GarageMarketplaceScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(17),
                                   border: Border.all(color: accent.withOpacity(.28)),
                                 ),
-                                child: Icon(item['icon'] as IconData, color: accent, size: 31),
+                                child: item['image'] != null
+                                    ? ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset(item['image'] as String, width: 54, height: 54, fit: BoxFit.cover))
+                                    : Icon(item['icon'] as IconData, color: accent, size: 31),
                               ),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
