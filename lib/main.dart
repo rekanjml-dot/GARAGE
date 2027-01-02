@@ -16,6 +16,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:http/http.dart' as http;
+import 'package:record/record.dart';
+import 'package:audioplayers/audioplayers.dart';
 
 
 
@@ -6380,6 +6382,12 @@ class ChatRoomScreen extends StatefulWidget {
 class _ChatRoomScreenState extends State<ChatRoomScreen> {
   final message = TextEditingController();
   bool sending = false;
+  final AudioRecorder recorder = AudioRecorder();
+  final AudioPlayer audioPlayer = AudioPlayer();
+  bool recording = false;
+  bool uploadingVoice = false;
+  String? playingVoiceId;
+  DateTime? recordingStartedAt;
 
   Future<void> send() async {
     final value = message.text.trim();
@@ -6411,7 +6419,88 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   }
 
   @override
-  void dispose() { message.dispose(); super.dispose(); }
+  void dispose() { message.dispose(); recorder.dispose(); audioPlayer.dispose(); super.dispose(); }
+
+  Future<void> toggleVoiceRecording() async {
+    if (recording) {
+      await stopVoiceRecordingAndSend();
+      return;
+    }
+    try {
+      if (!await recorder.hasPermission()) {
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ڕێگەپێدانی مایکرۆفۆن پێویستە.')));
+        return;
+      }
+      await recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc),);
+      if (mounted) setState(() { recording = true; recordingStartedAt = DateTime.now(); });
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('دەستپێکردنی تۆمارکردن سەرکەوتوو نەبوو: $e')));
+    }
+  }
+
+  Future<void> stopVoiceRecordingAndSend() async {
+    if (!recording || uploadingVoice) return;
+    setState(() { recording = false; uploadingVoice = true; });
+    try {
+      final path = await recorder.stop();
+      if (path == null || path.isEmpty) throw Exception('فایلی دەنگ دروست نەبوو.');
+      final audioFile = XFile(path, name: 'garage_voice_${DateTime.now().millisecondsSinceEpoch}.m4a', mimeType: 'audio/mp4');
+      final duration = recordingStartedAt == null ? 0 : DateTime.now().difference(recordingStartedAt!).inSeconds;
+      if (duration < 1) throw Exception('دەنگنامەکە زۆر کورتە.');
+      final url = await uploadGarageImage(audioFile, folder: 'chat-audio');
+      final chat = FirebaseFirestore.instance.collection('chats').doc(widget.chatId);
+      final snap = await chat.get();
+      final data = snap.data() ?? <String, dynamic>{};
+      final participants = List<String>.from(data['participants'] ?? <String>[]);
+      final unread = Map<String, dynamic>.from(data['unreadCounts'] ?? <String, dynamic>{});
+      for (final id in participants) {
+        if (id != widget.user.uid) unread[id] = ((unread[id] as num?)?.toInt() ?? 0) + 1;
+      }
+      await chat.collection('messages').add({
+        'senderId': widget.user.uid,
+        'type': 'voice',
+        'audioUrl': url,
+        'duration': duration,
+        'text': '',
+        'cargoId': data['cargoId'],
+        'cargoTitle': data['cargoTitle'],
+        'cargoFrom': data['cargoFrom'],
+        'cargoTo': data['cargoTo'],
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      await chat.set({
+        'lastMessage': '🎤 دەنگنامە',
+        'lastSenderId': widget.user.uid,
+        'unreadCounts': unread,
+        'hiddenFor': FieldValue.arrayRemove(participants),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('ناردنی دەنگنامە سەرکەوتوو نەبوو: $e')));
+    } finally {
+      if (mounted) setState(() { uploadingVoice = false; recordingStartedAt = null; });
+    }
+  }
+
+  Future<void> playVoice(String id, String url) async {
+    try {
+      if (playingVoiceId == id) {
+        await audioPlayer.stop();
+        if (mounted) setState(() => playingVoiceId = null);
+      } else {
+        await audioPlayer.stop();
+        if (mounted) setState(() => playingVoiceId = id);
+        await audioPlayer.play(UrlSource(url));
+        audioPlayer.onPlayerComplete.listen((_) {
+          if (mounted) setState(() => playingVoiceId = null);
+        });
+      }
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('پەخشکردنی دەنگنامە سەرکەوتوو نەبوو: $e')));
+    }
+  }
+
+
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -6491,7 +6580,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                                 if ((data['cargoFrom'] ?? '').toString().isNotEmpty || (data['cargoTo'] ?? '').toString().isNotEmpty)
                                   Padding(padding: const EdgeInsets.only(top: 3, bottom: 6), child: Text(data['cargoFrom'].toString() + ' ← ' + data['cargoTo'].toString(), style: const TextStyle(color: Colors.white70, fontSize: 11))),
                               ],
-                              Text(data['text'] ?? '', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
+                              if (data['type'] == 'voice' && (data['audioUrl'] ?? '').toString().isNotEmpty)
+                                Row(mainAxisSize: MainAxisSize.min, children: [
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    onPressed: () => playVoice(messages[index].id, data['audioUrl'].toString()),
+                                    icon: Icon(playingVoiceId == messages[index].id ? Icons.stop_circle_rounded : Icons.play_circle_fill_rounded, color: Colors.white, size: 34),
+                                  ),
+                                  Text('دەنگنامە  •  ${data['duration'] ?? 0} چرکە', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                ])
+                              else
+                                Text(data['text'] ?? '', style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600)),
                             ],
                           ),
                         ),
@@ -6506,9 +6605,17 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 padding: const EdgeInsets.all(10),
                 child: Row(
                   children: [
-                    Expanded(child: TextField(controller: message, minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'پەیامەکەت بنووسە...', border: OutlineInputBorder()))),
-                    const SizedBox(width: 8),
-                    IconButton(onPressed: sending ? null : send, icon: const Icon(Icons.send, color: Color(0xFF087F8C))),
+                    if (recording || uploadingVoice)
+                      Expanded(child: Text(uploadingVoice ? 'دەنگنامەکە دەنێردرێت...' : 'تۆمارکردنی دەنگنامە... بۆ وەستاندن دووبارە کلیک بکە', style: const TextStyle(color: Color(0xFFFFA12B), fontWeight: FontWeight.w700)))
+                    else
+                      Expanded(child: TextField(controller: message, minLines: 1, maxLines: 4, decoration: const InputDecoration(hintText: 'پەیامەکەت بنووسە...', border: OutlineInputBorder()))),
+                    const SizedBox(width: 4),
+                    IconButton(
+                      tooltip: recording ? 'وەستاندن و ناردن' : 'تۆمارکردنی دەنگنامە',
+                      onPressed: uploadingVoice ? null : toggleVoiceRecording,
+                      icon: Icon(recording ? Icons.stop_circle_rounded : Icons.mic_rounded, color: recording ? Colors.redAccent : const Color(0xFFFF9828), size: 29),
+                    ),
+                    IconButton(onPressed: sending || recording || uploadingVoice ? null : send, icon: const Icon(Icons.send, color: Color(0xFF087F8C))),
                   ],
                 ),
               ),
