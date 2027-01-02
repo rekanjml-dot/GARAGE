@@ -3589,7 +3589,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)', border: OutlineInputBorder())),
+            TextField(controller: notes, maxLines: 3, decoration: InputDecoration(labelText: widget.arabic ? 'ملاحظات (اختياري)' : 'تێبینی (ئارەزوومەندانە)', border: const OutlineInputBorder())),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('ژمارەی مۆبایلم پیشان بدرێت', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
@@ -3815,8 +3815,13 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   final location = TextEditingController();
   final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
   final notes = TextEditingController();
+  final manufacturer = TextEditingController();
+  final model = TextEditingController();
+  final year = TextEditingController();
+  final price = TextEditingController();
   IraqPlace? selectedLocation;
   late String equipment = widget.equipmentType;
+  String condition = 'نوێ';
   bool saving = false;
   XFile? selectedPhoto;
   String? error;
@@ -3844,6 +3849,11 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'category': widget.categoryKey,
         'categoryTitle': widget.categoryTitle,
         'equipment': equipment,
+        'manufacturer': manufacturer.text.trim(),
+        'model': model.text.trim(),
+        'year': year.text.trim(),
+        'price': price.text.trim(),
+        'condition': condition,
         'location': location.text.trim(),
         'locationData': {
           'governorate': selectedLocation!.governorate,
@@ -3884,6 +3894,10 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
     location.dispose();
     phone.dispose();
     notes.dispose();
+    manufacturer.dispose();
+    model.dispose();
+    year.dispose();
+    price.dispose();
     super.dispose();
   }
 
@@ -3894,10 +3908,63 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
     body: ListView(padding: const EdgeInsets.all(18), children: [
       DropdownButtonFormField<String>(
         value: equipment,
-        decoration: const InputDecoration(labelText: 'جۆری ئامێر', border: OutlineInputBorder()),
+        decoration: InputDecoration(labelText: widget.arabic ? 'نوع المعدة' : 'جۆری ئامێر', border: const OutlineInputBorder()),
         items: equipmentTypes.map((v) => DropdownMenuItem(value: v, child: Text(v))).toList(),
         onChanged: (v) => setState(() => equipment = v ?? equipment),
       ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: manufacturer,
+        decoration: InputDecoration(
+          labelText: widget.arabic ? 'الشركة المصنعة / الماركة' : 'مارکە / کۆمپانیای بەرهەمهێنەر',
+          prefixIcon: const Icon(Icons.factory_outlined),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: model,
+        decoration: InputDecoration(
+          labelText: widget.arabic ? 'الموديل' : 'مۆدێل',
+          prefixIcon: const Icon(Icons.category_outlined),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: year,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          labelText: widget.arabic ? 'سنة الصنع' : 'ساڵی بەرهەمهێنان',
+          prefixIcon: const Icon(Icons.calendar_month_outlined),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: price,
+        keyboardType: TextInputType.number,
+        decoration: InputDecoration(
+          labelText: widget.arabic ? 'السعر' : 'نرخ',
+          prefixIcon: const Icon(Icons.payments_outlined),
+          border: const OutlineInputBorder(),
+        ),
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        value: condition,
+        decoration: InputDecoration(
+          labelText: widget.arabic ? 'حالة المعدة' : 'دۆخی ئامێرەکە',
+          prefixIcon: const Icon(Icons.info_outline),
+          border: const OutlineInputBorder(),
+        ),
+        items: [
+          DropdownMenuItem(value: 'نوێ', child: Text(widget.arabic ? 'جديد' : 'نوێ')),
+          DropdownMenuItem(value: 'کاریکردووە', child: Text(widget.arabic ? 'مستعمل' : 'کاریکردووە')),
+        ],
+        onChanged: (v) => setState(() => condition = v ?? condition),
+      ),
+      const SizedBox(height: 12),
       _garagePhotoPicker(photo: selectedPhoto, onPick: () async { final picked = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 82, maxWidth: 1800); if (picked != null && mounted) setState(() => selectedPhoto = picked); }, onRemove: selectedPhoto == null ? null : () => setState(() => selectedPhoto = null), title: 'وێنەی ئامێر (ئارەزوومەندانە)'),
       const SizedBox(height: 12),
       InkWell(
