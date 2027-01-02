@@ -3637,7 +3637,8 @@ class GarageSellCategoryScreen extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
             onTap: () => Navigator.push(context, MaterialPageRoute(
-              builder: (_) => AddHeavyEquipmentScreen(
+              builder: (_) => GarageEquipmentTypeScreen(
+                arabic: arabic,
                 categoryKey: item['key'] as String,
                 categoryTitle: title,
               ),
@@ -3669,14 +3670,142 @@ class GarageSellCategoryScreen extends StatelessWidget {
   );
 }
 
+class GarageEquipmentTypeScreen extends StatelessWidget {
+  const GarageEquipmentTypeScreen({
+    super.key,
+    required this.arabic,
+    required this.categoryKey,
+    required this.categoryTitle,
+  });
+
+  final bool arabic;
+  final String categoryKey;
+  final String categoryTitle;
+
+  static const Map<String, List<List<String>>> equipmentOptions = {
+    'agriculture': [
+      ['تراکتۆر', 'جرار'],
+      ['کەمباین', 'حصادة'],
+      ['دروێنەر', 'آلة حصاد'],
+      ['ئامێری چاندن', 'آلة زراعة'],
+      ['ڕۆتافیتەر', 'عزّاقة دوارة'],
+      ['ڕەشەکەر / ڕۆشاش', 'مرشّة زراعية'],
+      ['تریلەی کشتوکاڵ', 'مقطورة زراعية'],
+      ['ئامێری ئاودێری', 'معدات ري'],
+    ],
+    'construction': [
+      ['حەفارە', 'حفارة'],
+      ['شۆفڵ / لۆدەر', 'شفل / لودر'],
+      ['بلدۆزەر', 'بلدوزر'],
+      ['گریدەر', 'كريدر'],
+      ['ڕۆڵەر', 'مدحلة'],
+      ['کرێنی بەرزکردنەوە', 'رافعة'],
+      ['لیفتراک', 'رافعة شوكية'],
+      ['ئامێری کۆڵان', 'ماكينة شق الطرق'],
+      ['پەمپی کۆنکرێت', 'مضخة خرسانة'],
+      ['میکسر کۆنکرێت', 'خلاطة خرسانة'],
+    ],
+    'trucks': [
+      ['بارهەڵگری ٢ تۆن', 'شاحنة ٢ طن'],
+      ['بارهەڵگری ٦ تۆن', 'شاحنة ٦ طن'],
+      ['بارهەڵگری ١٠ تۆن', 'شاحنة ١٠ طن'],
+      ['بارهەڵگری ١٨ تۆن', 'شاحنة ١٨ طن'],
+      ['ترێلەی تەخت', 'مقطورة مسطحة'],
+      ['ترێلەی ساردکەرەوە', 'مقطورة مبردة'],
+      ['ترێلەی چادر', 'مقطورة ستائرية'],
+      ['پیکاپ', 'بيك أب'],
+    ],
+    'cars': [
+      ['سەیارەی سواری', 'سيارة صالون'],
+      ['SUV', 'سيارة دفع رباعي'],
+      ['پیکاپ', 'بيك أب'],
+      ['ڤان', 'فان'],
+      ['مینی‌باس', 'ميني باص'],
+      ['ماتۆڕ', 'دراجة نارية'],
+    ],
+    'spare_parts': [
+      ['ماتۆڕ', 'محرك'],
+      ['گیربۆکس', 'علبة تروس'],
+      ['سیستەمی بریک', 'نظام الفرامل'],
+      ['تایەر و ویل', 'إطارات وجنوط'],
+      ['باتری', 'بطارية'],
+      ['فلتەر', 'فلتر'],
+      ['پارچەی کارەبایی', 'قطع كهربائية'],
+      ['پارچەی جەستەی سەیارە', 'قطع هيكل السيارة'],
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final options = equipmentOptions[categoryKey] ?? const <List<String>>[];
+    return Scaffold(
+      backgroundColor: const Color(0xFF071321),
+      appBar: AppBar(
+        title: Text(arabic ? 'اختر النوع' : 'جۆری ئامێر هەڵبژێرە'),
+        backgroundColor: const Color(0xFF0B1B2D),
+      ),
+      body: ListView.separated(
+        padding: const EdgeInsets.all(18),
+        itemCount: options.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
+        itemBuilder: (context, index) {
+          final option = options[index];
+          final name = option[arabic ? 1 : 0];
+          return Material(
+            color: const Color(0xFF142338),
+            borderRadius: BorderRadius.circular(15),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(15),
+              onTap: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => AddHeavyEquipmentScreen(
+                  categoryKey: categoryKey,
+                  categoryTitle: categoryTitle,
+                  equipmentType: name,
+                  arabic: arabic,
+                ),
+              )),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
+                child: Row(
+                  children: [
+                    const Icon(Icons.chevron_left_rounded, color: Color(0xFFFF9828), size: 25),
+                    const Spacer(),
+                    Flexible(
+                      child: Text(name, textAlign: TextAlign.right,
+                        style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800)),
+                    ),
+                    const SizedBox(width: 13),
+                    Container(
+                      width: 42, height: 42,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF9828).withOpacity(.13),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.category_rounded, color: Color(0xFFFFA12B)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
 class AddHeavyEquipmentScreen extends StatefulWidget {
   const AddHeavyEquipmentScreen({
     super.key,
     this.categoryKey = 'construction',
     this.categoryTitle = 'ئامێری بیناسازی',
+    this.equipmentType = 'حەفارە',
+    this.arabic = false,
   });
   final String categoryKey;
   final String categoryTitle;
+  final String equipmentType;
+  final bool arabic;
 
   @override
   State<AddHeavyEquipmentScreen> createState() => _AddHeavyEquipmentScreenState();
@@ -3687,15 +3816,15 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   final phone = TextEditingController(text: FirebaseAuth.instance.currentUser?.phoneNumber ?? '');
   final notes = TextEditingController();
   IraqPlace? selectedLocation;
-  String equipment = 'حەفارە';
+  late String equipment = widget.equipmentType;
   bool saving = false;
   XFile? selectedPhoto;
   String? error;
 
-  static const equipmentTypes = [
-    'حەفارە', 'شۆفڵ / لۆدەر', 'بلدۆزەر', 'گریدەر',
-    'ڕۆڵەر', 'کرێنی بەرزکردنەوە', 'لیفتراک', 'ئامێری کۆڵان',
-  ];
+  List<String> get equipmentTypes =>
+      GarageEquipmentTypeScreen.equipmentOptions[widget.categoryKey]
+          ?.map((option) => option[widget.arabic ? 1 : 0]).toList() ??
+      <String>[widget.equipmentType];
 
   Future<void> save() async {
     if (selectedLocation == null || location.text.trim().isEmpty || phone.text.trim().isEmpty) {
@@ -3761,7 +3890,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
-    appBar: AppBar(title: Text('زیادکردنی ${widget.categoryTitle}')),
+    appBar: AppBar(title: Text(widget.arabic ? 'إضافة ${widget.categoryTitle}' : 'زیادکردنی ${widget.categoryTitle}')),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       DropdownButtonFormField<String>(
         value: equipment,
