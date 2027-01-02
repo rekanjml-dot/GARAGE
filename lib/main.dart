@@ -6431,7 +6431,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ڕێگەپێدانی مایکرۆفۆن پێویستە.')));
         return;
       }
-      await recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc),);
+      await recorder.start(const RecordConfig(encoder: AudioEncoder.aacLc), path: 'garage_voice_${DateTime.now().millisecondsSinceEpoch}.m4a');
       if (mounted) setState(() { recording = true; recordingStartedAt = DateTime.now(); });
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('دەستپێکردنی تۆمارکردن سەرکەوتوو نەبوو: $e')));
