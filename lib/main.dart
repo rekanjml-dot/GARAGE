@@ -1702,7 +1702,7 @@ class GarageMarketplaceScreen extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => const AddHeavyEquipmentScreen(),
+                      builder: (_) => const GarageSellCategoryScreen(),
                     )),
                     child: Ink(
                       padding: const EdgeInsets.all(10),
@@ -3605,8 +3605,77 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
 }
 
 
+class GarageSellCategoryScreen extends StatelessWidget {
+  const GarageSellCategoryScreen({super.key});
+
+  static const categories = <Map<String, dynamic>>[
+    {'key': 'agriculture', 'ku': 'ئامێری کشتوکاڵ', 'ar': 'المعدات الزراعية', 'icon': Icons.agriculture_rounded},
+    {'key': 'construction', 'ku': 'ئامێری بیناسازی', 'ar': 'معدات البناء', 'icon': Icons.construction_rounded},
+    {'key': 'trucks', 'ku': 'بارهەڵگر', 'ar': 'الشاحنات', 'icon': Icons.local_shipping_rounded},
+    {'key': 'cars', 'ku': 'سەیارە', 'ar': 'السيارات', 'icon': Icons.directions_car_filled_rounded},
+    {'key': 'spare_parts', 'ku': 'کەلوپەلی یەدەگ', 'ar': 'قطع الغيار', 'icon': Icons.build_circle_rounded},
+  ];
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: const Color(0xFF071321),
+    appBar: AppBar(
+      title: const Text('هەڵبژاردنی بەش'),
+      backgroundColor: const Color(0xFF0B1B2D),
+    ),
+    body: ListView.separated(
+      padding: const EdgeInsets.all(18),
+      itemCount: categories.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 11),
+      itemBuilder: (context, index) {
+        final item = categories[index];
+        final title = item['ku'] as String;
+        return Material(
+          color: const Color(0xFF142338),
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => AddHeavyEquipmentScreen(
+                categoryKey: item['key'] as String,
+                categoryTitle: title,
+              ),
+            )),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 17, vertical: 19),
+              child: Row(
+                children: [
+                  const Icon(Icons.arrow_back_ios_new_rounded, color: Color(0xFFFF9828), size: 17),
+                  const Spacer(),
+                  Text(title, textAlign: TextAlign.right,
+                    style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                  const SizedBox(width: 14),
+                  Container(
+                    width: 46, height: 46,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF9828).withOpacity(.13),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(item['icon'] as IconData, color: const Color(0xFFFFA12B), size: 25),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
 class AddHeavyEquipmentScreen extends StatefulWidget {
-  const AddHeavyEquipmentScreen({super.key});
+  const AddHeavyEquipmentScreen({
+    super.key,
+    this.categoryKey = 'construction',
+    this.categoryTitle = 'ئامێری بیناسازی',
+  });
+  final String categoryKey;
+  final String categoryTitle;
 
   @override
   State<AddHeavyEquipmentScreen> createState() => _AddHeavyEquipmentScreenState();
@@ -3642,6 +3711,8 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'ownerId': user.uid,
         'ownerName': profile.data()?['name'] ?? '',
         'ownerPhotoUrl': profile.data()?['photoUrl'] ?? '',
+        'category': widget.categoryKey,
+        'categoryTitle': widget.categoryTitle,
         'equipment': equipment,
         'location': location.text.trim(),
         'locationData': {
@@ -3689,7 +3760,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
-    appBar: AppBar(title: const Text('زیادکردنی ئامێری قورس')),
+    appBar: AppBar(title: Text('زیادکردنی ${widget.categoryTitle}')),
     body: ListView(padding: const EdgeInsets.all(18), children: [
       DropdownButtonFormField<String>(
         value: equipment,
