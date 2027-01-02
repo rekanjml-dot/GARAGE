@@ -1601,35 +1601,178 @@ class GarageMarketplaceScreen extends StatelessWidget {
   const GarageMarketplaceScreen({super.key, required this.user, required this.arabic});
   final User user;
   final bool arabic;
+
   static const categories = <Map<String, dynamic>>[
-    {'ku':'ئامێری کشتوکاڵ','ar':'المعدات الزراعية','icon':Icons.agriculture_rounded,'color':Color(0xFF6EAA55),'key':'agriculture'},
-    {'ku':'ئامێری بیناسازی','ar':'معدات البناء','icon':Icons.construction_rounded,'color':Color(0xFFE49A37),'key':'construction'},
-    {'ku':'بارهەڵگر','ar':'الشاحنات','icon':Icons.local_shipping_rounded,'color':Color(0xFF4D9CCB),'key':'trucks'},
-    {'ku':'ئۆتۆمبێل','ar':'السيارات','icon':Icons.directions_car_filled_rounded,'color':Color(0xFF9B83D4),'key':'cars'},
-    {'ku':'کەلوپەلی یەدەگ','ar':'قطع الغيار','icon':Icons.build_circle_rounded,'color':Color(0xFFD47B55),'key':'spare_parts'},
+    {'ku':'ئامێری کشتوکاڵ','ar':'المعدات الزراعية','icon':Icons.agriculture_rounded,'color':Color(0xFF82B968),'key':'agriculture','tag':'AGRICULTURE'},
+    {'ku':'ئامێری بیناسازی','ar':'معدات البناء','icon':Icons.construction_rounded,'color':Color(0xFFFFA13A),'key':'construction','tag':'CONSTRUCTION'},
+    {'ku':'بارهەڵگر','ar':'الشاحنات','icon':Icons.local_shipping_rounded,'color':Color(0xFF65B5E8),'key':'trucks','tag':'TRUCKS'},
+    {'ku':'ئۆتۆمبێل','ar':'السيارات','icon':Icons.directions_car_filled_rounded,'color':Color(0xFFB49AEF),'key':'cars','tag':'CARS'},
+    {'ku':'کەلوپەلی یەدەگ','ar':'قطع الغيار','icon':Icons.build_circle_rounded,'color':Color(0xFFE58A68),'key':'spare_parts','tag':'SPARE PARTS'},
   ];
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
-    appBar: AppBar(title: Text(arabic ? 'السوق' : 'بازاڕ',style: const TextStyle(color:Colors.white,fontWeight:FontWeight.w800)),centerTitle:true,backgroundColor:const Color(0xFF0B1B2D),foregroundColor:Colors.white),
-    body: SafeArea(child: ListView(padding:const EdgeInsets.fromLTRB(16,14,16,28),children:[
-      Container(padding:const EdgeInsets.all(18),decoration:BoxDecoration(borderRadius:BorderRadius.circular(22),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF183653),Color(0xFF0D1C2D)]),border:Border.all(color:const Color(0xFF2B4865))),
-        child:Row(children:[const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('GARAGE MARKET',style:TextStyle(color:Color(0xFFFF9828),fontSize:11,fontWeight:FontWeight.w900,letterSpacing:1.4)),
-          SizedBox(height:7),Text('بازاڕی کڕین و فرۆشتن',style:TextStyle(color:Colors.white,fontSize:20,fontWeight:FontWeight.w900)),
-          SizedBox(height:5),Text('ئامێر و ئۆتۆمبێل و کەلوپەلی یەدەگ لە یەک شوێن',style:TextStyle(color:Colors.white70,fontSize:12)),
-        ])),const SizedBox(width:10),const Icon(Icons.storefront_rounded,color:Color(0xFFFF9828),size:48)])),
-      const SizedBox(height:22),Text(arabic?'تصفح الأقسام':'بەشەکانی بازاڕ',textAlign:TextAlign.right,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:18)),const SizedBox(height:12),
-      GridView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:categories.length,gridDelegate:const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount:2,crossAxisSpacing:12,mainAxisSpacing:12,childAspectRatio:1.18),
-        itemBuilder:(context,index){final item=categories[index];return InkWell(borderRadius:BorderRadius.circular(20),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>GarageMarketCategoryScreen(user:user,arabic:arabic,category:item['key'] as String,title:(arabic?item['ar']:item['ku']) as String))),
-          child:Container(padding:const EdgeInsets.all(15),decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),gradient:const LinearGradient(begin:Alignment.topLeft,end:Alignment.bottomRight,colors:[Color(0xFF1A2D43),Color(0xFF101D2D)]),border:Border.all(color:const Color(0xFF30465E))),
-            child:Column(crossAxisAlignment:CrossAxisAlignment.end,mainAxisAlignment:MainAxisAlignment.spaceBetween,children:[
-              Container(width:48,height:48,decoration:BoxDecoration(color:(item['color'] as Color).withOpacity(.16),borderRadius:BorderRadius.circular(15)),child:Icon(item['icon'] as IconData,color:item['color'] as Color,size:28)),
-              Text((arabic?item['ar']:item['ku']) as String,textAlign:TextAlign.right,style:const TextStyle(color:Colors.white,fontWeight:FontWeight.w800,fontSize:14)),
-              const Row(mainAxisAlignment:MainAxisAlignment.end,children:[Text('بینینی کاڵاکان',style:TextStyle(color:Color(0xFFFFA12B),fontSize:11,fontWeight:FontWeight.w700)),SizedBox(width:4),Icon(Icons.arrow_forward_rounded,color:Color(0xFFFFA12B),size:15)])
-            ])));
-        }),
-    ])),
+    appBar: AppBar(
+      title: Text(arabic ? 'السوق' : 'بازاڕ',
+        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
+      centerTitle: true,
+      backgroundColor: const Color(0xFF0B1B2D),
+      foregroundColor: Colors.white,
+      elevation: 0,
+    ),
+    body: SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF1B3A59), Color(0xFF102238), Color(0xFF0C1929)],
+              ),
+              border: Border.all(color: const Color(0xFF34516D), width: 1),
+              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 20, offset: Offset(0, 9))],
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('GARAGE  /  MARKET',
+                        style: TextStyle(color: Color(0xFFFF9A2E), fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
+                      const SizedBox(height: 10),
+                      Text(arabic ? 'سوق البيع والشراء' : 'بازاڕی کڕین و فرۆشتن',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+                      const SizedBox(height: 7),
+                      Text(
+                        arabic ? 'كل ما تحتاجه للمركبات والمعدات في مكان واحد' : 'ئامێر و ئۆتۆمبێل و کەلوپەلی یەدەگ لە یەک شوێن',
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(color: Colors.white70, fontSize: 12, height: 1.5),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 66, height: 66,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF9828).withOpacity(.13),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0x55FF9828)),
+                  ),
+                  child: const Icon(Icons.storefront_rounded, color: Color(0xFFFF9828), size: 36),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 25),
+          Row(
+            children: [
+              Container(width: 4, height: 22, decoration: BoxDecoration(color: const Color(0xFFFF9828), borderRadius: BorderRadius.circular(4))),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Text(arabic ? 'تصفح الأقسام' : 'بەشەکانی بازاڕ',
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 13),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: categories.length,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 1.04,
+            ),
+            itemBuilder: (context, index) {
+              final item = categories[index];
+              final accent = item['color'] as Color;
+              return Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(21),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(
+                    builder: (_) => GarageMarketCategoryScreen(
+                      user: user, arabic: arabic,
+                      category: item['key'] as String,
+                      title: (arabic ? item['ar'] : item['ku']) as String,
+                    ),
+                  )),
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(21),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topLeft, end: Alignment.bottomRight,
+                        colors: [Color(0xFF1B3047), Color(0xFF101D2D)],
+                      ),
+                      border: Border.all(color: const Color(0xFF30465E)),
+                    ),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          left: -15, top: 25,
+                          child: Icon(item['icon'] as IconData, size: 94, color: accent.withOpacity(.055)),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Container(
+                                width: 54, height: 54,
+                                decoration: BoxDecoration(
+                                  color: accent.withOpacity(.15),
+                                  borderRadius: BorderRadius.circular(17),
+                                  border: Border.all(color: accent.withOpacity(.28)),
+                                ),
+                                child: Icon(item['icon'] as IconData, color: accent, size: 31),
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text((arabic ? item['ar'] : item['ku']) as String,
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Text(arabic ? 'عرض المنتجات' : 'بینینی کاڵاکان',
+                                        style: const TextStyle(color: Color(0xFFFFA12B), fontSize: 11, fontWeight: FontWeight.w800)),
+                                      const SizedBox(width: 4),
+                                      const Icon(Icons.arrow_forward_rounded, color: Color(0xFFFFA12B), size: 15),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 17),
+          Center(
+            child: Text(
+              arabic ? 'GARAGE MARKET • KURDISTAN & IRAQ' : 'GARAGE MARKET • کوردستان و عێراق',
+              style: const TextStyle(color: Colors.white30, fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: .7),
+            ),
+          ),
+        ],
+      ),
+    ),
   );
 }
 
