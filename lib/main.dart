@@ -2173,7 +2173,7 @@ class _MarketScreenState extends State<MarketScreen> {
       child: AspectRatio(
         aspectRatio: 5.25,
         child: Image.asset(
-          'assets/file_0000000074209210bbb6d412dae9ff9b.png',
+          'assets/market_banner.png',
           fit: BoxFit.cover,
           alignment: Alignment.center,
           width: double.infinity,
