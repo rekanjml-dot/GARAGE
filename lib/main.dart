@@ -1769,6 +1769,51 @@ class GarageMarketplaceScreen extends StatelessWidget {
               );
             },
           ),
+          const SizedBox(height: 18),
+          InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AddHeavyEquipmentScreen())),
+            child: Ink(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft, end: Alignment.bottomRight,
+                  colors: [Color(0xFF172D45), Color(0xFF0C1929)],
+                ),
+                border: Border.all(color: const Color(0xFFFF9828), width: 1.5),
+                boxShadow: const [BoxShadow(color: Color(0x33FF9828), blurRadius: 16, offset: Offset(0, 5))],
+              ),
+              child: Column(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(17),
+                    child: Image.asset('assets/file_0000000011ac9210a863db6670f1c145.png', width: double.infinity, height: 158, fit: BoxFit.contain),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(arabic ? 'أضف معدّاتك للبيع' : 'ئامێرەکەت بۆ فرۆشتن دابنێ',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 5),
+                  Text(arabic ? 'انشر إعلان معدّاتك بسهولة' : 'ئامێرەکەت وێنە بکە و ئیعلانەکەت بڵاو بکەرەوە',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white70, fontSize: 12)),
+                  const SizedBox(height: 12),
+                  Container(
+                    width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(color: const Color(0xFFFF9828), borderRadius: BorderRadius.circular(15)),
+                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                      Text(arabic ? 'أضف إعلانك' : 'دانانەوەی ئیعلان',
+                        style: const TextStyle(color: Color(0xFF101820), fontWeight: FontWeight.w900, fontSize: 15)),
+                      const SizedBox(width: 8),
+                      const Icon(Icons.arrow_forward_rounded, color: Color(0xFF101820), size: 20),
+                    ]),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 17),
           const SizedBox(height: 17),
           Center(
             child: Text(
