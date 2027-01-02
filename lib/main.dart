@@ -1604,10 +1604,10 @@ class GarageMarketplaceScreen extends StatelessWidget {
 
   static const categories = <Map<String, dynamic>>[
     {'ku':'ئامێری کشتوکاڵ','ar':'المعدات الزراعية','icon':Icons.agriculture_rounded,'color':Color(0xFF82B968),'key':'agriculture','tag':'AGRICULTURE','image':'assets/agriculture.png'},
-    {'ku':'ئامێری بیناسازی','ar':'معدات البناء','icon':Icons.construction_rounded,'color':Color(0xFFFFA13A),'key':'construction','tag':'CONSTRUCTION'},
-    {'ku':'بارهەڵگر','ar':'الشاحنات','icon':Icons.local_shipping_rounded,'color':Color(0xFF65B5E8),'key':'trucks','tag':'TRUCKS'},
-    {'ku':'ئۆتۆمبێل','ar':'السيارات','icon':Icons.directions_car_filled_rounded,'color':Color(0xFFB49AEF),'key':'cars','tag':'CARS'},
-    {'ku':'کەلوپەلی یەدەگ','ar':'قطع الغيار','icon':Icons.build_circle_rounded,'color':Color(0xFFE58A68),'key':'spare_parts','tag':'SPARE PARTS'},
+    {'ku':'ئامێری بیناسازی','ar':'معدات البناء','icon':Icons.construction_rounded,'color':Color(0xFFFFA13A),'key':'construction','tag':'CONSTRUCTION','image':'assets/file_00000000c3289210bfb3204f8a4c0603.png'},
+    {'ku':'بارهەڵگر','ar':'الشاحنات','icon':Icons.local_shipping_rounded,'color':Color(0xFF65B5E8),'key':'trucks','tag':'TRUCKS','image':'assets/file_0000000034909210bcb74b6244d17a23.png'},
+    {'ku':'ئۆتۆمبێل','ar':'السيارات','icon':Icons.directions_car_filled_rounded,'color':Color(0xFFB49AEF),'key':'cars','tag':'CARS','image':'assets/file_0000000095d09210ad0a4e903a3a17e4.png'},
+    {'ku':'کەلوپەلی یەدەگ','ar':'قطع الغيار','icon':Icons.build_circle_rounded,'color':Color(0xFFE58A68),'key':'spare_parts','tag':'SPARE PARTS','image':'assets/file_0000000004849210a41bd4db5e51fc31.png'},
   ];
 
   @override
@@ -1727,25 +1727,25 @@ class GarageMarketplaceScreen extends StatelessWidget {
                         Padding(
                           padding: const EdgeInsets.all(14),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                            crossAxisAlignment: CrossAxisAlignment.center,
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Container(
-                                width: 54, height: 54,
+                                width: 142, height: 88,
                                 decoration: BoxDecoration(
                                   color: accent.withOpacity(.15),
                                   borderRadius: BorderRadius.circular(17),
                                   border: Border.all(color: accent.withOpacity(.28)),
                                 ),
                                 child: item['image'] != null
-                                    ? ClipRRect(borderRadius: BorderRadius.circular(16), child: Image.asset(item['image'] as String, width: 54, height: 54, fit: BoxFit.cover))
+                                    ? ClipRRect(borderRadius: BorderRadius.circular(15), child: Image.asset(item['image'] as String, width: 142, height: 88, fit: BoxFit.contain))
                                     : Icon(item['icon'] as IconData, color: accent, size: 31),
                               ),
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
                                   Text((arabic ? item['ar'] : item['ku']) as String,
-                                    textAlign: TextAlign.right,
+                                    textAlign: TextAlign.center,
                                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 14)),
                                   const SizedBox(height: 8),
                                   Row(
