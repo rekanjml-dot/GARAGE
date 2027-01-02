@@ -41,6 +41,7 @@ flutter:
     - assets/file_0000000074209210bbb6d412dae9ff9b.png
     - assets/market_banner.png
     - assets/market_background.png
+    - assets/agriculture.png
 
 flutter_launcher_icons:
   android: true
