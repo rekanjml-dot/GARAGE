@@ -39,6 +39,7 @@ flutter:
     - assets/garage-logo.png
     - assets/garage_icon.png
     - assets/file_0000000074209210bbb6d412dae9ff9b.png
+    - assets/market_banner.png
 
 flutter_launcher_icons:
   android: true
