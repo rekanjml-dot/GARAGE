@@ -3648,7 +3648,7 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator(color: Color(0xFFFF8500)));
           final docs = snap.data!.docs.where((doc) {
             final d = doc.data();
-            return '${d['name'] ?? ''} ${d['vehicle'] ?? ''} ${d['destination'] ?? ''} ${d['phone'] ?? ''}'.toLowerCase().contains(search);
+            return '${d['name'] ?? ''} ${d['vehicle'] ?? ''} ${d['manufacturer'] ?? ''} ${d['model'] ?? ''} ${d['year'] ?? ''} ${d['destination'] ?? ''} ${d['phone'] ?? ''}'.toLowerCase().contains(search);
           }).toList();
           if (docs.isEmpty) return const Center(child: Text('هیچ بارهەڵگرێکی بەردەست نییە.', style: TextStyle(color: Colors.white70)));
           return ListView.separated(
@@ -3665,7 +3665,14 @@ class _DriverDirectoryScreenState extends State<DriverDirectoryScreen> {
                 title: InkWell(
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => PublicUserProfileScreen(userId: doc.id, currentUser: widget.currentUser))),
                   child: Text((d['name'] ?? 'شۆفێر').toString(), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
-                subtitle: Text('${d['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە'}\nمەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}', style: const TextStyle(color: Colors.white70)),
+                subtitle: Text(
+                  '${d['vehicle'] ?? 'جۆری ئۆتۆمبێل دیاری نەکراوە'}'
+                  '${(d['manufacturer'] ?? '').toString().isEmpty ? '' : ' • ${d['manufacturer']}'}'
+                  '${(d['model'] ?? '').toString().isEmpty ? '' : ' • ${d['model']}'}'
+                  '${(d['year'] ?? '').toString().isEmpty ? '' : ' • ${d['year']}'}'
+                  '\nمەبەست: ${d['destination'] ?? 'دیاری نەکراوە'}',
+                  style: const TextStyle(color: Colors.white70),
+                ),
                 trailing: const Icon(Icons.chevron_right, color: Color(0xFFFFA12B)),
               ));
             },
@@ -5853,10 +5860,19 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
   IraqPlace? currentPlace;
   IraqPlace? destinationPlace;
   final phone = TextEditingController();
+  final model = TextEditingController();
+  final otherBrand = TextEditingController();
   XFile? selectedPhoto;
   String vehicle = 'بارهەڵگری ١٨ تەن';
+  String brand = 'Volvo';
+  String year = '2020';
   bool saving = false;
   String? error;
+
+  static const truckBrands = [
+    'Volvo', 'Renault', 'DAF', 'Mercedes-Benz', 'Scania',
+    'MAN', 'Iveco', 'Isuzu', 'Hino', 'جۆری تر',
+  ];
 
   Future<void> _pickDriverPhoto() async {
     try {
@@ -5917,11 +5933,17 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
         'destination': destinationPlace!.governorate + ' - ' + destinationPlace!.city,
         'destinationLatitude': destinationPlace!.lat, 'destinationLongitude': destinationPlace!.lng,
         'destinationGovernorate': destinationPlace!.governorate, 'destinationCity': destinationPlace!.city,
-        'phone': phone.text.trim(), 'vehicle': vehicle, 'useGps': false,
-        'availableForCargo': true, 'updatedAt': FieldValue.serverTimestamp(),
+        'phone': phone.text.trim(), 'vehicle': vehicle,
+        'manufacturer': brand == 'جۆری تر' ? otherBrand.text.trim() : brand,
+        'model': model.text.trim(), 'year': year,
+        'useGps': false, 'availableForCargo': true,
+        'updatedAt': FieldValue.serverTimestamp(),
       };
       await FirebaseFirestore.instance.collection('users').doc(widget.user.uid).set({
         'phone': phone.text.trim(), 'role': 'driver', 'photoUrl': driverPhotoUrl,
+        'vehicle': vehicle,
+        'manufacturer': brand == 'جۆری تر' ? otherBrand.text.trim() : brand,
+        'model': model.text.trim(), 'year': year,
       }, SetOptions(merge: true));
       await FirebaseFirestore.instance.collection('driver_locations').doc(widget.user.uid)
         .set(locationData, SetOptions(merge: true));
@@ -5947,7 +5969,12 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
     ));
   }
   @override
-  void dispose() { phone.dispose(); super.dispose(); }
+  void dispose() {
+    phone.dispose();
+    model.dispose();
+    otherBrand.dispose();
+    super.dispose();
+  }
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('تۆمارکردنی شۆفێر')),
@@ -6008,9 +6035,32 @@ class _DriverRegistrationScreenState extends State<DriverRegistrationScreen> {
       const SizedBox(height: 12),
       DropdownButtonFormField<String>(
         value: vehicle, isExpanded: true, dropdownColor: const Color(0xFF17283B),
-        decoration: const InputDecoration(labelText: 'جۆری ئۆتۆمبێل', prefixIcon: Icon(Icons.local_shipping_outlined)),
+        decoration: const InputDecoration(labelText: 'جۆری بارهەڵگر', prefixIcon: Icon(Icons.local_shipping_outlined)),
         items: vehicles.map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.white)))).toList(),
         onChanged: saving ? null : (v) => setState(() => vehicle = v ?? vehicle),
+      ),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        value: brand, isExpanded: true, dropdownColor: const Color(0xFF17283B),
+        decoration: const InputDecoration(labelText: 'کۆمپانیای بارهەڵگر', prefixIcon: Icon(Icons.business_outlined)),
+        items: truckBrands.map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.white)))).toList(),
+        onChanged: saving ? null : (v) => setState(() => brand = v ?? brand),
+      ),
+      if (brand == 'جۆری تر') ...[
+        const SizedBox(height: 12),
+        TextField(controller: otherBrand, style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(labelText: 'ناوی کۆمپانیا', prefixIcon: Icon(Icons.edit_outlined))),
+      ],
+      const SizedBox(height: 12),
+      TextField(controller: model, style: const TextStyle(color: Colors.white),
+        decoration: const InputDecoration(labelText: 'مۆدێلی بارهەڵگر', hintText: 'نموونە: FH, Actros, XF ...', prefixIcon: Icon(Icons.local_shipping_outlined))),
+      const SizedBox(height: 12),
+      DropdownButtonFormField<String>(
+        value: year, isExpanded: true, dropdownColor: const Color(0xFF17283B),
+        decoration: const InputDecoration(labelText: 'ساڵی دروستکردن', prefixIcon: Icon(Icons.calendar_month_outlined)),
+        items: List.generate(48, (i) => (2027 - i).toString())
+            .map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(color: Colors.white)))).toList(),
+        onChanged: saving ? null : (v) => setState(() => year = v ?? year),
       ),
       if (error != null) Padding(padding: const EdgeInsets.only(top: 12),
         child: Text(error!, style: const TextStyle(color: Colors.redAccent))),
