@@ -3822,7 +3822,25 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
   IraqPlace? selectedLocation;
   late String equipment = widget.equipmentType;
   String condition = 'نوێ';
+  String? selectedManufacturer;
   bool saving = false;
+
+  List<String> get manufacturerOptions {
+    switch (widget.categoryKey) {
+      case 'construction':
+        return ['Caterpillar (CAT)', 'Komatsu', 'JCB', 'Volvo', 'Hitachi', 'Hyundai', 'Liebherr', 'Doosan', 'SANY', 'XCMG', 'دیاریکراوی تر'];
+      case 'agriculture':
+        return ['John Deere', 'New Holland', 'Massey Ferguson', 'Case IH', 'Kubota', 'Claas', 'Deutz-Fahr', 'دیاریکراوی تر'];
+      case 'trucks':
+        return ['Mercedes-Benz', 'Volvo', 'MAN', 'Scania', 'DAF', 'Iveco', 'Isuzu', 'Hino', 'دیاریکراوی تر'];
+      case 'cars':
+        return ['Toyota', 'Hyundai', 'Kia', 'Nissan', 'Mitsubishi', 'BMW', 'Mercedes-Benz', 'Chevrolet', 'دیاریکراوی تر'];
+      case 'spare_parts':
+        return ['Toyota', 'Bosch', 'Denso', 'Mann', 'Mahle', 'NGK', 'دیاریکراوی تر'];
+      default:
+        return ['دیاریکراوی تر'];
+    }
+  }
   XFile? selectedPhoto;
   String? error;
 
@@ -3849,7 +3867,7 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         'category': widget.categoryKey,
         'categoryTitle': widget.categoryTitle,
         'equipment': equipment,
-        'manufacturer': manufacturer.text.trim(),
+        'manufacturer': selectedManufacturer == 'دیاریکراوی تر' || selectedManufacturer == null ? manufacturer.text.trim() : selectedManufacturer,
         'model': model.text.trim(),
         'year': year.text.trim(),
         'price': price.text.trim(),
@@ -3913,14 +3931,31 @@ class _AddHeavyEquipmentScreenState extends State<AddHeavyEquipmentScreen> {
         onChanged: (v) => setState(() => equipment = v ?? equipment),
       ),
       const SizedBox(height: 12),
-      TextField(
-        controller: manufacturer,
+      DropdownButtonFormField<String>(
+        value: selectedManufacturer,
+        isExpanded: true,
         decoration: InputDecoration(
-          labelText: widget.arabic ? 'الشركة المصنعة / الماركة' : 'مارکە / کۆمپانیای بەرهەمهێنەر',
+          labelText: widget.arabic ? 'اختر الماركة' : 'مارکە هەڵبژێرە',
           prefixIcon: const Icon(Icons.factory_outlined),
           border: const OutlineInputBorder(),
         ),
+        items: manufacturerOptions.map((brand) => DropdownMenuItem<String>(
+          value: brand,
+          child: Text(brand, overflow: TextOverflow.ellipsis),
+        )).toList(),
+        onChanged: (value) => setState(() => selectedManufacturer = value),
       ),
+      if (selectedManufacturer == 'دیاریکراوی تر') ...[
+        const SizedBox(height: 10),
+        TextField(
+          controller: manufacturer,
+          decoration: InputDecoration(
+            labelText: widget.arabic ? 'اكتب الماركة' : 'ناوی مارکەکە بنووسە',
+            prefixIcon: const Icon(Icons.edit_outlined),
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
       const SizedBox(height: 12),
       TextField(
         controller: model,
