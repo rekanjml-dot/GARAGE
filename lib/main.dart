@@ -2179,10 +2179,10 @@ class _MarketScreenState extends State<MarketScreen> {
     child: ClipRRect(
       borderRadius: BorderRadius.circular(18),
       child: AspectRatio(
-        aspectRatio: 5.25,
+        aspectRatio: 2.85,
         child: Image.asset(
           'assets/market_banner.png',
-          fit: BoxFit.cover,
+          fit: BoxFit.contain,
           alignment: Alignment.center,
           width: double.infinity,
         ),
