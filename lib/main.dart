@@ -1702,7 +1702,7 @@ class GarageMarketplaceScreen extends StatelessWidget {
                   child: InkWell(
                     borderRadius: BorderRadius.circular(22),
                     onTap: () => Navigator.push(context, MaterialPageRoute(
-                      builder: (_) => const GarageSellCategoryScreen(),
+                      builder: (_) => GarageSellCategoryScreen(arabic: arabic),
                     )),
                     child: Ink(
                       padding: const EdgeInsets.all(10),
@@ -3606,7 +3606,8 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
 
 
 class GarageSellCategoryScreen extends StatelessWidget {
-  const GarageSellCategoryScreen({super.key});
+  const GarageSellCategoryScreen({super.key, required this.arabic});
+  final bool arabic;
 
   static const categories = <Map<String, dynamic>>[
     {'key': 'agriculture', 'ku': 'ئامێری کشتوکاڵ', 'ar': 'المعدات الزراعية', 'icon': Icons.agriculture_rounded},
@@ -3620,7 +3621,7 @@ class GarageSellCategoryScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: const Color(0xFF071321),
     appBar: AppBar(
-      title: const Text('هەڵبژاردنی بەش'),
+      title: Text(arabic ? 'اختر القسم' : 'بەشەکە هەڵبژێرە'),
       backgroundColor: const Color(0xFF0B1B2D),
     ),
     body: ListView.separated(
@@ -3629,7 +3630,7 @@ class GarageSellCategoryScreen extends StatelessWidget {
       separatorBuilder: (_, __) => const SizedBox(height: 11),
       itemBuilder: (context, index) {
         final item = categories[index];
-        final title = item['ku'] as String;
+        final title = (arabic ? item['ar'] : item['ku']) as String;
         return Material(
           color: const Color(0xFF142338),
           borderRadius: BorderRadius.circular(16),
