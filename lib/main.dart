@@ -3589,7 +3589,7 @@ class _AddCargoScreenState extends State<AddCargoScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(controller: notes, maxLines: 3, decoration: InputDecoration(labelText: widget.arabic ? 'ملاحظات (اختياري)' : 'تێبینی (ئارەزوومەندانە)', border: const OutlineInputBorder())),
+            TextField(controller: notes, maxLines: 3, decoration: const InputDecoration(labelText: 'تێبینی (ئارەزوومەندانە)', border: OutlineInputBorder())),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('ژمارەی مۆبایلم پیشان بدرێت', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
