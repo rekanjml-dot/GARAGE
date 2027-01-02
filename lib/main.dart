@@ -1621,7 +1621,11 @@ class GarageMarketplaceScreen extends StatelessWidget {
       foregroundColor: Colors.white,
       elevation: 0,
     ),
-    body: SafeArea(
+    body: Stack(
+      children: [
+        Positioned.fill(child: Image.asset('assets/market_background.png', fit: BoxFit.cover)),
+        Positioned.fill(child: Container(color: const Color(0xCC071321))),
+        SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
         children: [
@@ -1772,6 +1776,8 @@ class GarageMarketplaceScreen extends StatelessWidget {
           ),
         ],
       ),
+    ),
+      ],
     ),
   );
 }
