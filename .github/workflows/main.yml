@@ -43,24 +43,43 @@ jobs:
           EOF
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("android/app/build.gradle.kts")
           s = p.read_text()
           s = s.replace('namespace = "com.garage.app"', 'namespace = "com.garage.iq"')
           s = s.replace('applicationId = "com.garage.app"', 'applicationId = "com.garage.iq"')
-          if "keystoreProperties" in s:
+          if "keystoreProperties" in s or 'create("garageRelease")' in s:
               raise SystemExit("Release signing appears to be configured already; refusing duplicate patch.")
-          imports = """import java.util.Properties\n\nval keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nkeystoreProperties.load(keystorePropertiesFile.inputStream())\n\n"""
+          imports = """import java.util.Properties
+
+          val keystoreProperties = Properties()
+          val keystorePropertiesFile = rootProject.file("key.properties")
+          require(keystorePropertiesFile.isFile) { "GARAGE release key.properties is missing" }
+          keystoreProperties.load(keystorePropertiesFile.inputStream())
+          val garageReleaseKeystore = rootProject.file(keystoreProperties["storeFile"] as String)
+          require(garageReleaseKeystore.isFile) { "GARAGE release keystore file is missing" }
+
+          """
           s = imports + s
+          marker = "    buildTypes {"
+          if marker not in s:
+              raise SystemExit("Expected Android buildTypes block was not found")
+          signing = """    signingConfigs {
+                  create("garageRelease") {
+                      keyAlias = keystoreProperties["keyAlias"] as String
+                      keyPassword = keystoreProperties["keyPassword"] as String
+                      storeFile = garageReleaseKeystore
+                      storePassword = keystoreProperties["storePassword"] as String
+                  }
+              }
+
+          """
+          s = s.replace(marker, signing + marker, 1)
           old = 'signingConfig = signingConfigs.getByName("debug")'
-          new = """signingConfig = signingConfigs.create("release") {
-                  keyAlias = keystoreProperties["keyAlias"] as String
-                  keyPassword = keystoreProperties["keyPassword"] as String
-                  storeFile = file(keystoreProperties["storeFile"] as String)
-                  storePassword = keystoreProperties["storePassword"] as String
-              }"""
           if old not in s:
-              raise SystemExit("Expected Flutter release signing line was not found in build.gradle.kts")
-          p.write_text(s.replace(old, new, 1))
+              raise SystemExit("Expected Flutter release signing line was not found")
+          s = s.replace(old, 'signingConfig = signingConfigs.getByName("garageRelease")', 1)
+          p.write_text(s)
           PY
       - name: Add location permissions and app label
         run: |
